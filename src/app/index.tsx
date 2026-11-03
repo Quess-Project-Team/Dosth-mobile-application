@@ -1,14 +1,35 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Redirect } from 'expo-router';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
-export default function HomeScreen() {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Welcome to DOSTH</Text>
-      <Text style={styles.subtitle}>
-        Your trusted neighbourhood services platform.
-      </Text>
-    </View>
-  );
+import { useAuth } from '../context/authContext';
+
+export default function SplashScreen() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>DOSTH</Text>
+        <ActivityIndicator size="large" color="#2563EB" />
+        <Text style={styles.subtitle}>Loading your experience...</Text>
+      </View>
+    );
+  }
+
+  if (!user) {
+    return <Redirect href="/(auth)/login" />;
+  }
+
+  if (user.role === 'CUSTOMER') {
+    return <Redirect href="/customer/(tabs)" />;
+  }
+
+  return <Redirect href="/helper/(tabs)" />;
 }
 
 const styles = StyleSheet.create({
@@ -17,17 +38,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    padding: 24,
+    gap: 16,
   },
   title: {
-    fontSize: 28,
+    fontSize: 36,
     fontWeight: 'bold',
-    color: '#1A1A1A',
+    color: '#2563EB',
   },
   subtitle: {
-    fontSize: 16,
-    color: '#666666',
-    marginTop: 12,
-    textAlign: 'center',
+    fontSize: 14,
+    color: '#64748B',
   },
 });
