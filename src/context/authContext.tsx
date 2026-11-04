@@ -1,0 +1,111 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+
+import type { User, UserRole } from '../types/auth';
+import { authService } from '../services/authService';
+import { tokenStorage } from '../services/tokenStorage';
+
+interface AuthContextType {
+  user: User | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  requestOtp: (phoneNumber: string) => Promise<void>;
+  login: (
+    phoneNumber: string,
+    otp: string,
+    role: UserRole,
+  ) => Promise<void>;
+  logout: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Restore the previous session when the app starts.
+  useEffect(() => {
+    const restoreSession = async () => {
+      try {
+        const [accessToken, storedUser] = await Promise.all([
+          tokenStorage.getAccessToken(),
+          tokenStorage.getUser(),
+        ]);
+
+        if (accessToken && storedUser) {
+          setUser(storedUser);
+        }
+      } catch (error) {
+        console.error('Session restoration failed:', error);
+        await tokenStorage.clearTokens();
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    restoreSession();
+  }, []);
+
+  const requestOtp = async (phoneNumber: string) => {
+    await authService.requestOtp(phoneNumber);
+  };
+
+  const login = async (
+    phoneNumber: string,
+    otp: string,
+    role: UserRole,
+  ) => {
+    setIsLoading(true);
+
+    try {
+      const response = await authService.verifyOtp(phoneNumber, otp, role);
+
+      await tokenStorage.saveTokens(
+        response.tokens.accessToken,
+        response.tokens.refreshToken,
+      );
+
+      await tokenStorage.saveUser(response.user);
+
+      setUser(response.user);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const logout = async () => {
+    await tokenStorage.clearTokens();
+    setUser(null);
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        isAuthenticated: !!user,
+        isLoading,
+        requestOtp,
+        login,
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+
+  return context;
+}
