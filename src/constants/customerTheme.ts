@@ -1,17 +1,21 @@
 
 export const CUSTOMER_COLORS = {
-  primary: '#392075',
-  secondary: '#6642A9',
-  accent: '#FFC838',
+  // Primary brand colors
+  primary: '#0F766E',
+  secondary: '#115E59',
+  accent: '#14B8A6',
 
-  background: '#F8F7FB',
+  // Background and surfaces
+  background: '#F8FAF9',
   surface: '#FFFFFF',
 
-  textPrimary: '#242033',
-  textSecondary: '#6B6775',
+  // Typography
+  textPrimary: '#1F2937',
+  textSecondary: '#6B7280',
 
-  success: '#158873',
-  border: '#E7E2EF',
+  // Status and borders
+  success: '#15803D',
+  border: '#E5E7EB',
 } as const;
 
 export const CUSTOMER_SPACING = {
