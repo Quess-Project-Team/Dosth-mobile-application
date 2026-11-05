@@ -1,41 +1,132 @@
-import { Redirect, Tabs } from 'expo-router';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import {
+  Redirect,
+  Slot,
+  usePathname,
+  useRouter,
+} from 'expo-router';
+
+import {
+  ActivityIndicator,
+  StyleSheet,
+  View,
+} from 'react-native';
+
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useAuth } from '../../../context/authContext';
 
+import AppBottomNavigation from '../../../components/common/AppBottomNavigation';
+
+import {
+  COLORS,
+  COMPONENT_SIZES,
+} from '../../../constants/theme';
+
 export default function HelperTabLayout() {
-const { user, isLoading } = useAuth();
+  const { user, isLoading } = useAuth();
+  const pathname = usePathname();
+  const router = useRouter();
 
-if (isLoading) {
-return ( <View style={styles.container}> <ActivityIndicator size="large" /> </View>
-);
-}
+  // Display loading indicator while checking authentication.
+  if (isLoading) {
+    return (
+      <View style={styles.container}>
+        <ActivityIndicator
+          size="large"
+          color={COLORS.primary}
+        />
+      </View>
+    );
+  }
 
-if (!user) {
-return <Redirect href="/(auth)/login" />;
-}
+  // Redirect unauthenticated users to Login.
+  if (!user) {
+    return <Redirect href="/(auth)/login" />;
+  }
 
-if (user.role !== 'HELPER') {
-return <Redirect href="/customer/(tabs)" />;
-}
+  // Allow only Helper accounts to access Helper tabs.
+  if (user.role !== 'HELPER') {
+    return <Redirect href="/customer/(tabs)" />;
+  }
 
-return (
-<Tabs screenOptions={{ headerShown: true }}>
-<Tabs.Screen
-name="index"
-options={{ title: 'Home', tabBarLabel: 'Home' }}
-/>
-<Tabs.Screen
-name="profile"
-options={{ title: 'Profile', tabBarLabel: 'Profile' }}
-/> </Tabs>
-);
+  // Define Helper navigation items.
+  const navigationItems = [
+    {
+      key: 'index',
+      label: 'Home',
+      icon: (
+        <Ionicons
+          name="home-outline"
+          size={22}
+          color={
+            pathname.endsWith('/helper/(tabs)')
+              ? COLORS.primary
+              : COLORS.textSecondary
+          }
+        />
+      ),
+    },
+    {
+      key: 'earnings',
+      label: 'Earnings',
+      icon: (
+        <Ionicons
+          name="bar-chart-outline"
+          size={22}
+          color={COLORS.textSecondary}
+        />
+      ),
+    },
+    {
+      key: 'profile',
+      label: 'Profile',
+      icon: (
+        <Ionicons
+          name="person-outline"
+          size={22}
+          color={COLORS.textSecondary}
+        />
+      ),
+    },
+  ];
+
+  const activeKey = pathname.split('/').pop() || 'index';
+
+  return (
+    <View style={styles.screen}>
+      <View style={styles.content}>
+        <Slot />
+      </View>
+
+      <AppBottomNavigation
+        items={navigationItems}
+        activeKey={activeKey}
+        onTabPress={(key) => {
+          if (key === 'index') {
+            router.replace('/helper/(tabs)');
+          } else {
+            router.replace(`/helper/(tabs)/${key}` as any);
+          }
+        }}
+      />
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-container: {
-flex: 1,
-justifyContent: 'center',
-alignItems: 'center',
-},
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.background,
+  },
+
+  screen: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+
+  content: {
+    flex: 1,
+  },
 });

@@ -1,49 +1,117 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
 import { useAuth } from '../../../context/authContext';
+
+import {
+  COLORS,
+  SPACING,
+  FONT_SIZE,
+  FONT_WEIGHT,
+  BORDER_RADIUS,
+} from '../../../constants/theme';
+
+import HelperHeader from '../../../components/helper/dashboard/HelperHeader';
+import AvailabilityCard from '../../../components/helper/dashboard/AvailabilityCard';
+import TodayStats from '../../../components/helper/dashboard/TodayStats';
+import HelperStanding from '../../../components/helper/dashboard/HelperStanding';
+import ServicesOffered from '../../../components/helper/dashboard/ServicesOffered';
+import LocationPreview from '../../../components/helper/dashboard/LocationPreview';
+import WaitingForJob from '../../../components/helper/dashboard/WaitingForJob';
 
 export default function HelperHomeScreen() {
   const { user } = useAuth();
+  const [isOnline, setIsOnline] = useState(false);
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Welcome to DOSTH!</Text>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.container}
+      showsVerticalScrollIndicator={false}
+    >
+      {isOnline ? (
+        <>
+          <LocationPreview />
 
-      <Text style={styles.subtitle}>
-        Hello, {user?.name || 'Helper'}
-      </Text>
+          <View style={[styles.content, styles.onlineContent]}>
+            <AvailabilityCard
+              isOnline={isOnline}
+              onToggle={setIsOnline}
+            />
 
-      <Text style={styles.description}>
-        Manage your availability and service requests here.
-      </Text>
+            <WaitingForJob />
 
-      <Text style={styles.status}>
-        Helper Dashboard
-      </Text>
-    </View>
+            <TodayStats showHeading={false} />
+
+            <Pressable
+              onPress={() => setIsOnline(false)}
+              style={styles.offlineButton}
+              accessibilityRole="button"
+            >
+              <Text style={styles.offlineButtonText}>
+                Go offline
+              </Text>
+            </Pressable>
+          </View>
+        </>
+      ) : (
+        <View style={styles.content}>
+          <HelperHeader name={user?.name} />
+
+          <AvailabilityCard
+            isOnline={isOnline}
+            onToggle={setIsOnline}
+          />
+
+          <TodayStats />
+
+          <HelperStanding />
+
+          <ServicesOffered />
+        </View>
+      )}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  container: {
+    flexGrow: 1,
+    paddingBottom: SPACING.xxl,
+  },
+  content: {
+    padding: SPACING.lg,
+  },
+  onlineContent: {
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    marginTop: -SPACING.lg,
+  },
+  offlineButton: {
+    marginTop: SPACING.lg,
+    minHeight: 52,
+    width: '100%',
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: BORDER_RADIUS.lg,
+    alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
-    backgroundColor: '#FFFFFF',
   },
-  title: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    marginBottom: 12,
-  },
-  subtitle: {
-    fontSize: 18,
-    marginBottom: 8,
-  },
-  description: {
-    color: '#64748B',
-    marginBottom: 24,
-  },
-  status: {
-    fontWeight: '600',
+  offlineButtonText: {
+    color: COLORS.text,
+    fontSize: FONT_SIZE.md,
+    fontWeight: FONT_WEIGHT.semibold,
   },
 });
