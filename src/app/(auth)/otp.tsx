@@ -1,7 +1,7 @@
 
 import React, { useRef, useState } from 'react';
+
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -18,24 +18,30 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import AppButton from '../../components/common/AppButton';
 import { useAuth } from '../../context/authContext';
 
 import {
-  CUSTOMER_COLORS,
-  CUSTOMER_SPACING,
-  CUSTOMER_RADIUS,
-} from '../../constants/customerTheme';
+  COLORS,
+  SPACING,
+  BORDER_RADIUS,
+  FONT_SIZE,
+  FONT_WEIGHT,
+} from '../../constants/theme';
+
+type UserRole = 'CUSTOMER' | 'HELPER';
 
 export default function OtpScreen() {
   const { phoneNumber, role } = useLocalSearchParams<{
     phoneNumber: string;
-    role: 'CUSTOMER' | 'HELPER';
+    role: UserRole;
   }>();
 
   const [otp, setOtp] = useState('');
   const [isResending, setIsResending] = useState(false);
 
-  const inputRef = useRef<React.ElementRef<typeof TextInput>>(null);
+  const inputRef =
+    useRef<React.ElementRef<typeof TextInput>>(null);
 
   const { login, requestOtp, isLoading } = useAuth();
 
@@ -82,7 +88,9 @@ export default function OtpScreen() {
   };
 
   const handleResendOtp = async () => {
-    if (!phoneNumber || isResending) return;
+    if (!phoneNumber || isResending || isLoading) {
+      return;
+    }
 
     try {
       setIsResending(true);
@@ -119,11 +127,7 @@ export default function OtpScreen() {
 
       <KeyboardAvoidingView
         style={styles.keyboardView}
-        behavior={
-          Platform.OS === 'ios'
-            ? 'padding'
-            : undefined
-        }
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
           style={styles.scrollView}
@@ -142,7 +146,7 @@ export default function OtpScreen() {
               <Ionicons
                 name="arrow-back"
                 size={24}
-                color={CUSTOMER_COLORS.textPrimary}
+                color={COLORS.text}
               />
             </Pressable>
 
@@ -155,7 +159,7 @@ export default function OtpScreen() {
               Sent to {maskedPhone}.
             </Text>
 
-            {/* Six OTP Boxes */}
+            {/* Six-digit OTP Input */}
             <Pressable
               style={styles.otpContainer}
               onPress={() => inputRef.current?.focus()}
@@ -193,12 +197,15 @@ export default function OtpScreen() {
               />
             </Pressable>
 
-            {/* Resend and Change Number */}
+            {/* Resend / Change Number */}
             <View style={styles.optionsRow}>
               <Pressable
                 onPress={handleResendOtp}
                 disabled={isResending || isLoading}
                 accessibilityRole="button"
+                accessibilityState={{
+                  disabled: isResending || isLoading,
+                }}
                 style={styles.optionButton}
               >
                 <Text style={styles.resendText}>
@@ -220,28 +227,18 @@ export default function OtpScreen() {
             </View>
           </View>
 
-          {/* Verify Button */}
+          {/* Shared Verify Button */}
           <View style={styles.footer}>
-            <Pressable
-              style={[
-                styles.verifyButton,
-                isLoading && styles.disabledButton,
-              ]}
+            <AppButton
+              title="Verify and continue"
               onPress={handleVerifyOtp}
-              disabled={isLoading || isResending}
-              accessibilityRole="button"
-              accessibilityLabel="Verify and continue"
-            >
-              {isLoading ? (
-                <ActivityIndicator
-                  color={CUSTOMER_COLORS.surface}
-                />
-              ) : (
-                <Text style={styles.verifyButtonText}>
-                  Verify and continue
-                </Text>
-              )}
-            </Pressable>
+              variant="primary"
+              size="medium"
+              loading={isLoading}
+              disabled={isResending}
+              fullWidth
+              style={styles.verifyButton}
+            />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -252,7 +249,7 @@ export default function OtpScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: CUSTOMER_COLORS.background,
+    backgroundColor: COLORS.background,
   },
 
   keyboardView: {
@@ -266,9 +263,9 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     justifyContent: 'space-between',
-    paddingHorizontal: CUSTOMER_SPACING.lg,
-    paddingTop: CUSTOMER_SPACING.md,
-    paddingBottom: CUSTOMER_SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.md,
   },
 
   backButton: {
@@ -276,21 +273,21 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'flex-start',
     justifyContent: 'center',
-    marginBottom: CUSTOMER_SPACING.lg,
+    marginBottom: SPACING.lg,
   },
 
   title: {
     fontSize: 30,
-    fontWeight: '800',
-    color: CUSTOMER_COLORS.textPrimary,
-    marginBottom: CUSTOMER_SPACING.sm,
+    fontWeight: FONT_WEIGHT.extrabold,
+    color: COLORS.text,
+    marginBottom: SPACING.sm,
   },
 
   subtitle: {
-    fontSize: 14,
+    fontSize: FONT_SIZE.sm,
     lineHeight: 21,
-    color: CUSTOMER_COLORS.textSecondary,
-    marginBottom: CUSTOMER_SPACING.lg,
+    color: COLORS.textSecondary,
+    marginBottom: SPACING.lg,
   },
 
   otpContainer: {
@@ -306,22 +303,22 @@ const styles = StyleSheet.create({
     minWidth: 0,
     height: 52,
     borderWidth: 1,
-    borderColor: CUSTOMER_COLORS.border,
-    borderRadius: CUSTOMER_RADIUS.md,
-    backgroundColor: CUSTOMER_COLORS.surface,
+    borderColor: COLORS.border,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   activeOtpBox: {
-    borderColor: CUSTOMER_COLORS.primary,
+    borderColor: COLORS.primary,
     borderWidth: 2,
   },
 
   otpDigit: {
     fontSize: 22,
-    fontWeight: '700',
-    color: CUSTOMER_COLORS.textPrimary,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.text,
   },
 
   hiddenInput: {
@@ -335,8 +332,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: CUSTOMER_SPACING.md,
-    gap: CUSTOMER_SPACING.sm,
+    marginTop: SPACING.md,
+    gap: SPACING.sm,
   },
 
   optionButton: {
@@ -346,34 +343,21 @@ const styles = StyleSheet.create({
 
   resendText: {
     fontSize: 13,
-    color: CUSTOMER_COLORS.textSecondary,
+    color: COLORS.textSecondary,
   },
 
   changeNumberText: {
     fontSize: 13,
-    fontWeight: '700',
-    color: CUSTOMER_COLORS.primary,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.primary,
   },
 
   footer: {
-    paddingTop: CUSTOMER_SPACING.xl,
+    paddingTop: SPACING.xl,
   },
 
   verifyButton: {
     minHeight: 52,
-    backgroundColor: CUSTOMER_COLORS.primary,
-    borderRadius: CUSTOMER_RADIUS.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  disabledButton: {
-    opacity: 0.7,
-  },
-
-  verifyButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: CUSTOMER_COLORS.surface,
+    borderRadius: BORDER_RADIUS.md,
   },
 });

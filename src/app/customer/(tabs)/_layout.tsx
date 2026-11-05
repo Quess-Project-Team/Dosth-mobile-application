@@ -1,5 +1,6 @@
 
 import { Redirect, Tabs } from 'expo-router';
+
 import {
   ActivityIndicator,
   StyleSheet,
@@ -9,46 +10,54 @@ import {
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useAuth } from '../../../context/authContext';
-import { CUSTOMER_COLORS } from '../../../constants/customerTheme';
+
+import {
+  COLORS,
+  FONT_SIZE,
+  FONT_WEIGHT,
+  COMPONENT_SIZES,
+} from '../../../constants/theme';
 
 export default function CustomerTabLayout() {
   const { user, isLoading } = useAuth();
 
-  // Show a loading indicator while checking authentication
+  // Display a loading indicator while checking authentication.
   if (isLoading) {
     return (
       <View style={styles.container}>
         <ActivityIndicator
           size="large"
-          color={CUSTOMER_COLORS.primary}
+          color={COLORS.primary}
         />
       </View>
     );
   }
 
-  // Redirect unauthenticated users to login
+  // Redirect unauthenticated users to Login.
   if (!user) {
     return <Redirect href="/(auth)/login" />;
   }
 
-  // Prevent other roles from accessing the Customer Panel
+  // Allow only Customer accounts to access Customer tabs.
   if (user.role !== 'CUSTOMER') {
     return <Redirect href="/helper/(tabs)" />;
   }
 
-  // Customer bottom navigation
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: CUSTOMER_COLORS.primary,
-        tabBarInactiveTintColor:
-          CUSTOMER_COLORS.textSecondary,
+
+        // Shared theme colors
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.textSecondary,
+
+        // Bottom navigation styling
         tabBarStyle: styles.tabBar,
         tabBarLabelStyle: styles.tabLabel,
       }}
     >
-      {/* Home */}
+      {/* Customer Home */}
       <Tabs.Screen
         name="index"
         options={{
@@ -61,14 +70,14 @@ export default function CustomerTabLayout() {
               color={
                 typeof color === 'string'
                   ? color
-                  : CUSTOMER_COLORS.primary
+                  : COLORS.primary
               }
             />
           ),
         }}
       />
 
-      {/* Activity */}
+      {/* Customer Activity */}
       <Tabs.Screen
         name="activity"
         options={{
@@ -76,23 +85,19 @@ export default function CustomerTabLayout() {
           tabBarLabel: 'Activity',
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={
-                focused
-                  ? 'time'
-                  : 'time-outline'
-              }
+              name={focused ? 'time' : 'time-outline'}
               size={size}
               color={
                 typeof color === 'string'
                   ? color
-                  : CUSTOMER_COLORS.primary
+                  : COLORS.primary
               }
             />
           ),
         }}
       />
 
-      {/* Profile */}
+      {/* Customer Profile */}
       <Tabs.Screen
         name="profile"
         options={{
@@ -100,16 +105,12 @@ export default function CustomerTabLayout() {
           tabBarLabel: 'Profile',
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={
-                focused
-                  ? 'person'
-                  : 'person-outline'
-              }
+              name={focused ? 'person' : 'person-outline'}
               size={size}
               color={
                 typeof color === 'string'
                   ? color
-                  : CUSTOMER_COLORS.primary
+                  : COLORS.primary
               }
             />
           ),
@@ -124,20 +125,20 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: CUSTOMER_COLORS.background,
+    backgroundColor: COLORS.background,
   },
 
   tabBar: {
-    backgroundColor: CUSTOMER_COLORS.surface,
-    borderTopColor: CUSTOMER_COLORS.border,
+    backgroundColor: COLORS.surface,
+    borderTopColor: COLORS.border,
     borderTopWidth: 1,
-    height: 64,
+    height: COMPONENT_SIZES.bottomNavigationHeight,
     paddingTop: 6,
     paddingBottom: 8,
   },
 
   tabLabel: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: FONT_SIZE.xs,
+    fontWeight: FONT_WEIGHT.semibold,
   },
 });

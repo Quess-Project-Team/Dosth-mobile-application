@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+
 import {
   View,
   Text,
@@ -13,10 +14,12 @@ import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import {
-  CUSTOMER_COLORS,
-  CUSTOMER_SPACING,
-  CUSTOMER_RADIUS,
-} from '../../../constants/customerTheme';
+  COLORS,
+  SPACING,
+  BORDER_RADIUS,
+  FONT_SIZE,
+  FONT_WEIGHT,
+} from '../../../constants/theme';
 
 type ActivityTab = 'active' | 'past';
 
@@ -52,7 +55,9 @@ export default function CustomerActivityScreen() {
             ]}
             onPress={() => setSelectedTab('active')}
             accessibilityRole="tab"
-            accessibilityState={{ selected: isActive }}
+            accessibilityState={{
+              selected: isActive,
+            }}
           >
             <Text
               style={[
@@ -71,7 +76,9 @@ export default function CustomerActivityScreen() {
             ]}
             onPress={() => setSelectedTab('past')}
             accessibilityRole="tab"
-            accessibilityState={{ selected: !isActive }}
+            accessibilityState={{
+              selected: !isActive,
+            }}
           >
             <Text
               style={[
@@ -94,7 +101,7 @@ export default function CustomerActivityScreen() {
                   : 'receipt-outline'
               }
               size={28}
-              color={CUSTOMER_COLORS.primary}
+              color={COLORS.primary}
             />
           </View>
 
@@ -118,34 +125,34 @@ export default function CustomerActivityScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: CUSTOMER_COLORS.background,
+    backgroundColor: COLORS.background,
   },
 
   scrollView: {
     flex: 1,
-    backgroundColor: CUSTOMER_COLORS.background,
+    backgroundColor: COLORS.background,
   },
 
   scrollContent: {
-    paddingHorizontal: CUSTOMER_SPACING.lg,
-    paddingTop: CUSTOMER_SPACING.lg,
-    paddingBottom: CUSTOMER_SPACING.xl,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.lg,
+    paddingBottom: SPACING.xl,
   },
 
   headerTitle: {
     fontSize: 26,
-    fontWeight: '800',
-    color: CUSTOMER_COLORS.textPrimary,
-    marginBottom: CUSTOMER_SPACING.lg,
+    fontWeight: FONT_WEIGHT.extrabold,
+    color: COLORS.text,
+    marginBottom: SPACING.lg,
   },
 
   // Rounded segmented control
   tabContainer: {
     flexDirection: 'row',
-    backgroundColor: '#E9ECE8',
-    borderRadius: CUSTOMER_RADIUS.md,
-    padding: 4,
-    marginBottom: CUSTOMER_SPACING.lg,
+    backgroundColor: COLORS.surfaceSecondary,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.xs,
+    marginBottom: SPACING.lg,
   },
 
   tab: {
@@ -153,60 +160,60 @@ const styles = StyleSheet.create({
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: CUSTOMER_RADIUS.sm,
+    borderRadius: BORDER_RADIUS.sm,
   },
 
   selectedTab: {
-    backgroundColor: CUSTOMER_COLORS.surface,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: CUSTOMER_COLORS.border,
+    borderColor: COLORS.border,
   },
 
   tabText: {
     fontSize: 15,
-    fontWeight: '500',
-    color: CUSTOMER_COLORS.textSecondary,
+    fontWeight: FONT_WEIGHT.medium,
+    color: COLORS.textSecondary,
   },
 
   selectedTabText: {
-    fontWeight: '700',
-    color: CUSTOMER_COLORS.textPrimary,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.text,
   },
 
   // Empty bookings card
   emptyState: {
     alignItems: 'center',
-    backgroundColor: CUSTOMER_COLORS.surface,
-    borderRadius: CUSTOMER_RADIUS.lg,
+    backgroundColor: COLORS.surface,
+    borderRadius: BORDER_RADIUS.lg,
     borderWidth: 1,
-    borderColor: CUSTOMER_COLORS.border,
-    paddingHorizontal: CUSTOMER_SPACING.md,
-    paddingVertical: CUSTOMER_SPACING.xl,
+    borderColor: COLORS.border,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xl,
   },
 
   iconContainer: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: BORDER_RADIUS.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E5F5F1',
-    marginBottom: CUSTOMER_SPACING.md,
+    backgroundColor: COLORS.primaryLight,
+    marginBottom: SPACING.md,
   },
 
   emptyTitle: {
     fontSize: 17,
-    fontWeight: '700',
-    color: CUSTOMER_COLORS.textPrimary,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.text,
     textAlign: 'center',
   },
 
   emptyDescription: {
     fontSize: 13,
     lineHeight: 19,
-    color: CUSTOMER_COLORS.textSecondary,
+    color: COLORS.textSecondary,
     textAlign: 'center',
-    marginTop: CUSTOMER_SPACING.sm,
+    marginTop: SPACING.sm,
     maxWidth: 280,
   },
 });

@@ -22,10 +22,12 @@ import AppTextInput from '../../components/common/AppTextInput';
 import { useAuth } from '../../context/authContext';
 
 import {
-  CUSTOMER_COLORS,
-  CUSTOMER_RADIUS,
-  CUSTOMER_SPACING,
-} from '../../constants/customerTheme';
+  COLORS,
+  SPACING,
+  BORDER_RADIUS,
+  FONT_SIZE,
+  FONT_WEIGHT,
+} from '../../constants/theme';
 
 type UserRole = 'CUSTOMER' | 'HELPER';
 
@@ -36,12 +38,12 @@ export default function LoginScreen() {
 
   const { requestOtp } = useAuth();
 
-  // Allow only numbers, limited to 10 digits.
+  // Allow only digits and limit the number to 10 digits.
   const handlePhoneChange = (value: string) => {
     setPhoneNumber(value.replace(/\D/g, '').slice(0, 10));
   };
 
-  // Validate phone number and request OTP.
+  // Preserve the existing OTP request and navigation flow.
   const handleRequestOtp = async () => {
     if (isSubmitting) {
       return;
@@ -110,7 +112,7 @@ export default function LoginScreen() {
               before you book. Pay online.
             </Text>
 
-            {/* Customer / Helper Selection */}
+            {/* Customer / Helper Role Selection */}
             <View style={styles.roleContainer}>
               <Pressable
                 style={[
@@ -217,7 +219,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: CUSTOMER_COLORS.background,
+    backgroundColor: COLORS.background,
   },
 
   keyboardView: {
@@ -231,39 +233,39 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     justifyContent: 'space-between',
-    paddingHorizontal: CUSTOMER_SPACING.lg,
-    paddingTop: CUSTOMER_SPACING.lg,
-    paddingBottom: CUSTOMER_SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.lg,
+    paddingBottom: SPACING.md,
   },
 
   brandName: {
     fontSize: 23,
-    fontWeight: '800',
-    color: CUSTOMER_COLORS.primary,
+    fontWeight: FONT_WEIGHT.extrabold,
+    color: COLORS.primary,
     marginBottom: 56,
   },
 
   title: {
     fontSize: 30,
     lineHeight: 36,
-    fontWeight: '800',
-    color: CUSTOMER_COLORS.textPrimary,
-    marginBottom: CUSTOMER_SPACING.sm,
+    fontWeight: FONT_WEIGHT.extrabold,
+    color: COLORS.text,
+    marginBottom: SPACING.sm,
   },
 
   subtitle: {
-    fontSize: 14,
+    fontSize: FONT_SIZE.sm,
     lineHeight: 21,
-    color: CUSTOMER_COLORS.textSecondary,
-    marginBottom: CUSTOMER_SPACING.lg,
+    color: COLORS.textSecondary,
+    marginBottom: SPACING.lg,
   },
 
   roleContainer: {
     flexDirection: 'row',
-    backgroundColor: '#E9ECE8',
-    borderRadius: CUSTOMER_RADIUS.md,
-    padding: 4,
-    marginBottom: CUSTOMER_SPACING.lg,
+    backgroundColor: COLORS.surfaceSecondary,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.xs,
+    marginBottom: SPACING.lg,
   },
 
   roleButton: {
@@ -271,59 +273,58 @@ const styles = StyleSheet.create({
     minHeight: 44,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: CUSTOMER_RADIUS.sm,
-    paddingHorizontal: CUSTOMER_SPACING.sm,
+    borderRadius: BORDER_RADIUS.sm,
+    paddingHorizontal: SPACING.sm,
   },
 
   selectedRole: {
-    backgroundColor: CUSTOMER_COLORS.surface,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: CUSTOMER_COLORS.border,
+    borderColor: COLORS.border,
   },
 
   roleText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: CUSTOMER_COLORS.textSecondary,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.medium,
+    color: COLORS.textSecondary,
   },
 
   selectedRoleText: {
-    fontWeight: '700',
-    color: CUSTOMER_COLORS.textPrimary,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.text,
   },
 
   inputLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: CUSTOMER_COLORS.textPrimary,
-    marginBottom: CUSTOMER_SPACING.sm,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.text,
+    marginBottom: SPACING.sm,
   },
 
   phoneInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: CUSTOMER_SPACING.sm,
+    gap: SPACING.sm,
   },
 
   countryCode: {
     width: 72,
     height: 52,
     borderWidth: 1,
-    borderColor: CUSTOMER_COLORS.border,
-    borderRadius: CUSTOMER_RADIUS.md,
-    backgroundColor: CUSTOMER_COLORS.surface,
+    borderColor: COLORS.border,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   countryCodeText: {
     fontSize: 15,
-    fontWeight: '600',
-    color: CUSTOMER_COLORS.textPrimary,
+    fontWeight: FONT_WEIGHT.semibold,
+    color: COLORS.text,
   },
 
-  // Prevent the shared input's 100% width
-  // from overflowing its flex row.
+  // Keep AppTextInput aligned beside the +91 country code.
   phoneInputWrapper: {
     flex: 1,
     minWidth: 0,
@@ -337,25 +338,25 @@ const styles = StyleSheet.create({
   helperText: {
     fontSize: 13,
     lineHeight: 19,
-    color: CUSTOMER_COLORS.textSecondary,
-    marginTop: CUSTOMER_SPACING.sm,
+    color: COLORS.textSecondary,
+    marginTop: SPACING.sm,
   },
 
   footer: {
-    paddingTop: CUSTOMER_SPACING.xl,
+    paddingTop: SPACING.xl,
   },
 
-  // Styling override for shared AppButton.
+  // Shared AppButton styling.
   sendCodeButton: {
     minHeight: 52,
-    borderRadius: CUSTOMER_RADIUS.md,
+    borderRadius: BORDER_RADIUS.md,
   },
 
   termsText: {
-    fontSize: 12,
+    fontSize: FONT_SIZE.xs,
     lineHeight: 18,
-    color: CUSTOMER_COLORS.textSecondary,
+    color: COLORS.textSecondary,
     textAlign: 'center',
-    marginTop: CUSTOMER_SPACING.md,
+    marginTop: SPACING.md,
   },
 });

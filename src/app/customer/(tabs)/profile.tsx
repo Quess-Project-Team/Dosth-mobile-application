@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+
 import {
   ActivityIndicator,
   Alert,
@@ -17,17 +18,22 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAuth } from '../../../context/authContext';
 
 import {
-  CUSTOMER_COLORS,
-  CUSTOMER_SPACING,
-  CUSTOMER_RADIUS,
-} from '../../../constants/customerTheme';
+  COLORS,
+  SPACING,
+  BORDER_RADIUS,
+  FONT_SIZE,
+  FONT_WEIGHT,
+} from '../../../constants/theme';
 
 export default function CustomerProfileScreen() {
   const { user, logout } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const customerName = user?.name?.trim() || 'Dosth Customer';
-  const phoneNumber = user?.phoneNumber || 'Not available';
+  const customerName =
+    user?.name?.trim() || 'Dosth Customer';
+
+  const phoneNumber =
+    user?.phoneNumber || 'Not available';
 
   const handleLogout = () => {
     Alert.alert(
@@ -44,6 +50,7 @@ export default function CustomerProfileScreen() {
           onPress: async () => {
             try {
               setIsLoggingOut(true);
+
               await logout();
             } catch {
               Alert.alert(
@@ -71,17 +78,18 @@ export default function CustomerProfileScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        {/* Page Header */}
         <Text style={styles.headerTitle}>
           Profile
         </Text>
 
-        {/* Customer summary */}
+        {/* Customer Summary */}
         <View style={styles.profileCard}>
           <View style={styles.avatar}>
             <Ionicons
               name="person-outline"
               size={32}
-              color={CUSTOMER_COLORS.primary}
+              color={COLORS.primary}
             />
           </View>
 
@@ -96,18 +104,19 @@ export default function CustomerProfileScreen() {
           </Text>
         </View>
 
-        {/* Account details */}
+        {/* Account Details */}
         <Text style={styles.sectionTitle}>
           Account details
         </Text>
 
         <View style={styles.detailsCard}>
+          {/* Full Name */}
           <View style={styles.detailRow}>
             <View style={styles.detailIcon}>
               <Ionicons
                 name="person-outline"
                 size={20}
-                color={CUSTOMER_COLORS.primary}
+                color={COLORS.primary}
               />
             </View>
 
@@ -115,6 +124,7 @@ export default function CustomerProfileScreen() {
               <Text style={styles.detailLabel}>
                 Full name
               </Text>
+
               <Text style={styles.detailValue}>
                 {customerName}
               </Text>
@@ -123,12 +133,13 @@ export default function CustomerProfileScreen() {
 
           <View style={styles.rowDivider} />
 
+          {/* Mobile Number */}
           <View style={styles.detailRow}>
             <View style={styles.detailIcon}>
               <Ionicons
                 name="call-outline"
                 size={20}
-                color={CUSTOMER_COLORS.primary}
+                color={COLORS.primary}
               />
             </View>
 
@@ -136,6 +147,7 @@ export default function CustomerProfileScreen() {
               <Text style={styles.detailLabel}>
                 Mobile number
               </Text>
+
               <Text style={styles.detailValue}>
                 {user?.phoneNumber
                   ? `+91 ${phoneNumber}`
@@ -146,12 +158,13 @@ export default function CustomerProfileScreen() {
 
           <View style={styles.rowDivider} />
 
+          {/* Account Type */}
           <View style={styles.detailRow}>
             <View style={styles.detailIcon}>
               <Ionicons
                 name="shield-checkmark-outline"
                 size={20}
-                color={CUSTOMER_COLORS.primary}
+                color={COLORS.primary}
               />
             </View>
 
@@ -159,6 +172,7 @@ export default function CustomerProfileScreen() {
               <Text style={styles.detailLabel}>
                 Account type
               </Text>
+
               <Text style={styles.detailValue}>
                 Customer
               </Text>
@@ -178,14 +192,15 @@ export default function CustomerProfileScreen() {
           accessibilityLabel="Log out"
         >
           {isLoggingOut ? (
-            <ActivityIndicator color="#B91C1C" />
+            <ActivityIndicator color={COLORS.error} />
           ) : (
             <>
               <Ionicons
                 name="log-out-outline"
                 size={20}
-                color="#B91C1C"
+                color={COLORS.error}
               />
+
               <Text style={styles.logoutText}>
                 Log out
               </Text>
@@ -200,7 +215,7 @@ export default function CustomerProfileScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: CUSTOMER_COLORS.background,
+    backgroundColor: COLORS.background,
   },
 
   scrollView: {
@@ -208,82 +223,82 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    paddingHorizontal: CUSTOMER_SPACING.lg,
-    paddingTop: CUSTOMER_SPACING.lg,
-    paddingBottom: CUSTOMER_SPACING.xl,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.lg,
+    paddingBottom: SPACING.xl,
   },
 
   headerTitle: {
     fontSize: 26,
-    fontWeight: '800',
-    color: CUSTOMER_COLORS.textPrimary,
-    marginBottom: CUSTOMER_SPACING.lg,
+    fontWeight: FONT_WEIGHT.extrabold,
+    color: COLORS.text,
+    marginBottom: SPACING.lg,
   },
 
   profileCard: {
-    backgroundColor: CUSTOMER_COLORS.surface,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: CUSTOMER_COLORS.border,
-    borderRadius: CUSTOMER_RADIUS.lg,
-    padding: CUSTOMER_SPACING.lg,
+    borderColor: COLORS.border,
+    borderRadius: BORDER_RADIUS.lg,
+    padding: SPACING.lg,
     alignItems: 'center',
-    marginBottom: CUSTOMER_SPACING.xl,
+    marginBottom: SPACING.xl,
   },
 
   avatar: {
     width: 72,
     height: 72,
-    borderRadius: 36,
-    backgroundColor: '#E5F5F1',
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: CUSTOMER_SPACING.md,
+    marginBottom: SPACING.md,
   },
 
   customerName: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: CUSTOMER_COLORS.textPrimary,
+    fontSize: FONT_SIZE.lg,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.text,
     textAlign: 'center',
   },
 
   customerPhone: {
-    fontSize: 14,
-    color: CUSTOMER_COLORS.textSecondary,
-    marginTop: CUSTOMER_SPACING.xs,
+    fontSize: FONT_SIZE.sm,
+    color: COLORS.textSecondary,
+    marginTop: SPACING.xs,
     textAlign: 'center',
   },
 
   sectionTitle: {
     fontSize: 17,
-    fontWeight: '700',
-    color: CUSTOMER_COLORS.textPrimary,
-    marginBottom: CUSTOMER_SPACING.md,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.text,
+    marginBottom: SPACING.md,
   },
 
   detailsCard: {
-    backgroundColor: CUSTOMER_COLORS.surface,
-    borderRadius: CUSTOMER_RADIUS.lg,
+    backgroundColor: COLORS.surface,
+    borderRadius: BORDER_RADIUS.lg,
     borderWidth: 1,
-    borderColor: CUSTOMER_COLORS.border,
-    paddingHorizontal: CUSTOMER_SPACING.md,
-    marginBottom: CUSTOMER_SPACING.lg,
+    borderColor: COLORS.border,
+    paddingHorizontal: SPACING.md,
+    marginBottom: SPACING.lg,
   },
 
   detailRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: CUSTOMER_SPACING.md,
+    paddingVertical: SPACING.md,
   },
 
   detailIcon: {
     width: 40,
     height: 40,
-    borderRadius: CUSTOMER_RADIUS.md,
-    backgroundColor: '#E5F5F1',
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: CUSTOMER_SPACING.md,
+    marginRight: SPACING.md,
   },
 
   detailContent: {
@@ -291,20 +306,20 @@ const styles = StyleSheet.create({
   },
 
   detailLabel: {
-    fontSize: 12,
-    color: CUSTOMER_COLORS.textSecondary,
-    marginBottom: 4,
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.textSecondary,
+    marginBottom: SPACING.xs,
   },
 
   detailValue: {
     fontSize: 15,
-    fontWeight: '600',
-    color: CUSTOMER_COLORS.textPrimary,
+    fontWeight: FONT_WEIGHT.semibold,
+    color: COLORS.text,
   },
 
   rowDivider: {
     height: 1,
-    backgroundColor: CUSTOMER_COLORS.border,
+    backgroundColor: COLORS.divider,
     marginLeft: 56,
   },
 
@@ -313,17 +328,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: CUSTOMER_SPACING.sm,
-    backgroundColor: '#FEF2F2',
+    gap: SPACING.sm,
+    backgroundColor: COLORS.errorLight,
     borderWidth: 1,
     borderColor: '#FECACA',
-    borderRadius: CUSTOMER_RADIUS.md,
+    borderRadius: BORDER_RADIUS.md,
   },
 
   logoutText: {
     fontSize: 15,
-    fontWeight: '700',
-    color: '#B91C1C',
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.error,
   },
 
   disabledButton: {
