@@ -1,21 +1,23 @@
 
 import React, { useState } from 'react';
+
 import {
   Alert,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+
+import AppButton from '../../components/common/AppButton';
+import AppTextInput from '../../components/common/AppTextInput';
 
 import { useAuth } from '../../context/authContext';
 
@@ -34,13 +36,16 @@ export default function LoginScreen() {
 
   const { requestOtp } = useAuth();
 
+  // Allow only numbers, limited to 10 digits.
   const handlePhoneChange = (value: string) => {
-    // Keep only digits and limit the input to 10 digits.
     setPhoneNumber(value.replace(/\D/g, '').slice(0, 10));
   };
 
+  // Validate phone number and request OTP.
   const handleRequestOtp = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting) {
+      return;
+    }
 
     if (!/^\d{10}$/.test(phoneNumber)) {
       Alert.alert(
@@ -57,7 +62,10 @@ export default function LoginScreen() {
 
       router.push({
         pathname: '/(auth)/otp',
-        params: { phoneNumber, role },
+        params: {
+          phoneNumber,
+          role,
+        },
       });
     } catch {
       Alert.alert(
@@ -87,7 +95,7 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View>
-            {/* Branding */}
+            {/* Dosth Branding */}
             <Text style={styles.brandName}>
               Dosth
             </Text>
@@ -102,7 +110,7 @@ export default function LoginScreen() {
               before you book. Pay online.
             </Text>
 
-            {/* Role Selection */}
+            {/* Customer / Helper Selection */}
             <View style={styles.roleContainer}>
               <Pressable
                 style={[
@@ -151,7 +159,7 @@ export default function LoginScreen() {
               </Pressable>
             </View>
 
-            {/* Phone Number */}
+            {/* Mobile Number */}
             <Text style={styles.inputLabel}>
               Mobile number
             </Text>
@@ -163,20 +171,19 @@ export default function LoginScreen() {
                 </Text>
               </View>
 
-              <TextInput
-                style={styles.phoneInput}
-                placeholder="10-digit number"
-                placeholderTextColor={
-                  CUSTOMER_COLORS.textSecondary
-                }
-                keyboardType="phone-pad"
-                maxLength={10}
-                value={phoneNumber}
-                onChangeText={handlePhoneChange}
-                autoComplete="tel"
-                textContentType="telephoneNumber"
-                accessibilityLabel="Mobile number"
-              />
+              <View style={styles.phoneInputWrapper}>
+                <AppTextInput
+                  style={styles.phoneInput}
+                  placeholder="10-digit number"
+                  keyboardType="phone-pad"
+                  maxLength={10}
+                  value={phoneNumber}
+                  onChangeText={handlePhoneChange}
+                  autoComplete="tel"
+                  textContentType="telephoneNumber"
+                  accessibilityLabel="Mobile number"
+                />
+              </View>
             </View>
 
             <Text style={styles.helperText}>
@@ -186,26 +193,15 @@ export default function LoginScreen() {
 
           {/* Bottom Action */}
           <View style={styles.footer}>
-            <Pressable
-              style={[
-                styles.sendButton,
-                isSubmitting && styles.disabledButton,
-              ]}
+            <AppButton
+              title="Send code"
               onPress={handleRequestOtp}
-              disabled={isSubmitting}
-              accessibilityRole="button"
-              accessibilityLabel="Send code"
-            >
-              {isSubmitting ? (
-                <ActivityIndicator
-                  color={CUSTOMER_COLORS.surface}
-                />
-              ) : (
-                <Text style={styles.sendButtonText}>
-                  Send code
-                </Text>
-              )}
-            </Pressable>
+              variant="primary"
+              size="medium"
+              loading={isSubmitting}
+              fullWidth
+              style={styles.sendCodeButton}
+            />
 
             <Text style={styles.termsText}>
               By continuing you accept the Terms and
@@ -305,6 +301,7 @@ const styles = StyleSheet.create({
 
   phoneInputRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: CUSTOMER_SPACING.sm,
   },
 
@@ -325,46 +322,33 @@ const styles = StyleSheet.create({
     color: CUSTOMER_COLORS.textPrimary,
   },
 
-  phoneInput: {
+  // Prevent the shared input's 100% width
+  // from overflowing its flex row.
+  phoneInputWrapper: {
     flex: 1,
     minWidth: 0,
+  },
+
+  phoneInput: {
     height: 52,
-    borderWidth: 1,
-    borderColor: CUSTOMER_COLORS.border,
-    borderRadius: CUSTOMER_RADIUS.md,
-    backgroundColor: CUSTOMER_COLORS.surface,
-    paddingHorizontal: CUSTOMER_SPACING.md,
-    fontSize: 15,
-    color: CUSTOMER_COLORS.textPrimary,
+    minWidth: 0,
   },
 
   helperText: {
     fontSize: 13,
+    lineHeight: 19,
     color: CUSTOMER_COLORS.textSecondary,
     marginTop: CUSTOMER_SPACING.sm,
-    lineHeight: 19,
   },
 
   footer: {
     paddingTop: CUSTOMER_SPACING.xl,
   },
 
-  sendButton: {
+  // Styling override for shared AppButton.
+  sendCodeButton: {
     minHeight: 52,
-    backgroundColor: CUSTOMER_COLORS.primary,
     borderRadius: CUSTOMER_RADIUS.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  disabledButton: {
-    opacity: 0.7,
-  },
-
-  sendButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: CUSTOMER_COLORS.surface,
   },
 
   termsText: {

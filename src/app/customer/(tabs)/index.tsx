@@ -1,17 +1,23 @@
 
 import React from 'react';
+
 import {
-  View,
-  Text,
+  Alert,
+  Pressable,
   ScrollView,
   StyleSheet,
-  Pressable,
-  Alert,
+  Text,
+  View,
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
+
+import AppButton from '../../../components/common/AppButton';
+import AppCard from '../../../components/common/AppCard';
+
+import { COLORS } from '../../../constants/theme';
 
 import {
   CUSTOMER_COLORS,
@@ -19,8 +25,8 @@ import {
   CUSTOMER_RADIUS,
 } from '../../../constants/customerTheme';
 
-// Temporary service data based on the UI reference.
-// Replace with approved backend data during integration.
+// Temporary service data from the approved UI reference.
+// Final service details and pricing will come from the backend.
 const SERVICES = [
   {
     id: 'cleaning',
@@ -92,7 +98,7 @@ export default function CustomerHomeScreen() {
             </Pressable>
           </View>
 
-          {/* Service Address Below Dosth */}
+          {/* Service Address */}
           <Pressable
             style={styles.locationContainer}
             onPress={() =>
@@ -109,7 +115,7 @@ export default function CustomerHomeScreen() {
               <Ionicons
                 name="location-outline"
                 size={17}
-                color={CUSTOMER_COLORS.primary}
+                color={COLORS.primary}
               />
 
               <Text
@@ -128,7 +134,7 @@ export default function CustomerHomeScreen() {
             What do you need{'\n'}help with?
           </Text>
 
-          {/* Quick Booking */}
+          {/* Quick Booking Card */}
           <View style={styles.bookingCard}>
             <Text style={styles.bookingTitle}>
               Need someone now?
@@ -139,24 +145,16 @@ export default function CustomerHomeScreen() {
               Review the service details before booking.
             </Text>
 
-            <Pressable
-              style={styles.bookButton}
+            <AppButton
+              title="Book now"
               onPress={() =>
                 showUpcomingScreen('Book now')
               }
-              accessibilityRole="button"
-              accessibilityLabel="Book now"
-            >
-              <Text style={styles.bookButtonText}>
-                Book now
-              </Text>
-
-              <Ionicons
-                name="arrow-forward"
-                size={18}
-                color={CUSTOMER_COLORS.primary}
-              />
-            </Pressable>
+              variant="outline"
+              size="medium"
+              fullWidth
+              style={styles.bookButton}
+            />
           </View>
 
           {/* Services Heading */}
@@ -175,7 +173,7 @@ export default function CustomerHomeScreen() {
             {SERVICES.map((service) => (
               <Pressable
                 key={service.id}
-                style={styles.serviceCard}
+                style={styles.serviceCardWrapper}
                 onPress={() =>
                   showUpcomingScreen(service.title)
                 }
@@ -184,21 +182,28 @@ export default function CustomerHomeScreen() {
                   `${service.title}, ${service.rate} per hour`
                 }
               >
-                <View style={styles.serviceIconContainer}>
-                  <Ionicons
-                    name={service.icon}
-                    size={22}
-                    color={CUSTOMER_COLORS.primary}
-                  />
-                </View>
+                <AppCard
+                  style={styles.serviceCard}
+                  padding={12}
+                  bordered
+                  elevated={false}
+                >
+                  <View style={styles.serviceIconContainer}>
+                    <Ionicons
+                      name={service.icon}
+                      size={22}
+                      color={COLORS.primary}
+                    />
+                  </View>
 
-                <Text style={styles.serviceTitle}>
-                  {service.title}
-                </Text>
+                  <Text style={styles.serviceTitle}>
+                    {service.title}
+                  </Text>
 
-                <Text style={styles.serviceRate}>
-                  {service.rate} / hour
-                </Text>
+                  <Text style={styles.serviceRate}>
+                    {service.rate} / hour
+                  </Text>
+                </AppCard>
               </Pressable>
             ))}
           </View>
@@ -216,7 +221,7 @@ export default function CustomerHomeScreen() {
               <Ionicons
                 name="people-outline"
                 size={22}
-                color={CUSTOMER_COLORS.primary}
+                color={COLORS.primary}
               />
             </View>
 
@@ -233,7 +238,7 @@ export default function CustomerHomeScreen() {
             <Ionicons
               name="chevron-forward"
               size={19}
-              color={CUSTOMER_COLORS.primary}
+              color={COLORS.primary}
             />
           </Pressable>
         </View>
@@ -276,7 +281,7 @@ const styles = StyleSheet.create({
   brandName: {
     fontSize: 25,
     fontWeight: '800',
-    color: CUSTOMER_COLORS.primary,
+    color: COLORS.primary,
     letterSpacing: -0.5,
   },
 
@@ -330,9 +335,9 @@ const styles = StyleSheet.create({
     marginBottom: CUSTOMER_SPACING.md,
   },
 
-  // Booking Card
+  // Quick Booking Card
   bookingCard: {
-    backgroundColor: CUSTOMER_COLORS.primary,
+    backgroundColor: COLORS.primary,
     borderRadius: CUSTOMER_RADIUS.lg,
     padding: CUSTOMER_SPACING.md,
     marginBottom: CUSTOMER_SPACING.lg,
@@ -352,21 +357,10 @@ const styles = StyleSheet.create({
     marginBottom: CUSTOMER_SPACING.md,
   },
 
+  // Shared AppButton
   bookButton: {
-    backgroundColor: CUSTOMER_COLORS.surface,
-    borderRadius: CUSTOMER_RADIUS.md,
     minHeight: 46,
-    paddingHorizontal: CUSTOMER_SPACING.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: CUSTOMER_SPACING.sm,
-  },
-
-  bookButtonText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: CUSTOMER_COLORS.primary,
+    borderRadius: CUSTOMER_RADIUS.md,
   },
 
   // Services
@@ -396,15 +390,18 @@ const styles = StyleSheet.create({
     marginBottom: CUSTOMER_SPACING.md,
   },
 
-  serviceCard: {
+  // Pressable handles card interaction.
+  serviceCardWrapper: {
     width: '48%',
+  },
+
+  // AppCard handles the visual container.
+  serviceCard: {
     minHeight: 120,
-    backgroundColor: CUSTOMER_COLORS.surface,
-    borderWidth: 1,
-    borderColor: CUSTOMER_COLORS.border,
-    borderRadius: CUSTOMER_RADIUS.lg,
-    padding: 12,
+    flex: 1,
     justifyContent: 'space-between',
+    borderRadius: CUSTOMER_RADIUS.lg,
+    borderColor: CUSTOMER_COLORS.border,
   },
 
   serviceIconContainer: {
