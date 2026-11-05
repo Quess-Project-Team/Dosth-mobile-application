@@ -5,32 +5,39 @@ import {
   SPACING,
   FONT_SIZE,
   BORDER_RADIUS,
-} from '../../constants/theme';
+} from '../../../constants/theme';
 
-export default function ActiveJobCard() {
+interface ServiceCategoriesCardProps {
+  categories: string[];
+}
+
+export default function ServiceCategoriesCard({
+  categories,
+}: ServiceCategoriesCardProps) {
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>
-        Active job
+        Service categories
       </Text>
 
       <Text style={styles.sectionSubtitle}>
-        Your current job and updates
+        Your approved specialties
       </Text>
 
       <View style={styles.card}>
-        <View style={styles.emptyIcon}>
-          <Text style={styles.emptyIconText}>⌂</Text>
-        </View>
-
-        <Text style={styles.emptyTitle}>
-          No active job
-        </Text>
-
-        <Text style={styles.emptyText}>
-          Your ongoing service details will appear here once
-          you receive and accept a job.
-        </Text>
+        {categories.length > 0 ? (
+          categories.map((category) => (
+            <View key={category} style={styles.categoryItem}>
+              <Text style={styles.categoryText}>
+                {category}
+              </Text>
+            </View>
+          ))
+        ) : (
+          <Text style={styles.emptyText}>
+            Your approved service categories will appear here.
+          </Text>
+        )}
       </View>
     </View>
   );
@@ -59,31 +66,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.lg,
+    padding: SPACING.md,
   },
 
-  emptyIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: BORDER_RADIUS.full,
-    backgroundColor: '#EFF6FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    marginBottom: SPACING.md,
+  categoryItem: {
+    paddingVertical: SPACING.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
   },
 
-  emptyIconText: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZE.xl,
-  },
-
-  emptyTitle: {
-    textAlign: 'center',
-    fontSize: FONT_SIZE.md,
-    fontWeight: '700',
+  categoryText: {
     color: COLORS.text,
-    marginBottom: SPACING.xs,
+    fontSize: FONT_SIZE.md,
   },
 
   emptyText: {

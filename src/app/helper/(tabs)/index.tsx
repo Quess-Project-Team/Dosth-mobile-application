@@ -1,27 +1,33 @@
 import { useState } from 'react';
 import {
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  View,
 } from 'react-native';
 
 import { useAuth } from '../../../context/authContext';
-import { COLORS, SPACING, FONT_SIZE } from '../../../constants/theme';
 
-import HelperHeader from '../../../components/helper/HelperHeader';
-import KycStatusCard from '../../../components/helper/KycStatusCard';
-import AvailabilityCard from '../../../components/helper/AvailabilityCard';
-import ServiceCategoriesCard from '../../../components/helper/ServiceCategoriesCard';
-import ActiveJobCard from '../../../components/helper/ActiveJobCard';
-import EarningsCard from '../../../components/helper/EarningsCard';
+import {
+  COLORS,
+  SPACING,
+  FONT_SIZE,
+  FONT_WEIGHT,
+  BORDER_RADIUS,
+} from '../../../constants/theme';
+
+import HelperHeader from '../../../components/helper/dashboard/HelperHeader';
+import AvailabilityCard from '../../../components/helper/dashboard/AvailabilityCard';
+import TodayStats from '../../../components/helper/dashboard/TodayStats';
+import HelperStanding from '../../../components/helper/dashboard/HelperStanding';
+import ServicesOffered from '../../../components/helper/dashboard/ServicesOffered';
+import LocationPreview from '../../../components/helper/dashboard/LocationPreview';
+import WaitingForJob from '../../../components/helper/dashboard/WaitingForJob';
 
 export default function HelperHomeScreen() {
   const { user } = useAuth();
-
   const [isOnline, setIsOnline] = useState(false);
-
-  // Placeholder data until backend integration
-  const serviceCategories: string[] = [];
 
   return (
     <ScrollView
@@ -29,26 +35,47 @@ export default function HelperHomeScreen() {
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
     >
-      <HelperHeader name={user?.name} />
+      {isOnline ? (
+        <>
+          <LocationPreview />
 
-      <KycStatusCard />
+          <View style={[styles.content, styles.onlineContent]}>
+            <AvailabilityCard
+              isOnline={isOnline}
+              onToggle={setIsOnline}
+            />
 
-      <AvailabilityCard
-        isOnline={isOnline}
-        onToggle={setIsOnline}
-      />
+            <WaitingForJob />
 
-      <ServiceCategoriesCard
-        categories={serviceCategories}
-      />
+            <TodayStats showHeading={false} />
 
-      <ActiveJobCard />
+            <Pressable
+              onPress={() => setIsOnline(false)}
+              style={styles.offlineButton}
+              accessibilityRole="button"
+            >
+              <Text style={styles.offlineButtonText}>
+                Go offline
+              </Text>
+            </Pressable>
+          </View>
+        </>
+      ) : (
+        <View style={styles.content}>
+          <HelperHeader name={user?.name} />
 
-      <EarningsCard />
+          <AvailabilityCard
+            isOnline={isOnline}
+            onToggle={setIsOnline}
+          />
 
-      <Text style={styles.footer}>
-        DOSTH • Helper Dashboard
-      </Text>
+          <TodayStats />
+
+          <HelperStanding />
+
+          <ServicesOffered />
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -58,16 +85,33 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-
   container: {
-    padding: SPACING.lg,
+    flexGrow: 1,
     paddingBottom: SPACING.xxl,
   },
-
-  footer: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZE.xs,
-    textAlign: 'center',
-    marginTop: SPACING.xl,
+  content: {
+    padding: SPACING.lg,
+  },
+  onlineContent: {
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    marginTop: -SPACING.lg,
+  },
+  offlineButton: {
+    marginTop: SPACING.lg,
+    minHeight: 52,
+    width: '100%',
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: BORDER_RADIUS.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  offlineButtonText: {
+    color: COLORS.text,
+    fontSize: FONT_SIZE.md,
+    fontWeight: FONT_WEIGHT.semibold,
   },
 });

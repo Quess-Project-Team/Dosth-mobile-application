@@ -5,7 +5,7 @@ import {
   SPACING,
   FONT_SIZE,
   BORDER_RADIUS,
-} from '../../constants/theme';
+} from '../../../constants/theme';
 
 export default function KycStatusCard() {
   return (
