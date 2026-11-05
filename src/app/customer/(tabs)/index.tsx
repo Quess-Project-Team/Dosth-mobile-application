@@ -19,27 +19,31 @@ import {
   CUSTOMER_RADIUS,
 } from '../../../constants/customerTheme';
 
-// Temporary UI data.
-// Final categories and pricing will come from the backend.
+// Temporary service data based on the UI reference.
+// Replace with approved backend data during integration.
 const SERVICES = [
   {
     id: 'cleaning',
     title: 'Cleaning',
+    rate: '₹300',
     icon: 'sparkles',
   },
   {
     id: 'handyman',
     title: 'Handyman',
+    rate: '₹350',
     icon: 'construct-outline',
   },
   {
     id: 'errands',
     title: 'Errands',
+    rate: '₹250',
     icon: 'bag-handle-outline',
   },
   {
     id: 'emergency',
     title: 'Emergency help',
+    rate: '₹400',
     icon: 'medkit-outline',
   },
 ] as const;
@@ -48,7 +52,7 @@ export default function CustomerHomeScreen() {
   const showUpcomingScreen = (screenName: string) => {
     Alert.alert(
       screenName,
-      'This screen will be connected in the next development steps.'
+      'This feature will be connected in a future development step.'
     );
   };
 
@@ -66,60 +70,57 @@ export default function CustomerHomeScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.brandName}>
-            Dosth
-          </Text>
+          <View style={styles.headerTopRow}>
+            <Text style={styles.brandName}>
+              Dosth
+            </Text>
 
+            <Pressable
+              style={styles.notificationButton}
+              onPress={() =>
+                showUpcomingScreen('Notifications')
+              }
+              accessibilityRole="button"
+              accessibilityLabel="Notifications"
+              hitSlop={8}
+            >
+              <Ionicons
+                name="notifications-outline"
+                size={22}
+                color={CUSTOMER_COLORS.textPrimary}
+              />
+            </Pressable>
+          </View>
+
+          {/* Service Address Below Dosth */}
           <Pressable
-            style={styles.notificationButton}
+            style={styles.locationContainer}
             onPress={() =>
-              showUpcomingScreen('Notifications')
+              showUpcomingScreen('Service location')
             }
             accessibilityRole="button"
-            accessibilityLabel="Notifications"
-            hitSlop={8}
+            accessibilityLabel="Choose service location"
           >
-            <Ionicons
-              name="notifications-outline"
-              size={22}
-              color={CUSTOMER_COLORS.textPrimary}
-            />
-          </Pressable>
-        </View>
-
-        {/* Service Address */}
-        <Pressable
-          style={styles.addressSection}
-          onPress={() =>
-            showUpcomingScreen('Service location')
-          }
-          accessibilityRole="button"
-          accessibilityLabel="Choose service address"
-        >
-          <View style={styles.addressTextContainer}>
-            <Text style={styles.addressLabel}>
+            <Text style={styles.locationLabel}>
               Service address
             </Text>
 
-            <View style={styles.addressRow}>
+            <View style={styles.locationRow}>
               <Ionicons
                 name="location-outline"
-                size={18}
+                size={17}
                 color={CUSTOMER_COLORS.primary}
               />
 
-              <Text style={styles.addressText}>
+              <Text
+                style={styles.locationText}
+                numberOfLines={2}
+              >
                 Choose your service location
               </Text>
             </View>
-          </View>
-
-          <Ionicons
-            name="chevron-forward"
-            size={19}
-            color={CUSTOMER_COLORS.textSecondary}
-          />
-        </Pressable>
+          </Pressable>
+        </View>
 
         {/* Main Content */}
         <View style={styles.mainContent}>
@@ -127,7 +128,7 @@ export default function CustomerHomeScreen() {
             What do you need{'\n'}help with?
           </Text>
 
-          {/* Instant Booking Card */}
+          {/* Quick Booking */}
           <View style={styles.bookingCard}>
             <Text style={styles.bookingTitle}>
               Need someone now?
@@ -159,17 +160,17 @@ export default function CustomerHomeScreen() {
           </View>
 
           {/* Services Heading */}
-          <View style={styles.sectionHeader}>
+          <View style={styles.servicesHeader}>
             <Text style={styles.sectionTitle}>
               Services
             </Text>
 
-            <Text style={styles.sectionCaption}>
-              Explore available help
+            <Text style={styles.hourlyRateLabel}>
+              Hourly rate
             </Text>
           </View>
 
-          {/* Two-column Service Grid */}
+          {/* Two-Column Service Grid */}
           <View style={styles.servicesGrid}>
             {SERVICES.map((service) => (
               <Pressable
@@ -179,27 +180,25 @@ export default function CustomerHomeScreen() {
                   showUpcomingScreen(service.title)
                 }
                 accessibilityRole="button"
-                accessibilityLabel={`${service.title} service`}
+                accessibilityLabel={
+                  `${service.title}, ${service.rate} per hour`
+                }
               >
                 <View style={styles.serviceIconContainer}>
                   <Ionicons
                     name={service.icon}
-                    size={23}
+                    size={22}
                     color={CUSTOMER_COLORS.primary}
                   />
                 </View>
 
-                <View style={styles.serviceBottomRow}>
-                  <Text style={styles.serviceTitle}>
-                    {service.title}
-                  </Text>
+                <Text style={styles.serviceTitle}>
+                  {service.title}
+                </Text>
 
-                  <Ionicons
-                    name="arrow-forward-outline"
-                    size={17}
-                    color={CUSTOMER_COLORS.primary}
-                  />
-                </View>
+                <Text style={styles.serviceRate}>
+                  {service.rate} / hour
+                </Text>
               </Pressable>
             ))}
           </View>
@@ -216,7 +215,7 @@ export default function CustomerHomeScreen() {
             <View style={styles.browseIconContainer}>
               <Ionicons
                 name="people-outline"
-                size={23}
+                size={22}
                 color={CUSTOMER_COLORS.primary}
               />
             </View>
@@ -255,32 +254,36 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    flexGrow: 1,
     paddingBottom: CUSTOMER_SPACING.lg,
   },
 
   // Header
   header: {
+    backgroundColor: CUSTOMER_COLORS.surface,
+    paddingHorizontal: CUSTOMER_SPACING.md,
+    paddingTop: CUSTOMER_SPACING.sm,
+    paddingBottom: CUSTOMER_SPACING.md,
+    borderBottomWidth: 1,
+    borderBottomColor: CUSTOMER_COLORS.border,
+  },
+
+  headerTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: CUSTOMER_COLORS.surface,
-    paddingHorizontal: CUSTOMER_SPACING.lg,
-    paddingTop: CUSTOMER_SPACING.xs,
-    paddingBottom: CUSTOMER_SPACING.xs,
   },
 
   brandName: {
-    fontSize: 26,
+    fontSize: 25,
     fontWeight: '800',
-    letterSpacing: -0.5,
     color: CUSTOMER_COLORS.primary,
+    letterSpacing: -0.5,
   },
 
   notificationButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: CUSTOMER_COLORS.border,
     backgroundColor: CUSTOMER_COLORS.surface,
@@ -289,37 +292,25 @@ const styles = StyleSheet.create({
   },
 
   // Service Address
-  addressSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: CUSTOMER_COLORS.surface,
-    paddingHorizontal: CUSTOMER_SPACING.lg,
-    paddingTop: CUSTOMER_SPACING.xs,
-    paddingBottom: CUSTOMER_SPACING.md,
-    borderBottomWidth: 1,
-    borderBottomColor: CUSTOMER_COLORS.border,
+  locationContainer: {
+    marginTop: CUSTOMER_SPACING.sm,
+    alignSelf: 'stretch',
   },
 
-  addressTextContainer: {
-    flex: 1,
-    paddingRight: CUSTOMER_SPACING.sm,
-  },
-
-  addressLabel: {
-    fontSize: 12,
+  locationLabel: {
+    fontSize: 11,
     color: CUSTOMER_COLORS.textSecondary,
-    marginBottom: CUSTOMER_SPACING.xs,
+    marginBottom: 4,
   },
 
-  addressRow: {
+  locationRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: CUSTOMER_SPACING.sm,
+    gap: CUSTOMER_SPACING.xs,
   },
 
-  addressText: {
-    fontSize: 14,
+  locationText: {
+    fontSize: 13,
     fontWeight: '600',
     color: CUSTOMER_COLORS.textPrimary,
     flexShrink: 1,
@@ -327,7 +318,7 @@ const styles = StyleSheet.create({
 
   // Main Content
   mainContent: {
-    paddingHorizontal: CUSTOMER_SPACING.lg,
+    paddingHorizontal: CUSTOMER_SPACING.md,
     paddingTop: CUSTOMER_SPACING.md,
   },
 
@@ -344,7 +335,7 @@ const styles = StyleSheet.create({
     backgroundColor: CUSTOMER_COLORS.primary,
     borderRadius: CUSTOMER_RADIUS.lg,
     padding: CUSTOMER_SPACING.md,
-    marginBottom: CUSTOMER_SPACING.md,
+    marginBottom: CUSTOMER_SPACING.lg,
   },
 
   bookingTitle: {
@@ -379,8 +370,11 @@ const styles = StyleSheet.create({
   },
 
   // Services
-  sectionHeader: {
-    marginBottom: CUSTOMER_SPACING.sm,
+  servicesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: CUSTOMER_SPACING.md,
   },
 
   sectionTitle: {
@@ -389,10 +383,9 @@ const styles = StyleSheet.create({
     color: CUSTOMER_COLORS.textPrimary,
   },
 
-  sectionCaption: {
+  hourlyRateLabel: {
     fontSize: 12,
     color: CUSTOMER_COLORS.textSecondary,
-    marginTop: CUSTOMER_SPACING.xs,
   },
 
   servicesGrid: {
@@ -405,7 +398,7 @@ const styles = StyleSheet.create({
 
   serviceCard: {
     width: '48%',
-    minHeight: 112,
+    minHeight: 120,
     backgroundColor: CUSTOMER_COLORS.surface,
     borderWidth: 1,
     borderColor: CUSTOMER_COLORS.border,
@@ -415,27 +408,26 @@ const styles = StyleSheet.create({
   },
 
   serviceIconContainer: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: CUSTOMER_RADIUS.md,
     backgroundColor: '#E5F5F1',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-
-  serviceBottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 4,
-    marginTop: CUSTOMER_SPACING.sm,
+    marginBottom: CUSTOMER_SPACING.sm,
   },
 
   serviceTitle: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '700',
     color: CUSTOMER_COLORS.textPrimary,
-    flexShrink: 1,
+    marginBottom: 3,
+  },
+
+  serviceRate: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: CUSTOMER_COLORS.textSecondary,
   },
 
   // Browse Helpers
