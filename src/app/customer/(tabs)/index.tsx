@@ -1,49 +1,188 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { useAuth } from '../../../context/authContext';
+
+import React from 'react';
+
+import {
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+
+import CustomerHeader from '../../../components/customer/home/CustomerHeader';
+import QuickBookingCard from '../../../components/customer/home/QuickBookingCard';
+import ServiceCard from '../../../components/customer/home/ServiceCard';
+import BrowseHelpersCard from '../../../components/customer/home/BrowseHelpersCard';
+
+import {
+  COLORS,
+  SPACING,
+} from '../../../constants/theme';
+
+// Temporary service information from the approved UI reference.
+// Actual pricing will be supplied by the backend later.
+const SERVICES = [
+  {
+    id: 'cleaning',
+    title: 'Cleaning',
+    rate: '₹300',
+    icon: 'sparkles',
+  },
+  {
+    id: 'handyman',
+    title: 'Handyman',
+    rate: '₹350',
+    icon: 'construct-outline',
+  },
+  {
+    id: 'errands',
+    title: 'Errands',
+    rate: '₹250',
+    icon: 'bag-handle-outline',
+  },
+  {
+    id: 'emergency',
+    title: 'Emergency help',
+    rate: '₹400',
+    icon: 'medkit-outline',
+  },
+] as const;
 
 export default function CustomerHomeScreen() {
-  const { user } = useAuth();
+  const showUpcomingScreen = (screenName: string) => {
+    Alert.alert(
+      screenName,
+      'This feature will be connected in a future development step.'
+    );
+  };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Welcome to DOSTH!</Text>
+    <SafeAreaView
+      style={styles.safeArea}
+      edges={['top']}
+    >
+      <StatusBar style="dark" />
 
-      <Text style={styles.subtitle}>
-        Hello, {user?.name || 'Customer'}
-      </Text>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Customer Header */}
+        <CustomerHeader
+          onNotificationPress={() =>
+            showUpcomingScreen('Notifications')
+          }
+          onLocationPress={() =>
+            showUpcomingScreen('Service location')
+          }
+        />
 
-      <Text style={styles.description}>
-        Find trusted helpers for your everyday needs.
-      </Text>
+        <View style={styles.mainContent}>
+          {/* Main Heading */}
+          <Text style={styles.pageTitle}>
+            What do you need{'\n'}help with?
+          </Text>
 
-      <Text style={styles.status}>
-        Customer Dashboard
-      </Text>
-    </View>
+          {/* Quick Booking */}
+          <QuickBookingCard
+            onBookNowPress={() =>
+              showUpcomingScreen('Book now')
+            }
+          />
+
+          {/* Services Heading */}
+          <View style={styles.servicesHeader}>
+            <Text style={styles.sectionTitle}>
+              Services
+            </Text>
+
+            <Text style={styles.hourlyRateLabel}>
+              Hourly rate
+            </Text>
+          </View>
+
+          {/* Service Categories */}
+          <View style={styles.servicesGrid}>
+            {SERVICES.map((service) => (
+              <ServiceCard
+                key={service.id}
+                title={service.title}
+                rate={service.rate}
+                icon={service.icon}
+                onPress={() =>
+                  showUpcomingScreen(service.title)
+                }
+              />
+            ))}
+          </View>
+
+          {/* Browse Helpers */}
+          <BrowseHelpersCard
+            onPress={() =>
+              showUpcomingScreen('Browse helpers')
+            }
+          />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.background,
   },
-  title: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    marginBottom: 12,
+
+  scrollView: {
+    flex: 1,
+    backgroundColor: COLORS.background,
   },
-  subtitle: {
-    fontSize: 18,
-    marginBottom: 8,
+
+  scrollContent: {
+    paddingBottom: SPACING.lg,
   },
-  description: {
-    color: '#64748B',
-    marginBottom: 24,
+
+  mainContent: {
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.md,
   },
-  status: {
-    fontWeight: '600',
+
+  pageTitle: {
+    fontSize: 24,
+    fontWeight: '800',
+    lineHeight: 30,
+    color: COLORS.text,
+    marginBottom: SPACING.md,
+  },
+
+  servicesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.md,
+  },
+
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+
+  hourlyRateLabel: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+  },
+
+  servicesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 12,
+    marginBottom: SPACING.md,
   },
 });

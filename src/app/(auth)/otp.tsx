@@ -1,27 +1,71 @@
-import { useState } from 'react';
+
+import React, { useRef, useState } from 'react';
+
 import {
   Alert,
-  Button,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+
 import { router, useLocalSearchParams } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import Ionicons from '@expo/vector-icons/Ionicons';
+
+import AppButton from '../../components/common/AppButton';
 import { useAuth } from '../../context/authContext';
+
+import {
+  COLORS,
+  SPACING,
+  BORDER_RADIUS,
+  FONT_SIZE,
+  FONT_WEIGHT,
+} from '../../constants/theme';
+
+type UserRole = 'CUSTOMER' | 'HELPER';
 
 export default function OtpScreen() {
   const { phoneNumber, role } = useLocalSearchParams<{
     phoneNumber: string;
-    role: 'CUSTOMER' | 'HELPER';
+    role: UserRole;
   }>();
 
   const [otp, setOtp] = useState('');
-  const { login, isLoading } = useAuth();
+  const [isResending, setIsResending] = useState(false);
+
+  const inputRef =
+    useRef<React.ElementRef<typeof TextInput>>(null);
+
+  const { login, requestOtp, isLoading } = useAuth();
+
+  const handleOtpChange = (value: string) => {
+    setOtp(value.replace(/\D/g, '').slice(0, 6));
+  };
 
   const handleVerifyOtp = async () => {
     if (!/^\d{6}$/.test(otp)) {
-      Alert.alert('Invalid OTP', 'Enter the 6-digit OTP.');
+      Alert.alert(
+        'Invalid OTP',
+        'Please enter the 6-digit verification code.'
+      );
+      return;
+    }
+
+    if (
+      !phoneNumber ||
+      (role !== 'CUSTOMER' && role !== 'HELPER')
+    ) {
+      Alert.alert(
+        'Session error',
+        'Please return to login and try again.'
+      );
       return;
     }
 
@@ -31,74 +75,289 @@ export default function OtpScreen() {
       router.replace(
         role === 'CUSTOMER'
           ? '/customer/(tabs)'
-          : '/helper/(tabs)',
+          : '/helper/(tabs)'
       );
     } catch (error) {
       Alert.alert(
         'Verification failed',
-        error instanceof Error ? error.message : 'Please try again.',
+        error instanceof Error
+          ? error.message
+          : 'Please try again.'
       );
     }
   };
 
+  const handleResendOtp = async () => {
+    if (!phoneNumber || isResending || isLoading) {
+      return;
+    }
+
+    try {
+      setIsResending(true);
+      setOtp('');
+
+      await requestOtp(phoneNumber);
+
+      Alert.alert(
+        'Code requested',
+        'A new verification code has been requested.'
+      );
+
+      inputRef.current?.focus();
+    } catch {
+      Alert.alert(
+        'Request failed',
+        'Unable to resend the code. Please try again.'
+      );
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  const maskedPhone = phoneNumber
+    ? `+91 ${phoneNumber.slice(0, 2)}XXXXXX${phoneNumber.slice(-2)}`
+    : 'your mobile number';
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Verify OTP</Text>
+    <SafeAreaView
+      style={styles.safeArea}
+      edges={['top', 'bottom']}
+    >
+      <StatusBar style="dark" />
 
-      <Text style={styles.subtitle}>
-        Enter the 6-digit code sent to {phoneNumber}.
-      </Text>
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View>
+            {/* Back Button */}
+            <Pressable
+              style={styles.backButton}
+              onPress={() => router.back()}
+              accessibilityRole="button"
+              accessibilityLabel="Go back to login"
+            >
+              <Ionicons
+                name="arrow-back"
+                size={24}
+                color={COLORS.text}
+              />
+            </Pressable>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Enter OTP"
-        keyboardType="number-pad"
-        maxLength={6}
-        value={otp}
-        onChangeText={setOtp}
-      />
+            {/* Heading */}
+            <Text style={styles.title}>
+              Enter the code
+            </Text>
 
-      <Button
-        title={isLoading ? 'Verifying...' : 'Verify & Continue'}
-        onPress={handleVerifyOtp}
-        disabled={isLoading}
-      />
+            <Text style={styles.subtitle}>
+              Sent to {maskedPhone}.
+            </Text>
 
-      <Text style={styles.note}>
-        Development mode: Use OTP 123456.
-      </Text>
-    </View>
+            {/* Six-digit OTP Input */}
+            <Pressable
+              style={styles.otpContainer}
+              onPress={() => inputRef.current?.focus()}
+              accessibilityRole="button"
+              accessibilityLabel="Enter verification code"
+            >
+              {Array.from({ length: 6 }).map(
+                (_, index) => (
+                  <View
+                    key={index}
+                    style={[
+                      styles.otpBox,
+                      otp.length === index &&
+                        styles.activeOtpBox,
+                    ]}
+                  >
+                    <Text style={styles.otpDigit}>
+                      {otp[index] || ''}
+                    </Text>
+                  </View>
+                )
+              )}
+
+              <TextInput
+                ref={inputRef}
+                style={styles.hiddenInput}
+                value={otp}
+                onChangeText={handleOtpChange}
+                keyboardType="number-pad"
+                maxLength={6}
+                autoComplete="one-time-code"
+                textContentType="oneTimeCode"
+                caretHidden
+                accessibilityLabel="Six digit OTP input"
+              />
+            </Pressable>
+
+            {/* Resend / Change Number */}
+            <View style={styles.optionsRow}>
+              <Pressable
+                onPress={handleResendOtp}
+                disabled={isResending || isLoading}
+                accessibilityRole="button"
+                accessibilityState={{
+                  disabled: isResending || isLoading,
+                }}
+                style={styles.optionButton}
+              >
+                <Text style={styles.resendText}>
+                  {isResending
+                    ? 'Requesting code...'
+                    : 'Resend code'}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => router.back()}
+                accessibilityRole="button"
+                style={styles.optionButton}
+              >
+                <Text style={styles.changeNumberText}>
+                  Change number
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+
+          {/* Shared Verify Button */}
+          <View style={styles.footer}>
+            <AppButton
+              title="Verify and continue"
+              onPress={handleVerifyOtp}
+              variant="primary"
+              size="medium"
+              loading={isLoading}
+              disabled={isResending}
+              fullWidth
+              style={styles.verifyButton}
+            />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
+    backgroundColor: COLORS.background,
+  },
+
+  keyboardView: {
+    flex: 1,
+  },
+
+  scrollView: {
+    flex: 1,
+  },
+
+  content: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.md,
+  },
+
+  backButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'flex-start',
     justifyContent: 'center',
-    padding: 24,
-    backgroundColor: '#FFFFFF',
+    marginBottom: SPACING.lg,
   },
+
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    marginBottom: 8,
+    fontSize: 30,
+    fontWeight: FONT_WEIGHT.extrabold,
+    color: COLORS.text,
+    marginBottom: SPACING.sm,
   },
+
   subtitle: {
-    color: '#64748B',
-    marginBottom: 24,
+    fontSize: FONT_SIZE.sm,
+    lineHeight: 21,
+    color: COLORS.textSecondary,
+    marginBottom: SPACING.lg,
   },
-  input: {
+
+  otpContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    position: 'relative',
+    gap: 6,
+  },
+
+  otpBox: {
+    flex: 1,
+    minWidth: 0,
+    height: 52,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    padding: 14,
-    marginBottom: 20,
-    letterSpacing: 8,
-    fontSize: 20,
+    borderColor: COLORS.border,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  note: {
-    marginTop: 16,
-    textAlign: 'center',
-    color: '#64748B',
+
+  activeOtpBox: {
+    borderColor: COLORS.primary,
+    borderWidth: 2,
+  },
+
+  otpDigit: {
+    fontSize: 22,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.text,
+  },
+
+  hiddenInput: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    opacity: 0,
+  },
+
+  optionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: SPACING.md,
+    gap: SPACING.sm,
+  },
+
+  optionButton: {
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+
+  resendText: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+  },
+
+  changeNumberText: {
+    fontSize: 13,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.primary,
+  },
+
+  footer: {
+    paddingTop: SPACING.xl,
+  },
+
+  verifyButton: {
+    minHeight: 52,
+    borderRadius: BORDER_RADIUS.md,
   },
 });
