@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -20,6 +19,7 @@ import AppButton from '../../components/common/AppButton';
 import AppTextInput from '../../components/common/AppTextInput';
 
 import { useAuth } from '../../context/authContext';
+import { platformAlert } from '../../utils/platformAlert';
 
 import {
   COLORS,
@@ -38,19 +38,20 @@ export default function LoginScreen() {
 
   const { requestOtp } = useAuth();
 
-  // Allow only digits and limit the number to 10 digits.
+  // Accept only numeric digits and limit the input to 10 digits.
   const handlePhoneChange = (value: string) => {
     setPhoneNumber(value.replace(/\D/g, '').slice(0, 10));
   };
 
-  // Preserve the existing OTP request and navigation flow.
+  // Validate the phone number before requesting an OTP.
   const handleRequestOtp = async () => {
     if (isSubmitting) {
       return;
     }
 
+    // Validate the 10-digit mobile number.
     if (!/^\d{10}$/.test(phoneNumber)) {
-      Alert.alert(
+      platformAlert.show(
         'Invalid number',
         'Enter a valid 10-digit phone number.'
       );
@@ -60,8 +61,10 @@ export default function LoginScreen() {
     try {
       setIsSubmitting(true);
 
+      // Request OTP through the authentication context.
       await requestOtp(phoneNumber);
 
+      // Navigate to OTP with the selected user role.
       router.push({
         pathname: '/(auth)/otp',
         params: {
@@ -70,7 +73,7 @@ export default function LoginScreen() {
         },
       });
     } catch {
-      Alert.alert(
+      platformAlert.show(
         'Error',
         'Unable to request OTP. Please try again.'
       );
@@ -97,7 +100,7 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View>
-            {/* Dosth Branding */}
+            {/* DOSTH Branding */}
             <Text style={styles.brandName}>
               Dosth
             </Text>
@@ -114,6 +117,7 @@ export default function LoginScreen() {
 
             {/* Customer / Helper Role Selection */}
             <View style={styles.roleContainer}>
+              {/* Customer Role */}
               <Pressable
                 style={[
                   styles.roleButton,
@@ -137,6 +141,7 @@ export default function LoginScreen() {
                 </Text>
               </Pressable>
 
+              {/* Helper Role */}
               <Pressable
                 style={[
                   styles.roleButton,
@@ -161,11 +166,12 @@ export default function LoginScreen() {
               </Pressable>
             </View>
 
-            {/* Mobile Number */}
+            {/* Mobile Number Label */}
             <Text style={styles.inputLabel}>
               Mobile number
             </Text>
 
+            {/* Country Code and Mobile Input */}
             <View style={styles.phoneInputRow}>
               <View style={styles.countryCode}>
                 <Text style={styles.countryCodeText}>
@@ -324,7 +330,6 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
 
-  // Keep AppTextInput aligned beside the +91 country code.
   phoneInputWrapper: {
     flex: 1,
     minWidth: 0,
@@ -346,7 +351,6 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.xl,
   },
 
-  // Shared AppButton styling.
   sendCodeButton: {
     minHeight: 52,
     borderRadius: BORDER_RADIUS.md,

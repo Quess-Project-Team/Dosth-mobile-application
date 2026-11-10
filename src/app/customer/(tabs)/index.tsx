@@ -2,7 +2,6 @@
 import React from 'react';
 
 import {
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,6 +15,8 @@ import CustomerHeader from '../../../components/customer/home/CustomerHeader';
 import QuickBookingCard from '../../../components/customer/home/QuickBookingCard';
 import ServiceCard from '../../../components/customer/home/ServiceCard';
 import BrowseHelpersCard from '../../../components/customer/home/BrowseHelpersCard';
+
+import { platformAlert } from '../../../utils/platformAlert';
 
 import {
   COLORS,
@@ -52,8 +53,9 @@ const SERVICES = [
 ] as const;
 
 export default function CustomerHomeScreen() {
+  // Show consistent placeholder feedback on web and mobile.
   const showUpcomingScreen = (screenName: string) => {
-    Alert.alert(
+    platformAlert.show(
       screenName,
       'This feature will be connected in a future development step.'
     );

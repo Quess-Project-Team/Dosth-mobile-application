@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,6 +15,7 @@ import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useAuth } from '../../../context/authContext';
+import { platformAlert } from '../../../utils/platformAlert';
 
 import {
   COLORS,
@@ -35,34 +35,38 @@ export default function CustomerProfileScreen() {
   const phoneNumber =
     user?.phoneNumber || 'Not available';
 
+  // Perform logout after the user confirms.
+  const performLogout = async () => {
+    if (isLoggingOut) {
+      return;
+    }
+
+    try {
+      setIsLoggingOut(true);
+
+      await logout();
+    } catch {
+      platformAlert.show(
+        'Error',
+        'Unable to log out. Please try again.'
+      );
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
+  // Display a confirmation on web and mobile.
   const handleLogout = () => {
-    Alert.alert(
+    if (isLoggingOut) {
+      return;
+    }
+
+    platformAlert.confirm(
       'Log out?',
       'Are you sure you want to log out of your account?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Log out',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setIsLoggingOut(true);
-
-              await logout();
-            } catch {
-              Alert.alert(
-                'Error',
-                'Unable to log out. Please try again.'
-              );
-            } finally {
-              setIsLoggingOut(false);
-            }
-          },
-        },
-      ]
+      () => {
+        void performLogout();
+      }
     );
   };
 
@@ -190,6 +194,9 @@ export default function CustomerProfileScreen() {
           disabled={isLoggingOut}
           accessibilityRole="button"
           accessibilityLabel="Log out"
+          accessibilityState={{
+            disabled: isLoggingOut,
+          }}
         >
           {isLoggingOut ? (
             <ActivityIndicator color={COLORS.error} />
