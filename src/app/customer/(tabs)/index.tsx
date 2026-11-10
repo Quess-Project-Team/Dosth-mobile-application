@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 
+import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
@@ -17,6 +18,7 @@ import ServiceCard from '../../../components/customer/home/ServiceCard';
 import BrowseHelpersCard from '../../../components/customer/home/BrowseHelpersCard';
 
 import { platformAlert } from '../../../utils/platformAlert';
+import { releaseNavigationFocus } from '../../../utils/navigationFocus';
 
 import {
   COLORS,
@@ -53,12 +55,29 @@ const SERVICES = [
 ] as const;
 
 export default function CustomerHomeScreen() {
-  // Show consistent placeholder feedback on web and mobile.
+  // Show placeholder feedback on web and mobile
+  // for features not implemented yet.
   const showUpcomingScreen = (screenName: string) => {
     platformAlert.show(
       screenName,
       'This feature will be connected in a future development step.'
     );
+  };
+
+  // Navigate to Cleaning Booking.
+  // Release browser focus to prevent aria-hidden warnings.
+  const handleServicePress = (
+    serviceId: string,
+    serviceTitle: string
+  ) => {
+    if (serviceId === 'cleaning') {
+      releaseNavigationFocus();
+
+      router.push('/customer/booking');
+      return;
+    }
+
+    showUpcomingScreen(serviceTitle);
   };
 
   return (
@@ -116,7 +135,10 @@ export default function CustomerHomeScreen() {
                 rate={service.rate}
                 icon={service.icon}
                 onPress={() =>
-                  showUpcomingScreen(service.title)
+                  handleServicePress(
+                    service.id,
+                    service.title
+                  )
                 }
               />
             ))}
