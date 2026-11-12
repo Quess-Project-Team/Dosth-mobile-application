@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
 import { platformAlert } from '../../utils/platformAlert';
+import { releaseNavigationFocus } from '../../utils/navigationFocus';
 
 import {
   COLORS,
@@ -27,50 +28,98 @@ type OvertimeDecision = 'APPROVED' | 'DECLINED' | null;
 type BookingParams = {
   service?: string;
   address?: string;
+  estimatedHours?: string;
 };
 
-// Static example data from the UI documentation.
-// Live job duration, billing and approval must come from the backend.
+// Sample values for the frontend preview.
+// Actual timer and charges will come from the backend.
 const DEMO_JOB = {
   helperName: 'Ravi K.',
   helperInitials: 'RK',
   startedAt: '4:30 PM',
   elapsedTime: '01:12:40',
-  estimatedHours: 2,
-  estimatedAmount: 600,
-  billableMinutes: 90,
-  billableAmount: 450,
-  extraMinutes: 30,
-  extraAmount: 150,
 };
 
+const HOURLY_RATE = 300;
+const EXTRA_MINUTES = 30;
+
 export default function ActiveJobScreen() {
-  const { service, address } =
+  const { service, address, estimatedHours } =
     useLocalSearchParams<BookingParams>();
 
   const [overtimeDecision, setOvertimeDecision] =
     useState<OvertimeDecision>(null);
 
   const serviceName = service || 'Cleaning';
-  const serviceAddress =
-    address || '12 Sample Street';
+  const serviceAddress = address || '12 Sample Street';
 
+  // Customer's selected booking duration.
+  const parsedHours = Number(estimatedHours);
+
+  const selectedHours =
+    Number.isFinite(parsedHours) && parsedHours > 0
+      ? parsedHours
+      : 2;
+
+  // Original booking estimate.
+  const baseMinutes = selectedHours * 60;
+  const baseAmount = selectedHours * HOURLY_RATE;
+
+  // Demo assumes approved extra time is fully worked.
+  const extraMinutes =
+    overtimeDecision === 'APPROVED'
+      ? EXTRA_MINUTES
+      : 0;
+
+  const extraCharge =
+    (extraMinutes / 60) * HOURLY_RATE;
+
+  // Demonstration final total.
+  const totalBillableMinutes =
+    baseMinutes + extraMinutes;
+
+  const totalAmount =
+    baseAmount + extraCharge;
+
+  // Navigate to Page 9 — Bill Screen.
+  const handlePreviewBill = () => {
+    releaseNavigationFocus();
+
+    router.push({
+      pathname: '/customer/bill',
+      params: {
+        service: serviceName,
+        estimatedHours: String(selectedHours),
+        baseMinutes: String(baseMinutes),
+        extraMinutes: String(extraMinutes),
+        baseAmount: String(baseAmount),
+        extraCharge: String(extraCharge),
+        totalAmount: String(totalAmount),
+      },
+    });
+  };
+
+  // Approve additional time for frontend testing.
   const handleApprove = () => {
     if (overtimeDecision !== null) return;
 
     platformAlert.confirm(
       'Approve extra time?',
-      'Approve the demonstration request for 30 additional minutes? No real booking or charge will change.',
+      'Approve 30 additional minutes for this demo? ' +
+        'If the full extension is worked, the example ' +
+        'bill increases by ₹150. No real payment is made.',
       () => setOvertimeDecision('APPROVED')
     );
   };
 
+  // Decline additional time for frontend testing.
   const handleDecline = () => {
     if (overtimeDecision !== null) return;
 
     platformAlert.confirm(
       'Decline extra time?',
-      'Decline the demonstration request for additional time?',
+      'Decline the additional 30 minutes? ' +
+        'The original booking estimate will remain unchanged.',
       () => setOvertimeDecision('DECLINED')
     );
   };
@@ -78,7 +127,8 @@ export default function ActiveJobScreen() {
   const handleReportProblem = () => {
     platformAlert.show(
       'Report a problem',
-      'Customer support and dispute reporting will be connected during backend integration.'
+      'Customer support and dispute reporting ' +
+        'will be connected during backend integration.'
     );
   };
 
@@ -118,37 +168,38 @@ export default function ActiveJobScreen() {
           </Text>
 
           <Text style={styles.timerDescription}>
-            Timer runs on our servers, not on either phone.
+            Example timer only. Live job tracking will be
+            connected during backend integration.
           </Text>
         </View>
 
         {/* Billing Summary */}
         <View style={styles.billingCard}>
+          {/* Original Estimate */}
           <View style={styles.billingRow}>
             <Text style={styles.billingLabel}>
               Estimate
             </Text>
 
             <Text style={styles.billingValue}>
-              {DEMO_JOB.estimatedHours} hours ·
-              {' '}₹{DEMO_JOB.estimatedAmount}
+              {baseMinutes} min · ₹{baseAmount}
             </Text>
           </View>
 
+          {/* Total including approved overtime */}
           <View style={styles.billingRow}>
             <Text style={styles.billingLabel}>
-              Billable so far
+              Demo billable total
             </Text>
 
             <Text style={styles.billingValue}>
-              {DEMO_JOB.billableMinutes} min ·
-              {' '}₹{DEMO_JOB.billableAmount}
+              {totalBillableMinutes} min · ₹{totalAmount}
             </Text>
           </View>
 
           <Text style={styles.billingDescription}>
-            Billed in 30-minute blocks. Time past your
-            estimate is billed only if you approve it.
+            Billed in 30-minute blocks. Extra time is
+            charged only when approved and worked.
           </Text>
         </View>
 
@@ -159,9 +210,10 @@ export default function ActiveJobScreen() {
           </Text>
 
           <Text style={styles.overtimeDescription}>
-            The job is running past your 2-hour estimate.
-            Approving adds up to ₹
-            {DEMO_JOB.extraAmount}.
+            This demo assumes the job reaches your{' '}
+            {selectedHours}-hour estimate.
+            Approving allows 30 additional minutes,
+            adding ₹150 if the full extension is worked.
           </Text>
 
           {overtimeDecision === null ? (
@@ -221,13 +273,25 @@ export default function ActiveJobScreen() {
         {/* Demo Disclosure */}
         <Text style={styles.demoNote}>
           UI preview only. Time, helper details, charges
-          and overtime requests are examples from the
-          design reference, not live booking data.
+          and overtime requests are demonstration data,
+          not live booking information.
         </Text>
       </ScrollView>
 
-      {/* Fixed Bottom Action */}
+      {/* Fixed Bottom Actions */}
       <View style={styles.footer}>
+        {/* Temporary navigation for frontend testing */}
+        <Pressable
+          style={styles.previewButton}
+          onPress={handlePreviewBill}
+          accessibilityRole="button"
+          accessibilityLabel="Preview completed job and bill"
+        >
+          <Text style={styles.previewButtonText}>
+            Preview completed job
+          </Text>
+        </Pressable>
+
         <Pressable
           style={styles.reportButton}
           onPress={handleReportProblem}
@@ -263,7 +327,6 @@ const styles = StyleSheet.create({
   },
 
   // Header
-
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -294,7 +357,6 @@ const styles = StyleSheet.create({
   },
 
   // Timer Card
-
   timerCard: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
@@ -331,8 +393,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  // Billing Summary Card
-
+  // Billing Summary
   billingCard: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
@@ -373,7 +434,6 @@ const styles = StyleSheet.create({
   },
 
   // Overtime Request
-
   overtimeCard: {
     backgroundColor: COLORS.surface,
     borderWidth: 1.5,
@@ -451,8 +511,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // Helper Card
-
+  // Helper Information
   helperCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -500,7 +559,6 @@ const styles = StyleSheet.create({
   },
 
   // Demo note
-
   demoNote: {
     fontSize: 11,
     lineHeight: 16,
@@ -509,8 +567,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // Fixed Report Button
-
+  // Fixed Bottom Actions
   footer: {
     width: '100%',
     maxWidth: 600,
@@ -519,6 +576,21 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.sm,
     paddingBottom: SPACING.sm,
     backgroundColor: COLORS.background,
+  },
+
+  previewButton: {
+    height: 46,
+    borderRadius: 11,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+
+  previewButtonText: {
+    fontSize: 14,
+    fontWeight: FONT_WEIGHT.bold,
+    color: '#FFFFFF',
   },
 
   reportButton: {

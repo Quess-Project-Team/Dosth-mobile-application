@@ -64,6 +64,17 @@ export default function CustomerLayout() {
 
       {/* Page 8 - Job in Progress */}
       <Stack.Screen name="active-job" />
+
+      {/* Page 9 - billing */}
+      <Stack.Screen
+        name="bill"
+        options={{ headerShown: false }}
+      />
+      {/* Page 9 - rating */}
+      <Stack.Screen
+        name="rating"
+        options={{ headerShown: false }}
+      />
     </Stack>
   );
 }

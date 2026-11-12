@@ -22,10 +22,53 @@ import {
 } from '../../../constants/theme';
 
 type ActivityTab = 'active' | 'past';
+type ActivityRecord = {
+  id: number;
+  service: string;
+  status: 'Paid' | 'Cancelled' | 'No helper found';
+  details: string;
+  summary: string;
+  amount: number;
+};
+
+const PAST_BOOKINGS: ActivityRecord[] = [
+  {
+    id: 1,
+    service: 'Cleaning',
+    status: 'Paid',
+    details: 'Today, 4:30 PM · Ravi K.',
+    summary: '1 h 20 min · billed 90 min',
+    amount: 450,
+  },
+  {
+    id: 2,
+    service: 'Handyman',
+    status: 'Cancelled',
+    details: '28 Oct, 11:00 AM · Cancelled by you before start',
+    summary: 'No charge',
+    amount: 0,
+  },
+  {
+    id: 3,
+    service: 'Errands',
+    status: 'No helper found',
+    details: '22 Oct, 6:10 PM',
+    summary: 'Nothing was charged',
+    amount: 0,
+  },
+  {
+    id: 4,
+    service: 'Cleaning',
+    status: 'Paid',
+    details: '15 Oct, 10:00 AM · Meena S. · Rated 5 stars',
+    summary: '2 h · billed 120 min',
+    amount: 600,
+  },
+];
 
 export default function CustomerActivityScreen() {
   const [selectedTab, setSelectedTab] =
-    useState<ActivityTab>('active');
+    useState<ActivityTab>('past');
 
   const isActive = selectedTab === 'active';
 
@@ -92,31 +135,86 @@ export default function CustomerActivityScreen() {
         </View>
 
         {/* Empty State */}
-        <View style={styles.emptyState}>
-          <View style={styles.iconContainer}>
-            <Ionicons
-              name={
-                isActive
-                  ? 'time-outline'
-                  : 'receipt-outline'
-              }
-              size={28}
-              color={COLORS.primary}
-            />
+
+        {/* Activity content */}
+        {isActive ? (
+          <View style={styles.emptyState}>
+            <View style={styles.iconContainer}>
+              <Ionicons
+                name="time-outline"
+                size={28}
+                color={COLORS.primary}
+              />
+            </View>
+
+            <Text style={styles.emptyTitle}>
+              No active bookings
+            </Text>
+
+            <Text style={styles.emptyDescription}>
+              Your ongoing service bookings will appear here.
+            </Text>
           </View>
+        ) : (
+          <View style={styles.activityList}>
+            {PAST_BOOKINGS.map((item) => {
+              const backgroundColor =
+                item.status === 'Paid'
+                  ? '#DCFCE7'
+                  : item.status === 'Cancelled'
+                    ? '#FEE2E2'
+                    : '#FEF3C7';
 
-          <Text style={styles.emptyTitle}>
-            {isActive
-              ? 'No active bookings'
-              : 'No past bookings'}
-          </Text>
+              const textColor =
+                item.status === 'Paid'
+                  ? '#166534'
+                  : item.status === 'Cancelled'
+                    ? '#991B1B'
+                    : '#92400E';
 
-          <Text style={styles.emptyDescription}>
-            {isActive
-              ? 'Your ongoing service bookings will appear here.'
-              : 'Your completed and previous bookings will appear here.'}
-          </Text>
-        </View>
+              return (
+                <View key={item.id} style={styles.activityCard}>
+                  <View style={styles.activityHeader}>
+                    <Text style={styles.serviceName}>
+                      {item.service}
+                    </Text>
+
+                    <View
+                      style={[
+                        styles.statusBadge,
+                        { backgroundColor },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.statusText,
+                          { color: textColor },
+                        ]}
+                      >
+                        {item.status}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text style={styles.activityDetails}>
+                    {item.details}
+                  </Text>
+
+                  <View style={styles.activityFooter}>
+                    <Text style={styles.activitySummary}>
+                      {item.summary}
+                    </Text>
+
+                    <Text style={styles.activityAmount}>
+                      ₹{item.amount}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        )}
+
       </ScrollView>
     </SafeAreaView>
   );
@@ -216,4 +314,71 @@ const styles = StyleSheet.create({
     marginTop: SPACING.sm,
     maxWidth: 280,
   },
+
+activityList: {
+  gap: 12,
+},
+
+activityCard: {
+  backgroundColor: COLORS.surface,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  borderRadius: 15,
+  paddingHorizontal: 14,
+  paddingVertical: 13,
+},
+
+activityHeader: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 8,
+  marginBottom: 7,
+},
+
+serviceName: {
+  flexShrink: 1,
+  fontSize: 14,
+  fontWeight: FONT_WEIGHT.semibold,
+  color: COLORS.text,
+},
+
+statusBadge: {
+  borderRadius: 18,
+  paddingHorizontal: 10,
+  paddingVertical: 5,
+},
+
+statusText: {
+  fontSize: 11,
+  fontWeight: FONT_WEIGHT.semibold,
+},
+
+activityDetails: {
+  fontSize: 12,
+  lineHeight: 18,
+  color: COLORS.textSecondary,
+  marginBottom: 5,
+},
+
+activityFooter: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 8,
+},
+
+activitySummary: {
+  flex: 1,
+  fontSize: 12,
+  lineHeight: 17,
+  color: COLORS.textSecondary,
+},
+
+activityAmount: {
+  fontSize: 14,
+  fontWeight: FONT_WEIGHT.bold,
+  color: COLORS.text,
+},
+
 });
