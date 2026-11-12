@@ -24,10 +24,13 @@ import HelperStanding from '../../../components/helper/dashboard/HelperStanding'
 import ServicesOffered from '../../../components/helper/dashboard/ServicesOffered';
 import LocationPreview from '../../../components/helper/dashboard/LocationPreview';
 import WaitingForJob from '../../../components/helper/dashboard/WaitingForJob';
+import { useRouter } from 'expo-router';
+import AppButton from '../../../components/common/AppButton';
 
 export default function HelperHomeScreen() {
   const { user } = useAuth();
   const [isOnline, setIsOnline] = useState(false);
+  const router = useRouter();
 
   return (
     <ScrollView
@@ -35,6 +38,10 @@ export default function HelperHomeScreen() {
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
     >
+      <AppButton
+        title="Open Helper KYC"
+        onPress={() => router.push('/helper/kyc')}
+      />
       {isOnline ? (
         <>
           <LocationPreview />
