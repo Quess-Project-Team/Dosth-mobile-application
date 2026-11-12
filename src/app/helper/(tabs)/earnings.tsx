@@ -1,16 +1,57 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import WeeklyEarningsCard from '../../../components/helper/earnings/WeeklyEarningsCard';
+import RecentJobCard from '../../../components/helper/earnings/RecentJobCard';
 
 import {
   COLORS,
   FONT_SIZE,
   FONT_WEIGHT,
+  SPACING,
 } from '../../../constants/theme';
 
 export default function HelperEarningsScreen() {
   return (
-    <View style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
       <Text style={styles.title}>Earnings</Text>
-    </View>
+
+      <WeeklyEarningsCard />
+
+      <View style={styles.recentJobsHeader}>
+        <Text style={styles.sectionTitle}>Recent jobs</Text>
+        <Text style={styles.payoutNote}>
+          Payout: weekly, by Dosth
+        </Text>
+      </View>
+
+      <RecentJobCard
+        service="Cleaning"
+        date="Today"
+        amount={360}
+        duration="90 min"
+        paymentStatus="Awaiting payment"
+      />
+
+      <RecentJobCard
+        service="Errands"
+        date="Fri"
+        amount={400}
+        duration="120 min"
+        paymentStatus="Paid"
+      />
+
+      <RecentJobCard
+        service="Cleaning"
+        date="Fri"
+        amount={480}
+        duration="120 min"
+        paymentStatus="Paid"
+      />
+    </ScrollView>
   );
 }
 
@@ -18,11 +59,36 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
-    padding: 24,
   },
+
+  content: {
+    padding: SPACING.lg,
+    paddingBottom: SPACING.xl,
+  },
+
   title: {
     color: COLORS.text,
     fontSize: FONT_SIZE.xxl,
     fontWeight: FONT_WEIGHT.bold,
+    marginBottom: SPACING.lg,
+  },
+
+  recentJobsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.md,
+  },
+
+  sectionTitle: {
+    color: COLORS.text,
+    fontSize: FONT_SIZE.lg,
+    fontWeight: FONT_WEIGHT.semibold,
+  },
+
+  payoutNote: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.xs,
+    marginTop: SPACING.xs,
   },
 });
