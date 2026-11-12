@@ -1,0 +1,78 @@
+
+import React from 'react';
+
+import { Redirect, Stack } from 'expo-router';
+
+import {
+  ActivityIndicator,
+  StyleSheet,
+  View,
+} from 'react-native';
+
+import { useAuth } from '../../context/authContext';
+
+import { COLORS } from '../../constants/theme';
+
+export default function CustomerLayout() {
+  const { user, isLoading } = useAuth();
+
+  // Wait until authentication state is restored.
+  if (isLoading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator
+          size="large"
+          color={COLORS.primary}
+        />
+      </View>
+    );
+  }
+
+  // Prevent unauthenticated users from accessing customer screens.
+  if (!user) {
+    return <Redirect href="/(auth)/login" />;
+  }
+
+  // Redirect Helper accounts to their own dashboard.
+  if (user.role !== 'CUSTOMER') {
+    return <Redirect href="/helper/(tabs)" />;
+  }
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: {
+          backgroundColor: COLORS.background,
+        },
+      }}
+    >
+      {/* Existing Customer Bottom Tabs */}
+      <Stack.Screen name="(tabs)" />
+
+      {/* Page 4 - Booking Details */}
+      <Stack.Screen name="booking" />
+
+      {/* Page 5 - Finding a Helper */}
+      <Stack.Screen name="finding-helper" />
+
+      {/* Page 6 - No Helper Available */}
+      <Stack.Screen name="no-helper" />
+
+      {/* Page 7 - Helper on the Way */}
+      <Stack.Screen name="helper-on-way" />
+
+      {/* Page 8 - Job in Progress */}
+      <Stack.Screen name="active-job" />
+    </Stack>
+  );
+}
+
+const styles = StyleSheet.create({
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.background,
+  },
+});

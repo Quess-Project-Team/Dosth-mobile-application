@@ -2,7 +2,6 @@
 import React, { useRef, useState } from 'react';
 
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -20,6 +19,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import AppButton from '../../components/common/AppButton';
 import { useAuth } from '../../context/authContext';
+import { platformAlert } from '../../utils/platformAlert';
 
 import {
   COLORS,
@@ -45,24 +45,32 @@ export default function OtpScreen() {
 
   const { login, requestOtp, isLoading } = useAuth();
 
+  // Accept numeric digits only and limit the OTP to 6 digits.
   const handleOtpChange = (value: string) => {
     setOtp(value.replace(/\D/g, '').slice(0, 6));
   };
 
+  // Validate the OTP and authenticate the selected user role.
   const handleVerifyOtp = async () => {
+    if (isLoading || isResending) {
+      return;
+    }
+
+    // Validate the six-digit OTP format.
     if (!/^\d{6}$/.test(otp)) {
-      Alert.alert(
+      platformAlert.show(
         'Invalid OTP',
         'Please enter the 6-digit verification code.'
       );
       return;
     }
 
+    // Verify that the navigation parameters are available.
     if (
       !phoneNumber ||
       (role !== 'CUSTOMER' && role !== 'HELPER')
     ) {
-      Alert.alert(
+      platformAlert.show(
         'Session error',
         'Please return to login and try again.'
       );
@@ -70,15 +78,17 @@ export default function OtpScreen() {
     }
 
     try {
+      // Authenticate using the existing authentication context.
       await login(phoneNumber, otp, role);
 
+      // Navigate to the correct dashboard after verification.
       router.replace(
         role === 'CUSTOMER'
           ? '/customer/(tabs)'
           : '/helper/(tabs)'
       );
     } catch (error) {
-      Alert.alert(
+      platformAlert.show(
         'Verification failed',
         error instanceof Error
           ? error.message
@@ -87,6 +97,7 @@ export default function OtpScreen() {
     }
   };
 
+  // Request another OTP through the existing authentication context.
   const handleResendOtp = async () => {
     if (!phoneNumber || isResending || isLoading) {
       return;
@@ -98,14 +109,14 @@ export default function OtpScreen() {
 
       await requestOtp(phoneNumber);
 
-      Alert.alert(
+      platformAlert.show(
         'Code requested',
         'A new verification code has been requested.'
       );
 
       inputRef.current?.focus();
     } catch {
-      Alert.alert(
+      platformAlert.show(
         'Request failed',
         'Unable to resend the code. Please try again.'
       );
