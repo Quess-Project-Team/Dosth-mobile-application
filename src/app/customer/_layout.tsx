@@ -70,9 +70,26 @@ export default function CustomerLayout() {
         name="bill"
         options={{ headerShown: false }}
       />
-      {/* Page 9 - rating */}
+      {/* Page 10 - rating */}
       <Stack.Screen
         name="rating"
+        options={{ headerShown: false }}
+      />
+      {/* Page 12 - cleaning-helpers */}
+      <Stack.Screen
+        name="cleaning-helpers"
+        options={{ headerShown: false }}
+      />
+
+      {/* Page 13 — Helper Profile */}
+      <Stack.Screen
+        name="helper-profile"
+        options={{ headerShown: false }}
+      />
+
+      {/* Page 14 — Helper Reviews */}
+      <Stack.Screen
+        name="helper-reviews"
         options={{ headerShown: false }}
       />
     </Stack>
