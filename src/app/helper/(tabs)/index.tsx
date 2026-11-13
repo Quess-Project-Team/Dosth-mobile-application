@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -26,15 +27,68 @@ import LocationPreview from '../../../components/helper/dashboard/LocationPrevie
 import WaitingForJob from '../../../components/helper/dashboard/WaitingForJob';
 import { useRouter } from 'expo-router';
 import AppButton from '../../../components/common/AppButton';
+import JobRequestSheet from '../../../components/helper/jobs/JobRequestSheet';
 
 export default function HelperHomeScreen() {
   const { user } = useAuth();
   const [isOnline, setIsOnline] = useState(false);
+  const [requestVisible, setRequestVisible] = useState(false);
+  const [hasShownRequest, setHasShownRequest] = useState(false);
+  const [countdownSeconds, setCountdownSeconds] = useState(30);
+
   const router = useRouter();
 
+  useEffect(() => {
+    if (!isOnline) {
+      setRequestVisible(false);
+      setHasShownRequest(false);
+      return;
+    }
+
+    if (hasShownRequest) return;
+
+    const timeout = setTimeout(() => {
+      setCountdownSeconds(30);
+      setRequestVisible(true);
+      setHasShownRequest(true);
+    }, 3000);
+
+    return () => clearTimeout(timeout);
+  }, [isOnline, hasShownRequest]);
+
+  useEffect(() => {
+    if (!requestVisible) return;
+
+    const interval = setInterval(() => {
+      setCountdownSeconds((seconds) => seconds - 1);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [requestVisible]);
+
+  useEffect(() => {
+    if (requestVisible && countdownSeconds <= 0) {
+      setRequestVisible(false);
+    }
+  }, [requestVisible, countdownSeconds]);
+
+  const handleReject = () => {
+    setRequestVisible(false);
+  };
+
+  const handleAccept = () => {
+    setRequestVisible(false);
+
+    Alert.alert(
+      'Demo: Job accepted',
+      'The mock request has been accepted. Backend assignment integration will be added later.',
+    );
+  };
+
   return (
+    <View style={styles.screen}>
     <ScrollView
-      style={styles.screen}
+      style={styles.scrollView}
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
     >
@@ -52,7 +106,7 @@ export default function HelperHomeScreen() {
               onToggle={setIsOnline}
             />
 
-            <WaitingForJob />
+            {!requestVisible && <WaitingForJob />}
 
             <TodayStats showHeading={false} />
 
@@ -84,6 +138,17 @@ export default function HelperHomeScreen() {
         </View>
       )}
     </ScrollView>
+
+    {isOnline && requestVisible && (
+      <View style={styles.requestOverlay}>
+        <JobRequestSheet
+          countdownSeconds={countdownSeconds}
+          onAccept={handleAccept}
+          onReject={handleReject}
+        />
+      </View>
+    )}
+    </View>
   );
 }
 
@@ -91,6 +156,17 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  requestOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+    elevation: 10,
   },
   container: {
     flexGrow: 1,
