@@ -1,8 +1,24 @@
-import { Alert, Button, StyleSheet, Text, View } from 'react-native';
+import {
+  Alert,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+
 import { useAuth } from '../../../context/authContext';
 
+import ProfileHeader from '../../../components/helper/profile/ProfileHeader';
+import AboutYouCard from '../../../components/helper/profile/AboutYouCard';
+import SkillsLanguagesCard from '../../../components/helper/profile/SkillsLanguagesCard';
+import PreviousWorkCard from '../../../components/helper/profile/PreviousWorkCard';
+import ReviewsCard from '../../../components/helper/profile/ReviewsCard';
+
+import AppButton from '../../../components/common/AppButton';
+
+import { COLORS, SPACING } from '../../../constants/theme';
+
 export default function HelperProfileScreen() {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
 
   const handleLogout = async () => {
     try {
@@ -13,37 +29,51 @@ export default function HelperProfileScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Helper Profile</Text>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      <ProfileHeader />
 
-      <Text style={styles.label}>Name: {user?.name}</Text>
-      <Text style={styles.label}>Phone: {user?.phoneNumber}</Text>
-      <Text style={styles.label}>Role: {user?.role}</Text>
+      <AboutYouCard />
 
-      <View style={styles.button}>
-        <Button title="Logout" color="#DC2626" onPress={handleLogout} />
+      <SkillsLanguagesCard />
+
+      <PreviousWorkCard />
+
+      <ReviewsCard />
+
+      <View style={styles.logoutButton}>
+        <AppButton
+          title="Logout"
+          variant="outline"
+          fullWidth
+          onPress={handleLogout}
+          style={styles.logoutButtonStyle}
+        />
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.background,
   },
-  title: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    marginBottom: 24,
+
+  content: {
+    padding: SPACING.md,
+    paddingBottom: SPACING.xxl,
+    gap: SPACING.md,
   },
-  label: {
-    fontSize: 16,
-    marginBottom: 12,
+
+  logoutButton: {
+    marginTop: SPACING.sm,
   },
-  button: {
-    marginTop: 24,
+
+  logoutButtonStyle: {
+    borderColor: COLORS.error,
   },
 });
