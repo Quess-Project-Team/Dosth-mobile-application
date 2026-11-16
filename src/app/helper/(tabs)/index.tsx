@@ -25,19 +25,25 @@ import HelperStanding from '../../../components/helper/dashboard/HelperStanding'
 import ServicesOffered from '../../../components/helper/dashboard/ServicesOffered';
 import LocationPreview from '../../../components/helper/dashboard/LocationPreview';
 import WaitingForJob from '../../../components/helper/dashboard/WaitingForJob';
+
 import { useRouter } from 'expo-router';
+
 import AppButton from '../../../components/common/AppButton';
 import JobRequestSheet from '../../../components/helper/jobs/JobRequestSheet';
+import JobNavigationSheet from '../../../components/helper/jobs/JobNavigationSheet';
 
 export default function HelperHomeScreen() {
   const { user } = useAuth();
+
   const [isOnline, setIsOnline] = useState(false);
   const [requestVisible, setRequestVisible] = useState(false);
+  const [jobAccepted, setJobAccepted] = useState(false);
   const [hasShownRequest, setHasShownRequest] = useState(false);
   const [countdownSeconds, setCountdownSeconds] = useState(30);
 
   const router = useRouter();
 
+  // Show a mock job request 3 seconds after going online.
   useEffect(() => {
     if (!isOnline) {
       setRequestVisible(false);
@@ -45,7 +51,7 @@ export default function HelperHomeScreen() {
       return;
     }
 
-    if (hasShownRequest) return;
+    if (hasShownRequest || jobAccepted) return;
 
     const timeout = setTimeout(() => {
       setCountdownSeconds(30);
@@ -54,8 +60,9 @@ export default function HelperHomeScreen() {
     }, 3000);
 
     return () => clearTimeout(timeout);
-  }, [isOnline, hasShownRequest]);
+  }, [isOnline, hasShownRequest, jobAccepted]);
 
+  // Incoming request countdown.
   useEffect(() => {
     if (!requestVisible) return;
 
@@ -66,6 +73,7 @@ export default function HelperHomeScreen() {
     return () => clearInterval(interval);
   }, [requestVisible]);
 
+  // Automatically dismiss expired requests.
   useEffect(() => {
     if (requestVisible && countdownSeconds <= 0) {
       setRequestVisible(false);
@@ -76,78 +84,114 @@ export default function HelperHomeScreen() {
     setRequestVisible(false);
   };
 
+  // Accept the incoming job and display navigation.
   const handleAccept = () => {
     setRequestVisible(false);
+    setJobAccepted(true);
+  };
 
+  // Arrival and OTP functionality will be implemented next.
+  const handleArrived = () => {
     Alert.alert(
-      'Demo: Job accepted',
-      'The mock request has been accepted. Backend assignment integration will be added later.',
+      'Arrival confirmed',
+      'The arrival and OTP verification flow will be implemented in the next feature.',
     );
+  };
+
+  // Cancel the accepted job and return to the online dashboard.
+  const handleCancelJob = () => {
+    setJobAccepted(false);
+    setRequestVisible(false);
+    setCountdownSeconds(30);
+    setHasShownRequest(false);
+    setIsOnline(true);
   };
 
   return (
     <View style={styles.screen}>
-    <ScrollView
-      style={styles.scrollView}
-      contentContainerStyle={styles.container}
-      showsVerticalScrollIndicator={false}
-    >
-      <AppButton
-        title="Open Helper KYC"
-        onPress={() => router.push('/helper/kyc')}
-      />
-      {isOnline ? (
-        <>
-          <LocationPreview />
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+      >
+        <AppButton
+          title="Open Helper KYC"
+          onPress={() => router.push('/helper/kyc')}
+        />
 
-          <View style={[styles.content, styles.onlineContent]}>
+        {isOnline ? (
+          <>
+            <LocationPreview
+              mode={jobAccepted ? 'navigation' : 'online'}
+            />
+
+            <View style={[styles.content, styles.onlineContent]}>
+              {!jobAccepted && (
+                <AvailabilityCard
+                  isOnline={isOnline}
+                  onToggle={setIsOnline}
+                />
+              )}
+
+              {!requestVisible && !jobAccepted && (
+                <WaitingForJob />
+              )}
+
+              {!jobAccepted && (
+                <>
+                  <TodayStats showHeading={false} />
+
+                  <Pressable
+                    onPress={() => setIsOnline(false)}
+                    style={styles.offlineButton}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.offlineButtonText}>
+                      Go offline
+                    </Text>
+                  </Pressable>
+                </>
+              )}
+            </View>
+          </>
+        ) : (
+          <View style={styles.content}>
+            <HelperHeader name={user?.name} />
+
             <AvailabilityCard
               isOnline={isOnline}
               onToggle={setIsOnline}
             />
 
-            {!requestVisible && <WaitingForJob />}
+            <TodayStats />
 
-            <TodayStats showHeading={false} />
+            <HelperStanding />
 
-            <Pressable
-              onPress={() => setIsOnline(false)}
-              style={styles.offlineButton}
-              accessibilityRole="button"
-            >
-              <Text style={styles.offlineButtonText}>
-                Go offline
-              </Text>
-            </Pressable>
+            <ServicesOffered />
           </View>
-        </>
-      ) : (
-        <View style={styles.content}>
-          <HelperHeader name={user?.name} />
+        )}
+      </ScrollView>
 
-          <AvailabilityCard
-            isOnline={isOnline}
-            onToggle={setIsOnline}
+      {/* Incoming job request overlay */}
+      {isOnline && requestVisible && !jobAccepted && (
+        <View style={styles.requestOverlay}>
+          <JobRequestSheet
+            countdownSeconds={countdownSeconds}
+            onAccept={handleAccept}
+            onReject={handleReject}
           />
-
-          <TodayStats />
-
-          <HelperStanding />
-
-          <ServicesOffered />
         </View>
       )}
-    </ScrollView>
 
-    {isOnline && requestVisible && (
-      <View style={styles.requestOverlay}>
-        <JobRequestSheet
-          countdownSeconds={countdownSeconds}
-          onAccept={handleAccept}
-          onReject={handleReject}
-        />
-      </View>
-    )}
+      {/* Accepted job navigation overlay */}
+      {isOnline && jobAccepted && (
+        <View style={styles.navigationOverlay}>
+          <JobNavigationSheet
+            onArrived={handleArrived}
+            onCancel={handleCancelJob}
+          />
+        </View>
+      )}
     </View>
   );
 }
@@ -161,6 +205,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   requestOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+    elevation: 10,
+  },
+  navigationOverlay: {
     position: 'absolute',
     bottom: 0,
     left: 0,
