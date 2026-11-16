@@ -94,15 +94,13 @@ export default function LoginScreen() {
     );
   };
 
-
-
   const handleForgotPassword = () => {
-    // We will connect the password recovery screen next.
-    platformAlert.show(
-      'Forgot Password',
-      'Password recovery navigation will be connected in the next step.',
-    );
+    router.push({
+      pathname: '/(auth)/forgot-password',
+      params: { role },
+    });
   };
+
 
   return (
     <SafeAreaView
