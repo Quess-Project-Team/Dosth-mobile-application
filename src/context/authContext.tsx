@@ -21,6 +21,13 @@ interface AuthContextType {
     role: UserRole,
   ) => Promise<void>;
   logout: () => Promise<void>;
+
+  loginWithPassword: (
+    username: string,
+    password: string,
+    role: UserRole,
+  ) => Promise<void>;
+
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -79,6 +86,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+
+  const loginWithPassword = async (
+    username: string,
+    password: string,
+    role: UserRole,
+  ) => {
+    setIsLoading(true);
+
+    try {
+      const response = await authService.loginWithPassword(
+        username,
+        password,
+        role,
+      );
+
+      await tokenStorage.saveTokens(
+        response.tokens.accessToken,
+        response.tokens.refreshToken,
+      );
+
+      await tokenStorage.saveUser(response.user);
+      setUser(response.user);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const logout = async () => {
     await tokenStorage.clearTokens();
     setUser(null);
@@ -92,6 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading,
         requestOtp,
         login,
+        loginWithPassword,
         logout,
       }}
     >
