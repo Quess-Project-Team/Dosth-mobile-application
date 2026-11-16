@@ -35,13 +35,15 @@ export default function WelcomeScreen() {
     });
   };
 
-  const handleCreateAccount = () => {
-    // Registration screen will be added in a later task.
-    platformAlert.show(
-      'Registration',
-      'The registration screen is not connected yet.'
-    );
-  };
+const handleCreateAccount = () => {
+  router.push(
+    role === 'CUSTOMER'
+      ? '/(auth)/customer-register'
+      : '/(auth)/helper-register'
+  );
+};
+
+
 
   return (
     <SafeAreaView

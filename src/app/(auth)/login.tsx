@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import AppButton from '../../components/common/AppButton';
 import AppTextInput from '../../components/common/AppTextInput';
+import { useAuth } from '../../context/authContext';
 import { platformAlert } from '../../utils/platformAlert';
 
 import {
@@ -43,9 +44,14 @@ export default function LoginScreen() {
     password: '',
   });
 
+  const { loginWithPassword } = useAuth();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const isCustomer = role === 'CUSTOMER';
 
-  const handleLogin = () => {
+
+  const handleLogin = async () => {
+    if (isSubmitting) return;
+
     const newErrors = {
       username: username.trim() ? '' : 'Enter your username',
       password: password ? '' : 'Enter your password',
@@ -57,21 +63,38 @@ export default function LoginScreen() {
       return;
     }
 
-    // Frontend validation only for this step.
-    // Authentication will be connected to the backend next.
-    platformAlert.show(
-      'Login UI ready',
-      'Form validation passed. Backend login integration is pending.',
+    setIsSubmitting(true);
+
+    try {
+      await loginWithPassword(username, password, role);
+
+      // Authentication context now contains the logged-in user.
+      // Navigate to the root route, which handles role-based redirects.
+      router.replace('/');
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Login failed. Please try again.';
+
+      platformAlert.show('Login failed', message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+
+
+
+  const handleCreateAccount = () => {
+    router.push(
+      role === 'CUSTOMER'
+        ? '/(auth)/customer-register'
+        : '/(auth)/helper-register'
     );
   };
 
-  const handleCreateAccount = () => {
-    // We will create the registration route next.
-    platformAlert.show(
-      'Registration',
-      `The ${isCustomer ? 'Customer' : 'Helper'} registration screen will be connected in the next step.`,
-    );
-  };
+
 
   const handleForgotPassword = () => {
     // We will connect the password recovery screen next.
@@ -243,7 +266,7 @@ export default function LoginScreen() {
               title="Login"
               onPress={handleLogin}
               variant="primary"
-              size="large"
+              size="medium"
               fullWidth
             />
 
