@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Alert,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -31,6 +32,9 @@ import { useRouter } from 'expo-router';
 import AppButton from '../../../components/common/AppButton';
 import JobRequestSheet from '../../../components/helper/jobs/JobRequestSheet';
 import JobNavigationSheet from '../../../components/helper/jobs/JobNavigationSheet';
+import StartJobCode from '../../../components/helper/jobs/StartJobCode';
+
+type JobStage = 'navigation' | 'otp' | 'active';
 
 export default function HelperHomeScreen() {
   const { user } = useAuth();
@@ -38,6 +42,7 @@ export default function HelperHomeScreen() {
   const [isOnline, setIsOnline] = useState(false);
   const [requestVisible, setRequestVisible] = useState(false);
   const [jobAccepted, setJobAccepted] = useState(false);
+  const [jobStage, setJobStage] = useState<JobStage>('navigation');
   const [hasShownRequest, setHasShownRequest] = useState(false);
   const [countdownSeconds, setCountdownSeconds] = useState(30);
 
@@ -84,27 +89,41 @@ export default function HelperHomeScreen() {
     setRequestVisible(false);
   };
 
-  // Accept the incoming job and display navigation.
+  // Accept incoming job.
   const handleAccept = () => {
     setRequestVisible(false);
     setJobAccepted(true);
+    setJobStage('navigation');
   };
 
-  // Arrival and OTP functionality will be implemented next.
+  // Helper confirms arrival.
   const handleArrived = () => {
+    setJobStage('otp');
+  };
+
+  // Return from OTP screen to navigation.
+  const handleOtpBack = () => {
+    setJobStage('navigation');
+  };
+
+  // Correct OTP: start the job.
+  const handleStartJob = () => {
+    setJobStage('active');
+
     Alert.alert(
-      'Arrival confirmed',
-      'The arrival and OTP verification flow will be implemented in the next feature.',
+      'Job started',
+      'OTP verified successfully. The active job timer will be implemented next.',
     );
   };
 
-  // Cancel the accepted job and return to the online dashboard.
+  // Cancel accepted job.
   const handleCancelJob = () => {
     setJobAccepted(false);
     setRequestVisible(false);
     setCountdownSeconds(30);
     setHasShownRequest(false);
     setIsOnline(true);
+    setJobStage('navigation');
   };
 
   return (
@@ -152,6 +171,18 @@ export default function HelperHomeScreen() {
                   </Pressable>
                 </>
               )}
+
+              {jobStage === 'active' && (
+                <View style={styles.activePlaceholder}>
+                  <Text style={styles.activeTitle}>
+                    Job started successfully
+                  </Text>
+                  <Text style={styles.activeDescription}>
+                    OTP verified. Active service tracking will be
+                    implemented in the next feature.
+                  </Text>
+                </View>
+              )}
             </View>
           </>
         ) : (
@@ -172,7 +203,7 @@ export default function HelperHomeScreen() {
         )}
       </ScrollView>
 
-      {/* Incoming job request overlay */}
+      {/* Incoming request */}
       {isOnline && requestVisible && !jobAccepted && (
         <View style={styles.requestOverlay}>
           <JobRequestSheet
@@ -183,15 +214,32 @@ export default function HelperHomeScreen() {
         </View>
       )}
 
-      {/* Accepted job navigation overlay */}
-      {isOnline && jobAccepted && (
-        <View style={styles.navigationOverlay}>
-          <JobNavigationSheet
-            onArrived={handleArrived}
-            onCancel={handleCancelJob}
-          />
-        </View>
-      )}
+      {/* Navigation stage */}
+      {isOnline &&
+        jobAccepted &&
+        jobStage === 'navigation' && (
+          <View style={styles.navigationOverlay}>
+            <JobNavigationSheet
+              onArrived={handleArrived}
+              onCancel={handleCancelJob}
+            />
+          </View>
+        )}
+
+        {/* Full-screen OTP verification */}
+        <Modal
+          visible={isOnline && jobAccepted && jobStage === 'otp'}
+          animationType='slide'
+          presentationStyle='fullScreen'
+          onRequestClose={handleOtpBack}
+        >
+          <View style={styles.otpModal}>
+            <StartJobCode
+              onBack={handleOtpBack}
+              onStartJob={handleStartJob}
+            />
+          </View>
+        </Modal>
     </View>
   );
 }
@@ -248,5 +296,26 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.semibold,
+  },
+  activePlaceholder: {
+    backgroundColor: COLORS.surface,
+    borderRadius: BORDER_RADIUS.lg,
+    padding: SPACING.lg,
+    marginTop: SPACING.lg,
+  },
+  activeTitle: {
+    fontSize: FONT_SIZE.lg,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.primary,
+  },
+  activeDescription: {
+    fontSize: FONT_SIZE.sm,
+    color: COLORS.textSecondary,
+    marginTop: SPACING.sm,
+    lineHeight: 21,
+  },
+  otpModal: {
+    flex: 1,
+    backgroundColor: '#F7F7F5',
   },
 });
