@@ -1,6 +1,5 @@
 
 import React, { useState } from 'react';
-
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,14 +10,12 @@ import {
   View,
 } from 'react-native';
 
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-
+import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
 import AppButton from '../../components/common/AppButton';
 import AppTextInput from '../../components/common/AppTextInput';
-
-import { useAuth } from '../../context/authContext';
 import { platformAlert } from '../../utils/platformAlert';
 
 import {
@@ -32,54 +29,56 @@ import {
 type UserRole = 'CUSTOMER' | 'HELPER';
 
 export default function LoginScreen() {
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [role, setRole] = useState<UserRole>('CUSTOMER');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { role: selectedRole } = useLocalSearchParams<{
+    role?: string;
+  }>();
+  const [role, setRole] = useState<UserRole>(
+    selectedRole === 'HELPER' ? 'HELPER' : 'CUSTOMER'
+  );
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [errors, setErrors] = useState({
+    username: '',
+    password: '',
+  });
 
-  const { requestOtp } = useAuth();
+  const isCustomer = role === 'CUSTOMER';
 
-  // Accept only numeric digits and limit the input to 10 digits.
-  const handlePhoneChange = (value: string) => {
-    setPhoneNumber(value.replace(/\D/g, '').slice(0, 10));
+  const handleLogin = () => {
+    const newErrors = {
+      username: username.trim() ? '' : 'Enter your username',
+      password: password ? '' : 'Enter your password',
+    };
+
+    setErrors(newErrors);
+
+    if (newErrors.username || newErrors.password) {
+      return;
+    }
+
+    // Frontend validation only for this step.
+    // Authentication will be connected to the backend next.
+    platformAlert.show(
+      'Login UI ready',
+      'Form validation passed. Backend login integration is pending.',
+    );
   };
 
-  // Validate the phone number before requesting an OTP.
-  const handleRequestOtp = async () => {
-    if (isSubmitting) {
-      return;
-    }
+  const handleCreateAccount = () => {
+    // We will create the registration route next.
+    platformAlert.show(
+      'Registration',
+      `The ${isCustomer ? 'Customer' : 'Helper'} registration screen will be connected in the next step.`,
+    );
+  };
 
-    // Validate the 10-digit mobile number.
-    if (!/^\d{10}$/.test(phoneNumber)) {
-      platformAlert.show(
-        'Invalid number',
-        'Enter a valid 10-digit phone number.'
-      );
-      return;
-    }
-
-    try {
-      setIsSubmitting(true);
-
-      // Request OTP through the authentication context.
-      await requestOtp(phoneNumber);
-
-      // Navigate to OTP with the selected user role.
-      router.push({
-        pathname: '/(auth)/otp',
-        params: {
-          phoneNumber,
-          role,
-        },
-      });
-    } catch {
-      platformAlert.show(
-        'Error',
-        'Unable to request OTP. Please try again.'
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
+  const handleForgotPassword = () => {
+    // We will connect the password recovery screen next.
+    platformAlert.show(
+      'Forgot Password',
+      'Password recovery navigation will be connected in the next step.',
+    );
   };
 
   return (
@@ -100,65 +99,56 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View>
-            {/* DOSTH Branding */}
-            <Text style={styles.brandName}>
-              Dosth
-            </Text>
+            {/* Dosth branding */}
+            <Text style={styles.brandName}>Dosth</Text>
 
-            {/* Main Heading */}
+            {/* Dynamic heading */}
             <Text style={styles.title}>
-              Trusted help,{'\n'}by the hour.
+              {isCustomer
+                ? 'Welcome back,\nget help quickly.'
+                : 'Welcome back,\nhelper.'}
             </Text>
 
             <Text style={styles.subtitle}>
-              Verified helpers nearby. See the price
-              before you book. Pay online.
+              {isCustomer
+                ? 'Login to your Dosth account to book verified help.'
+                : 'Login to your helper account to receive job requests.'}
             </Text>
 
-            {/* Customer / Helper Role Selection */}
+            {/* Customer / Helper role selector */}
             <View style={styles.roleContainer}>
-              {/* Customer Role */}
               <Pressable
                 style={[
                   styles.roleButton,
-                  role === 'CUSTOMER' && styles.selectedRole,
+                  isCustomer && styles.selectedRole,
                 ]}
                 onPress={() => setRole('CUSTOMER')}
                 accessibilityRole="radio"
-                accessibilityState={{
-                  checked: role === 'CUSTOMER',
-                }}
-                accessibilityLabel="I need help"
+                accessibilityState={{ checked: isCustomer }}
               >
                 <Text
                   style={[
                     styles.roleText,
-                    role === 'CUSTOMER' &&
-                      styles.selectedRoleText,
+                    isCustomer && styles.selectedRoleText,
                   ]}
                 >
                   I need help
                 </Text>
               </Pressable>
 
-              {/* Helper Role */}
               <Pressable
                 style={[
                   styles.roleButton,
-                  role === 'HELPER' && styles.selectedRole,
+                  !isCustomer && styles.selectedRole,
                 ]}
                 onPress={() => setRole('HELPER')}
                 accessibilityRole="radio"
-                accessibilityState={{
-                  checked: role === 'HELPER',
-                }}
-                accessibilityLabel="I am a helper"
+                accessibilityState={{ checked: !isCustomer }}
               >
                 <Text
                   style={[
                     styles.roleText,
-                    role === 'HELPER' &&
-                      styles.selectedRoleText,
+                    !isCustomer && styles.selectedRoleText,
                   ]}
                 >
                   I am a helper
@@ -166,53 +156,114 @@ export default function LoginScreen() {
               </Pressable>
             </View>
 
-            {/* Mobile Number Label */}
-            <Text style={styles.inputLabel}>
-              Mobile number
-            </Text>
-
-            {/* Country Code and Mobile Input */}
-            <View style={styles.phoneInputRow}>
-              <View style={styles.countryCode}>
-                <Text style={styles.countryCodeText}>
-                  +91
-                </Text>
-              </View>
-
-              <View style={styles.phoneInputWrapper}>
-                <AppTextInput
-                  style={styles.phoneInput}
-                  placeholder="10-digit number"
-                  keyboardType="phone-pad"
-                  maxLength={10}
-                  value={phoneNumber}
-                  onChangeText={handlePhoneChange}
-                  autoComplete="tel"
-                  textContentType="telephoneNumber"
-                  accessibilityLabel="Mobile number"
-                />
-              </View>
+            {/* Username */}
+            <View style={styles.field}>
+              <AppTextInput
+                label="Username"
+                placeholder="Enter username"
+                value={username}
+                onChangeText={(value) => {
+                  setUsername(value);
+                  setErrors((previous) => ({
+                    ...previous,
+                    username: '',
+                  }));
+                }}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="username"
+                error={errors.username}
+                returnKeyType="next"
+              />
             </View>
 
-            <Text style={styles.helperText}>
-              We will send a 6-digit code by SMS.
-            </Text>
+            {/* Password */}
+            <View style={styles.field}>
+              <Text style={styles.inputLabel}>Password</Text>
+
+              <View style={styles.passwordContainer}>
+                <AppTextInput
+                  placeholder="Enter password"
+                  value={password}
+                  onChangeText={(value) => {
+                    setPassword(value);
+                    setErrors((previous) => ({
+                      ...previous,
+                      password: '',
+                    }));
+                  }}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="current-password"
+                  returnKeyType="done"
+                  onSubmitEditing={handleLogin}
+                  style={styles.passwordInput}
+                  accessibilityLabel="Password"
+                />
+
+                <Pressable
+                  onPress={() => setShowPassword(!showPassword)}
+                  style={styles.eyeButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    showPassword ? 'Hide password' : 'Show password'
+                  }
+                >
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={22}
+                    color={COLORS.textSecondary}
+                  />
+                </Pressable>
+              </View>
+
+              {errors.password ? (
+                <Text style={styles.errorText}>
+                  {errors.password}
+                </Text>
+              ) : null}
+            </View>
+
+            {/* Password recovery */}
+            <Pressable
+              onPress={handleForgotPassword}
+              style={styles.forgotPassword}
+              accessibilityRole="link"
+            >
+              <Text style={styles.linkText}>
+                Forgot password?
+              </Text>
+            </Pressable>
           </View>
 
-          {/* Bottom Action */}
+          {/* Bottom actions */}
           <View style={styles.footer}>
             <AppButton
-              title="Send code"
-              onPress={handleRequestOtp}
+              title="Login"
+              onPress={handleLogin}
               variant="primary"
-              size="medium"
-              loading={isSubmitting}
+              size="large"
               fullWidth
-              style={styles.sendCodeButton}
             />
 
+            <View style={styles.signupRow}>
+              <Text style={styles.signupText}>
+                Don't have an account?{' '}
+              </Text>
+
+              <Pressable
+                onPress={handleCreateAccount}
+                accessibilityRole="link"
+              >
+                <Text style={styles.linkText}>
+                  Create account
+                </Text>
+              </Pressable>
+            </View>
+
             <Text style={styles.termsText}>
-              By continuing you accept the Terms and
+              By continuing, you agree to our Terms and
               Privacy Policy.
             </Text>
           </View>
@@ -248,7 +299,7 @@ const styles = StyleSheet.create({
     fontSize: 23,
     fontWeight: FONT_WEIGHT.extrabold,
     color: COLORS.primary,
-    marginBottom: 56,
+    marginBottom: SPACING.xxxl,
   },
 
   title: {
@@ -271,7 +322,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surfaceSecondary,
     borderRadius: BORDER_RADIUS.md,
     padding: SPACING.xs,
-    marginBottom: SPACING.lg,
+    marginBottom: SPACING.xl,
   },
 
   roleButton: {
@@ -280,7 +331,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: BORDER_RADIUS.sm,
-    paddingHorizontal: SPACING.sm,
   },
 
   selectedRole: {
@@ -300,60 +350,68 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
 
+  field: {
+    marginBottom: SPACING.lg,
+  },
+
   inputLabel: {
     fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.bold,
+    fontWeight: FONT_WEIGHT.medium,
     color: COLORS.text,
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.xs,
   },
 
-  phoneInputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
+  passwordContainer: {
+    position: 'relative',
+    justifyContent: 'center',
   },
 
-  countryCode: {
-    width: 72,
-    height: 52,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.md,
-    backgroundColor: COLORS.surface,
+  passwordInput: {
+    paddingRight: 56,
+  },
+
+  eyeButton: {
+    position: 'absolute',
+    right: SPACING.sm,
+    top: 0,
+    height: 48,
+    width: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  countryCodeText: {
-    fontSize: 15,
+  errorText: {
+    color: COLORS.error,
+    fontSize: FONT_SIZE.xs,
+    marginTop: SPACING.xs,
+  },
+
+  forgotPassword: {
+    alignSelf: 'flex-end',
+    paddingVertical: SPACING.sm,
+  },
+
+  linkText: {
+    color: COLORS.primary,
+    fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.text,
-  },
-
-  phoneInputWrapper: {
-    flex: 1,
-    minWidth: 0,
-  },
-
-  phoneInput: {
-    height: 52,
-    minWidth: 0,
-  },
-
-  helperText: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: COLORS.textSecondary,
-    marginTop: SPACING.sm,
   },
 
   footer: {
     paddingTop: SPACING.xl,
   },
 
-  sendCodeButton: {
-    minHeight: 52,
-    borderRadius: BORDER_RADIUS.md,
+  signupRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: SPACING.lg,
+    flexWrap: 'wrap',
+  },
+
+  signupText: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.sm,
   },
 
   termsText: {
@@ -361,6 +419,6 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: COLORS.textSecondary,
     textAlign: 'center',
-    marginTop: SPACING.md,
+    marginTop: SPACING.xl,
   },
 });
