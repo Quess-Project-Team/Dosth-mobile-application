@@ -33,6 +33,7 @@ import AppButton from '../../../components/common/AppButton';
 import JobRequestSheet from '../../../components/helper/jobs/JobRequestSheet';
 import JobNavigationSheet from '../../../components/helper/jobs/JobNavigationSheet';
 import StartJobCode from '../../../components/helper/jobs/StartJobCode';
+import JobTimer from '../../../components/helper/jobs/JobTimer';
 
 type JobStage = 'navigation' | 'otp' | 'active';
 
@@ -126,6 +127,14 @@ export default function HelperHomeScreen() {
     setJobStage('navigation');
   };
 
+  // Job completed.
+  const handleCompleteJob = () => {
+    Alert.alert(
+      'Job completed',
+      'The job completion summary will be implemented in the next feature.',
+    );
+  };
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -172,17 +181,6 @@ export default function HelperHomeScreen() {
                 </>
               )}
 
-              {jobStage === 'active' && (
-                <View style={styles.activePlaceholder}>
-                  <Text style={styles.activeTitle}>
-                    Job started successfully
-                  </Text>
-                  <Text style={styles.activeDescription}>
-                    OTP verified. Active service tracking will be
-                    implemented in the next feature.
-                  </Text>
-                </View>
-              )}
             </View>
           </>
         ) : (
@@ -240,6 +238,14 @@ export default function HelperHomeScreen() {
             />
           </View>
         </Modal>
+        <Modal
+          visible={isOnline && jobAccepted && jobStage === 'active'}
+          animationType="slide"
+          presentationStyle="fullScreen"
+          onRequestClose={() => {}}
+        >
+          <JobTimer onComplete={handleCompleteJob} />
+        </Modal>
     </View>
   );
 }
@@ -296,12 +302,6 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.semibold,
-  },
-  activePlaceholder: {
-    backgroundColor: COLORS.surface,
-    borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.lg,
-    marginTop: SPACING.lg,
   },
   activeTitle: {
     fontSize: FONT_SIZE.lg,
