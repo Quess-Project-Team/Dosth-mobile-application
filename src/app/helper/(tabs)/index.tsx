@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -34,8 +33,9 @@ import JobRequestSheet from '../../../components/helper/jobs/JobRequestSheet';
 import JobNavigationSheet from '../../../components/helper/jobs/JobNavigationSheet';
 import StartJobCode from '../../../components/helper/jobs/StartJobCode';
 import JobTimer from '../../../components/helper/jobs/JobTimer';
+import JobCompletionCard from '../../../components/helper/jobs/JobCompletionCard';
 
-type JobStage = 'navigation' | 'otp' | 'active';
+type JobStage = 'navigation' | 'otp' | 'active' | 'completed';
 
 export default function HelperHomeScreen() {
   const { user } = useAuth();
@@ -110,11 +110,6 @@ export default function HelperHomeScreen() {
   // Correct OTP: start the job.
   const handleStartJob = () => {
     setJobStage('active');
-
-    Alert.alert(
-      'Job started',
-      'OTP verified successfully. The active job timer will be implemented next.',
-    );
   };
 
   // Cancel accepted job.
@@ -129,10 +124,7 @@ export default function HelperHomeScreen() {
 
   // Job completed.
   const handleCompleteJob = () => {
-    Alert.alert(
-      'Job completed',
-      'The job completion summary will be implemented in the next feature.',
-    );
+    setJobStage('completed');
   };
 
   return (
@@ -245,6 +237,23 @@ export default function HelperHomeScreen() {
           onRequestClose={() => {}}
         >
           <JobTimer onComplete={handleCompleteJob} />
+        </Modal>
+        <Modal
+          visible={
+            isOnline &&
+            jobAccepted &&
+            jobStage === 'completed'
+          }
+          animationType='slide'
+          presentationStyle='fullScreen'
+          onRequestClose={() => {}}
+        >
+          <JobCompletionCard
+            onDone={handleCancelJob}
+            onRatingSubmit={(rating) => {
+              console.log('Customer rating:', rating);
+            }}
+          />
         </Modal>
     </View>
   );
