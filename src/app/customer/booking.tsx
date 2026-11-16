@@ -152,7 +152,7 @@ export default function CustomerBookingScreen() {
         releaseNavigationFocus();
 
         router.push({
-            pathname: '/customer/finding-helper',
+            pathname: '/customer/cleaning-helpers',
             params: {
                 service: 'Cleaning',
                 tasks: selectedTasks.join(', '),
