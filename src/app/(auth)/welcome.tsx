@@ -26,100 +26,103 @@ export default function WelcomeScreen() {
     });
   };
 
-const handleCreateAccount = () => {
-  router.push(
-    role === 'CUSTOMER'
-      ? '/(auth)/customer-register'
-      : '/(auth)/helper-register'
-  );
-};
+  const handleCreateAccount = () => {
+    router.push(
+      role === 'CUSTOMER'
+        ? '/(auth)/customer-register'
+        : '/(auth)/helper-register'
+    );
+  };
 
 
 
   return (
     <SafeAreaView
       style={styles.safeArea}
-      edges={['top', 'bottom']}
+      edges={['top']}
     >
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
 
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
         <AnimatedAuthHeader
-  title={'Trusted help,\nby the hour.'}
-  subtitle="Verified helpers nearby. See the price before you book. Pay online."
-/>
+          title={'Trusted help,\nby the hour.'}
+          subtitle="Verified helpers nearby. See the price before you book. Pay online."
+        />
 
-        {/* Customer and Helper Role Selection */}
-        <View style={styles.roleContainer}>
-          <Pressable
-            style={[
-              styles.roleButton,
-              role === 'CUSTOMER' && styles.selectedRole,
-            ]}
-            onPress={() => setRole('CUSTOMER')}
-            accessibilityRole="radio"
-            accessibilityLabel="I need help"
-            accessibilityState={{
-              checked: role === 'CUSTOMER',
-            }}
-          >
-            <Text
+        <View style={styles.formPanel}>
+          {/* Customer and Helper Role Selection */}
+          <View style={styles.roleContainer}>
+            <Pressable
               style={[
-                styles.roleText,
-                role === 'CUSTOMER' &&
-                  styles.selectedRoleText,
+                styles.roleButton,
+                role === 'CUSTOMER' && styles.selectedRole,
               ]}
+              onPress={() => setRole('CUSTOMER')}
+              accessibilityRole="radio"
+              accessibilityLabel="I need help"
+              accessibilityState={{
+                checked: role === 'CUSTOMER',
+              }}
             >
-              I need help
-            </Text>
-          </Pressable>
+              <Text
+                style={[
+                  styles.roleText,
+                  role === 'CUSTOMER' &&
+                  styles.selectedRoleText,
+                ]}
+              >
+                I need help
+              </Text>
+            </Pressable>
 
-          <Pressable
-            style={[
-              styles.roleButton,
-              role === 'HELPER' && styles.selectedRole,
-            ]}
-            onPress={() => setRole('HELPER')}
-            accessibilityRole="radio"
-            accessibilityLabel="I am a helper"
-            accessibilityState={{
-              checked: role === 'HELPER',
-            }}
-          >
-            <Text
+            <Pressable
               style={[
-                styles.roleText,
-                role === 'HELPER' &&
-                  styles.selectedRoleText,
+                styles.roleButton,
+                role === 'HELPER' && styles.selectedRole,
               ]}
+              onPress={() => setRole('HELPER')}
+              accessibilityRole="radio"
+              accessibilityLabel="I am a helper"
+              accessibilityState={{
+                checked: role === 'HELPER',
+              }}
             >
-              I am a helper
-            </Text>
-          </Pressable>
-        </View>
+              <Text
+                style={[
+                  styles.roleText,
+                  role === 'HELPER' &&
+                  styles.selectedRoleText,
+                ]}
+              >
+                I am a helper
+              </Text>
+            </Pressable>
+          </View>
 
-        {/* Navigation Buttons */}
-        <View style={styles.actions}>
-          <AppButton
-            title="Login"
-            onPress={handleLogin}
-            variant="primary"
-            size="medium"
-            fullWidth
-          />
+          {/* Navigation Buttons */}
+          <View style={styles.actions}>
+            <AppButton
+              title="Login"
+              onPress={handleLogin}
+              variant="primary"
+              size="medium"
+              fullWidth
+              style={styles.loginButton}
+            />
 
-          <Pressable
-            style={styles.createAccountButton}
-            onPress={handleCreateAccount}
-            accessibilityRole="button"
-          >
-            <Text style={styles.createAccountText}>
-              Create account
-            </Text>
-          </Pressable>
+            <Pressable
+              style={styles.createAccountButton}
+              onPress={handleCreateAccount}
+              accessibilityRole="button"
+            >
+              <Text style={styles.createAccountText}>
+                Create account
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>

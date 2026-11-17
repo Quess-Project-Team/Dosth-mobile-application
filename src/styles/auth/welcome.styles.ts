@@ -10,17 +10,34 @@ import {
 } from '../../constants/theme';
 
 export const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
+    loginButton: {
+  backgroundColor: '#392276',
+  borderRadius: 10,
+},
 
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.lg,
-    paddingBottom: SPACING.xl,
-  },
+formPanel: {
+  flexGrow: 1,
+  backgroundColor: '#F8F6FC',
+  borderTopLeftRadius: 22,
+  borderTopRightRadius: 22,
+  paddingHorizontal: 20,
+  paddingTop: 20,
+  paddingBottom: 24,
+},
+
+  safeArea: {
+  flex: 1,
+  backgroundColor: '#392276',
+},
+content: {
+  flexGrow: 1,
+  width: '100%',
+  maxWidth: 430,
+  alignSelf: 'center',
+  paddingHorizontal: 0,
+  paddingTop: 0,
+  paddingBottom: 0,
+},
 
   brandName: {
     fontSize: 23,
@@ -82,19 +99,19 @@ roleButton: {
     gap: SPACING.sm,
   },
 
-  createAccountButton: {
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.md,
-  },
+ createAccountButton: {
+  minHeight: 48,
+  alignItems: 'center',
+  justifyContent: 'center',
+  backgroundColor: '#FFFFFF',
+  borderWidth: 1,
+  borderColor: '#6D4DB3',
+  borderRadius: 10,
+},
 
-  createAccountText: {
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.primary,
-  },
+createAccountText: {
+  fontSize: FONT_SIZE.sm,
+  fontWeight: FONT_WEIGHT.bold,
+  color: '#392276',
+},
 });
