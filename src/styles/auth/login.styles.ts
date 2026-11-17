@@ -2,159 +2,187 @@
 import { StyleSheet } from 'react-native';
 
 import {
-  COLORS,
-  SPACING,
-  BORDER_RADIUS,
-  FONT_SIZE,
-  FONT_WEIGHT,
+    COLORS,
+    SPACING,
+    FONT_SIZE,
+    FONT_WEIGHT,
 } from '../../constants/theme';
 
+const AUTH_COLORS = {
+    primary: '#392276',
+    accent: '#6D4DB3',
+    background: '#392276',
+    panel: '#F8F6FC',
+    white: '#FFFFFF',
+    roleBackground: '#EEE8FA',
+    inputBorder: '#DDD6FE',
+    text: '#252034',
+    secondaryText: '#6B7280',
+};
+
 export const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
+    // Main screen layout
+    safeArea: {
+        flex: 1,
+        backgroundColor: '#392276',
+    },
 
-  keyboardView: {
-    flex: 1,
-  },
+    keyboardView: {
+        flex: 1,
+    },
 
-  scrollView: {
-    flex: 1,
-  },
+    scrollView: {
+        flex: 1,
+        backgroundColor: '#F8F6FC',
+    },
 
-  content: {
-    flexGrow: 1,
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.lg,
-    paddingBottom: SPACING.md,
-  },
+    content: {
+        flexGrow: 1,
+        width: '100%',
+        maxWidth: 430,
+        alignSelf: 'center',
+        paddingHorizontal: 0,
+        paddingTop: 0,
+        paddingBottom: 0,
+        backgroundColor: AUTH_COLORS.panel,
+    },
 
-  brandName: {
-    fontSize: 23,
-    fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.primary,
-    marginBottom: SPACING.xxxl,
-  },
+    // Form panel below purple header
+    formPanel: {
+        flexGrow: 1,
+        backgroundColor: AUTH_COLORS.panel,
+        borderTopLeftRadius: 22,
+        borderTopRightRadius: 22,
+        paddingHorizontal: 20,
+        paddingTop: 16,
+        paddingBottom: 24,
+        justifyContent: 'flex-start',
+    },
 
-  title: {
-    fontSize: 30,
-    lineHeight: 36,
-    fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.text,
-    marginBottom: SPACING.sm,
-  },
+    formContent: {
+        width: '100%',
+    },
 
-  subtitle: {
-    fontSize: FONT_SIZE.sm,
-    lineHeight: 21,
-    color: COLORS.textSecondary,
-    marginBottom: SPACING.lg,
-  },
+    // Customer / Helper role selector
+    roleContainer: {
+        flexDirection: 'row',
+        backgroundColor: AUTH_COLORS.roleBackground,
+        borderRadius: 12,
+        padding: 4,
+        marginBottom: 18,
+    },
 
-  roleContainer: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.surfaceSecondary,
-    borderRadius: BORDER_RADIUS.md,
-    padding: SPACING.xs,
-    marginBottom: SPACING.xl,
-  },
+    roleButton: {
+        flex: 1,
+        minHeight: 42,
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderRadius: 9,
+    },
 
-  roleButton: {
-    flex: 1,
-    minHeight: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: BORDER_RADIUS.sm,
-  },
+    selectedRole: {
+        backgroundColor: AUTH_COLORS.white,
+        borderWidth: 1,
+        borderColor: AUTH_COLORS.inputBorder,
+    },
 
-  selectedRole: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
+    roleText: {
+        fontSize: FONT_SIZE.sm,
+        fontWeight: FONT_WEIGHT.medium,
+        color: AUTH_COLORS.secondaryText,
+        textAlign: 'center',
+    },
 
-  roleText: {
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.medium,
-    color: COLORS.textSecondary,
-  },
+    selectedRoleText: {
+        fontWeight: FONT_WEIGHT.bold,
+        color: AUTH_COLORS.primary,
+    },
 
-  selectedRoleText: {
-    fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.text,
-  },
+    // Username and Password
+    field: {
+        marginBottom: 14,
+    },
 
-  field: {
-    marginBottom: SPACING.lg,
-  },
+    inputLabel: {
+        fontSize: FONT_SIZE.sm,
+        fontWeight: FONT_WEIGHT.semibold,
+        color: AUTH_COLORS.text,
+        marginBottom: 5,
+    },
 
-  inputLabel: {
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.medium,
-    color: COLORS.text,
-    marginBottom: SPACING.xs,
-  },
+    loginInput: {
+        backgroundColor: AUTH_COLORS.white,
+        borderColor: AUTH_COLORS.inputBorder,
+        borderWidth: 1,
+        borderRadius: 10,
+        height: 48,
+        color: AUTH_COLORS.text,
+    },
 
-  passwordContainer: {
-    position: 'relative',
-    justifyContent: 'center',
-  },
+    passwordContainer: {
+        position: 'relative',
+        justifyContent: 'center',
+    },
 
-  passwordInput: {
-    paddingRight: 56,
-  },
+    passwordInput: {
+        paddingRight: 56,
+    },
 
-  eyeButton: {
-    position: 'absolute',
-    right: SPACING.sm,
-    top: 0,
-    height: 48,
-    width: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+    eyeButton: {
+        position: 'absolute',
+        right: 8,
+        top: 0,
+        height: 48,
+        width: 44,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
 
-  errorText: {
-    color: COLORS.error,
-    fontSize: FONT_SIZE.xs,
-    marginTop: SPACING.xs,
-  },
+    errorText: {
+        color: COLORS.error,
+        fontSize: FONT_SIZE.xs,
+        marginTop: SPACING.xs,
+    },
 
-  forgotPassword: {
-    alignSelf: 'flex-end',
-    paddingVertical: SPACING.sm,
-  },
+    // Login and registration actions
+    footer: {
+        width: '100%',
+        paddingTop: 6,
+        paddingBottom: 12,
+    },
 
-  linkText: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.semibold,
-  },
+    loginButton: {
+        backgroundColor: AUTH_COLORS.primary,
+        borderRadius: 10,
+    },
 
-  footer: {
-    paddingTop: SPACING.xl,
-  },
+    createAccountButton: {
+        minHeight: 48,
+        marginTop: 12,
+        backgroundColor: AUTH_COLORS.white,
+        borderWidth: 1,
+        borderColor: AUTH_COLORS.accent,
+        borderRadius: 10,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
 
-  signupRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: SPACING.lg,
-    flexWrap: 'wrap',
-  },
+    createAccountText: {
+        color: AUTH_COLORS.primary,
+        fontSize: FONT_SIZE.sm,
+        fontWeight: FONT_WEIGHT.bold,
+    },
 
-  signupText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZE.sm,
-  },
+    forgotPassword: {
+        alignSelf: 'center',
+        paddingVertical: 12,
+        marginTop: 2,
+    },
 
-  termsText: {
-    fontSize: FONT_SIZE.xs,
-    lineHeight: 18,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: SPACING.xl,
-  },
+    linkText: {
+        color: AUTH_COLORS.accent,
+        fontSize: FONT_SIZE.sm,
+        fontWeight: FONT_WEIGHT.semibold,
+        textAlign: 'center',
+    },
 });
