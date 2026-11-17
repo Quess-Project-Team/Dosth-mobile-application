@@ -45,38 +45,38 @@ export const styles = StyleSheet.create({
   },
 
   roleContainer: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.surfaceSecondary,
-    borderRadius: BORDER_RADIUS.md,
-    padding: SPACING.xs,
-    marginBottom: SPACING.lg,
-  },
-
-  roleButton: {
-    flex: 1,
-    minHeight: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: BORDER_RADIUS.sm,
-    paddingHorizontal: SPACING.sm,
-  },
+  flexDirection: 'row',
+  backgroundColor: '#EEE8FA',
+  borderRadius: 14,
+  padding: 4,
+  marginBottom: 20,
+},
+roleButton: {
+  flex: 1,
+  minHeight: 46,
+  justifyContent: 'center',
+  alignItems: 'center',
+  borderRadius: 10,
+  paddingHorizontal: 8,
+},
 
   selectedRole: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
+  backgroundColor: '#FFFFFF',
+  borderWidth: 1,
+  borderColor: '#DDD6FE',
+},
 
   roleText: {
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.medium,
-    color: COLORS.textSecondary,
-  },
+  fontSize: FONT_SIZE.sm,
+  fontWeight: FONT_WEIGHT.medium,
+  color: '#6B7280',
+  textAlign: 'center',
+},
 
   selectedRoleText: {
-    fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.text,
-  },
+  fontWeight: FONT_WEIGHT.bold,
+  color: '#392276',
+},
 
   actions: {
     gap: SPACING.sm,
