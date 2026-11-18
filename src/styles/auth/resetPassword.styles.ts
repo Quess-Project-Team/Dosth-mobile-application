@@ -9,6 +9,25 @@ import {
 } from '../../constants/theme';
 
 export const styles = StyleSheet.create({
+    resetButton: {
+  backgroundColor: '#392276',
+  borderRadius: 10,
+},
+    resetInput: {
+  backgroundColor: '#FFFFFF',
+  borderColor: '#DDD6FE',
+  borderWidth: 1,
+  borderRadius: 10,
+},
+    formPanel: {
+  flexGrow: 1,
+  backgroundColor: '#F8F6FC',
+  borderTopLeftRadius: 22,
+  borderTopRightRadius: 22,
+  paddingHorizontal: 20,
+  paddingTop: 24,
+  paddingBottom: 24,
+},
   successSubtitle: {
     textAlign: 'center',
     width: '100%',
@@ -25,15 +44,22 @@ export const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
+  resetSafeArea: {
+  flex: 1,
+  backgroundColor: '#392276',
+},
   keyboardView: {
     flex: 1,
   },
   content: {
-    flexGrow: 1,
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.xl,
-    paddingBottom: SPACING.xl,
-  },
+  flexGrow: 1,
+  width: '100%',
+  maxWidth: 430,
+  alignSelf: 'center',
+  paddingHorizontal: 0,
+  paddingTop: 0,
+  paddingBottom: 0,
+},
   brandName: {
     fontSize: 23,
     fontWeight: FONT_WEIGHT.extrabold,

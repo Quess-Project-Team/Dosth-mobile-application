@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { styles } from '../../styles/auth/resetPassword.styles';
+import AnimatedAuthHeader from '../../components/auth/AnimatedAuthHeader';
 import {
     KeyboardAvoidingView,
     Platform,
@@ -77,7 +78,7 @@ export default function ResetPasswordScreen() {
     if (isSuccess) {
         return (
             <SafeAreaView style={styles.safeArea}>
-                <StatusBar style="dark" />
+                <StatusBar style="light" />
 
                 <View style={styles.successContainer}>
                     <Text style={styles.brandName}>Dosth</Text>
@@ -118,7 +119,7 @@ export default function ResetPasswordScreen() {
     return (
         <SafeAreaView
             style={styles.safeArea}
-            edges={['top', 'bottom']}
+            edges={['top']}
         >
             <StatusBar style="dark" />
 
@@ -131,17 +132,13 @@ export default function ResetPasswordScreen() {
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
-                    <Text style={styles.brandName}>Dosth</Text>
-
-                    <Text style={styles.title}>Reset password</Text>
-
-                    <Text style={styles.subtitle}>
-                        Enter the verification code and choose a new
-                        password for your {selectedRole === 'HELPER'
-                            ? 'helper'
-                            : 'customer'} account.
-                    </Text>
-
+                    <AnimatedAuthHeader
+  title="Reset password"
+  subtitle={`Enter the verification code and choose a new password for your ${
+    selectedRole === 'HELPER' ? 'helper' : 'customer'
+  } account.`}
+/>
+<View style={styles.formPanel}>
                     {mobile ? (
                         <Text style={styles.mobileText}>
                             Mobile: {mobile}
@@ -157,6 +154,7 @@ export default function ResetPasswordScreen() {
                             keyboardType="number-pad"
                             maxLength={6}
                             error={errors.verificationCode}
+                            style={styles.resetInput}
                         />
 
                         <View style={styles.passwordField}>
@@ -169,6 +167,7 @@ export default function ResetPasswordScreen() {
                                 autoCapitalize="none"
                                 error={errors.newPassword}
                                 helperText="Use at least 8 characters."
+                                style={styles.resetInput}
                             />
 
                             <Pressable
@@ -191,6 +190,7 @@ export default function ResetPasswordScreen() {
                                 secureTextEntry={!showConfirmPassword}
                                 autoCapitalize="none"
                                 error={errors.confirmPassword}
+                                style={styles.resetInput}
                             />
 
                             <Pressable
@@ -214,6 +214,7 @@ export default function ResetPasswordScreen() {
                             variant="primary"
                             size="medium"
                             fullWidth
+                            style={styles.resetButton}
                         />
 
                         <Pressable
@@ -225,6 +226,7 @@ export default function ResetPasswordScreen() {
                                 Back to Login
                             </Text>
                         </Pressable>
+                    </View>
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
