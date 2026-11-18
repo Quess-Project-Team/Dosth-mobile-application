@@ -79,21 +79,29 @@ export const styles = StyleSheet.create({
     marginBottom: SPACING.lg,
   },
   mobileText: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZE.sm,
-    marginBottom: SPACING.lg,
-  },
+  color: '#6D4DB3',
+  fontSize: FONT_SIZE.sm,
+  marginBottom: SPACING.lg,
+},
   form: {
     gap: SPACING.lg,
   },
   passwordField: {
-    gap: SPACING.xs,
-  },
-  visibilityButton: {
-    alignSelf: 'flex-end',
-    paddingVertical: SPACING.xs,
-    paddingHorizontal: SPACING.sm,
-  },
+  position: 'relative',
+},
+passwordInput: {
+  paddingRight: 56,
+},
+visibilityButton: {
+  position: 'absolute',
+  right: 8,
+  top: 24,
+  width: 44,
+  height: 48,
+  alignItems: 'center',
+  justifyContent: 'center',
+  zIndex: 1,
+},
   visibilityText: {
     color: COLORS.primary,
     fontSize: FONT_SIZE.sm,
@@ -104,10 +112,10 @@ export const styles = StyleSheet.create({
     paddingVertical: SPACING.sm,
   },
   backText: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.bold,
-  },
+  color: '#6D4DB3',
+  fontSize: FONT_SIZE.sm,
+  fontWeight: FONT_WEIGHT.bold,
+},
   successContainer: {
     flex: 1,
     justifyContent: 'center',
