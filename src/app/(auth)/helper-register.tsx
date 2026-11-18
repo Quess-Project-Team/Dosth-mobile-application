@@ -5,25 +5,16 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
+import { styles } from '../../styles/auth/helperRegister.styles';
 import AppButton from '../../components/common/AppButton';
 import AppTextInput from '../../components/common/AppTextInput';
 import { platformAlert } from '../../utils/platformAlert';
-import {
-  COLORS,
-  SPACING,
-  BORDER_RADIUS,
-  FONT_SIZE,
-  FONT_WEIGHT,
-} from '../../constants/theme';
-
 const SERVICE_CATEGORIES = [
   'Cleaning',
   'Cooking',
@@ -297,118 +288,3 @@ export default function HelperRegisterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.lg,
-    paddingBottom: SPACING.xl,
-  },
-  brandName: {
-    fontSize: 23,
-    fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.primary,
-    marginBottom: SPACING.xl,
-  },
-  title: {
-    fontSize: FONT_SIZE.xl,
-    fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.text,
-    marginBottom: SPACING.sm,
-  },
-  subtitle: {
-    fontSize: FONT_SIZE.sm,
-    color: COLORS.textSecondary,
-    marginBottom: SPACING.lg,
-    lineHeight: 21,
-  },
-  form: {
-    gap: SPACING.md,
-  },
-  passwordField: {
-    gap: SPACING.xs,
-  },
-  visibilityButton: {
-    alignSelf: 'flex-end',
-    paddingVertical: SPACING.xs,
-    paddingHorizontal: SPACING.sm,
-  },
-  visibilityText: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.medium,
-  },
-  servicesSection: {
-    gap: SPACING.xs,
-  },
-  sectionLabel: {
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.medium,
-    color: COLORS.text,
-  },
-  sectionHint: {
-    fontSize: FONT_SIZE.xs,
-    color: COLORS.textSecondary,
-  },
-  serviceGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-    marginTop: SPACING.sm,
-  },
-  serviceChip: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: BORDER_RADIUS.md,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  selectedChip: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  serviceText: {
-    fontSize: FONT_SIZE.sm,
-    color: COLORS.text,
-  },
-  selectedServiceText: {
-    color: COLORS.surface,
-    fontWeight: FONT_WEIGHT.bold,
-  },
-  errorText: {
-    color: COLORS.error,
-    fontSize: FONT_SIZE.xs,
-    marginTop: SPACING.xs,
-  },
-  loginRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    marginTop: SPACING.sm,
-  },
-  loginText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZE.sm,
-  },
-  loginLink: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.bold,
-  },
-  termsText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZE.xs,
-    textAlign: 'center',
-    lineHeight: 18,
-    marginTop: SPACING.xl,
-  },
-});
