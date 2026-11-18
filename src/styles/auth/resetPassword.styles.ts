@@ -19,7 +19,7 @@ export const styles = StyleSheet.create({
   borderWidth: 1,
   borderRadius: 10,
 },
-    formPanel: {
+  formPanel: {
   flexGrow: 1,
   backgroundColor: '#F8F6FC',
   borderTopLeftRadius: 22,
@@ -42,7 +42,7 @@ export const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#F8F6FC',
   },
   resetSafeArea: {
   flex: 1,

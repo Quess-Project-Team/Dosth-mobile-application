@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { styles } from '../../styles/auth/resetPassword.styles';
@@ -88,7 +87,7 @@ export default function ResetPasswordScreen() {
                         <Ionicons
                             name="checkmark-circle"
                             size={80}
-                            color="#392276"
+                            color="#22A06B"
                         />
                     </View>
 
@@ -118,10 +117,10 @@ export default function ResetPasswordScreen() {
 
     return (
         <SafeAreaView
-            style={styles.safeArea}
-            edges={['top']}
-        >
-            <StatusBar style="dark" />
+  style={styles.resetSafeArea}
+  edges={['top']}
+>
+  <StatusBar style="light" />
 
             <KeyboardAvoidingView
                 style={styles.keyboardView}
