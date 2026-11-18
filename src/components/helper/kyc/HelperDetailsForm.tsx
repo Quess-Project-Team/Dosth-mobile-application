@@ -44,7 +44,8 @@ export default function HelperDetailsForm({
 }: HelperDetailsFormProps) {
   const [details, setDetails] = useState<HelperDetails>({
     fullName: initialValues?.fullName ?? '',
-    mobileNumber: initialMobileNumber,
+    mobileNumber:
+      initialValues?.mobileNumber ?? initialMobileNumber,
     dateOfBirth: initialValues?.dateOfBirth ?? '',
     address: initialValues?.address ?? '',
     city: initialValues?.city ?? '',
@@ -54,12 +55,13 @@ export default function HelperDetailsForm({
 
   const [errors, setErrors] = useState<HelperDetailsErrors>({});
 
-  // Synchronize the OTP-verified mobile number when auth data loads.
+  // Synchronize the mobile number when profile/auth data becomes available.
   useEffect(() => {
     if (initialMobileNumber) {
       setDetails((previous) => ({
         ...previous,
-        mobileNumber: initialMobileNumber,
+        mobileNumber:
+          previous.mobileNumber || initialMobileNumber,
       }));
     }
   }, [initialMobileNumber]);
@@ -169,10 +171,16 @@ export default function HelperDetailsForm({
 
             <AppTextInput
               label="Mobile number"
+              placeholder="Enter your 10-digit mobile number"
               value={details.mobileNumber}
-              editable={false}
+              onChangeText={(value) =>
+                updateField(
+                  'mobileNumber',
+                  value.replace(/\D/g, '').slice(0, 10),
+                )
+              }
               keyboardType="phone-pad"
-              helperText="Verified using your login OTP."
+              maxLength={10}
               error={errors.mobileNumber}
             />
 
