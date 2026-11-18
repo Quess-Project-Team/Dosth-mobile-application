@@ -77,10 +77,10 @@ export default function ResetPasswordScreen() {
     if (isSuccess) {
         return (
             <SafeAreaView style={styles.safeArea}>
-                <StatusBar style="light" />
+                <StatusBar style="dark" />
 
                 <View style={styles.successContainer}>
-                    <Text style={styles.brandName}>Dosth</Text>
+                    <Text style={styles.successBrand}>Dosth</Text>
 
                     {/* Success checkmark icon */}
                     <View style={styles.successIconContainer}>
@@ -108,6 +108,7 @@ export default function ResetPasswordScreen() {
                         variant="primary"
                         size="medium"
                         fullWidth
+                        style={styles.successButton}
                     />
                 </View>
             </SafeAreaView>
