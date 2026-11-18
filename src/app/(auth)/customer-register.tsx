@@ -227,6 +227,7 @@ export default function CustomerRegisterScreen() {
               variant="primary"
               size="medium"
               fullWidth
+              style={styles.registerButton}
             />
 
             <View style={styles.loginRow}>
