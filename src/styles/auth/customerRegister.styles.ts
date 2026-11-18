@@ -27,7 +27,7 @@ export const styles = StyleSheet.create({
   brandName: {
     fontSize: 23,
     fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.primary,
+    color: '#392276',
     marginBottom: SPACING.xl,
   },
 
@@ -60,7 +60,7 @@ export const styles = StyleSheet.create({
   },
 
   visibilityText: {
-    color: COLORS.primary,
+    color: '#6D4DB3',
     fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.medium,
   },
