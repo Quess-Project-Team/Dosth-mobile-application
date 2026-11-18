@@ -2,6 +2,7 @@ import { styles } from '../../styles/auth/welcome.styles';
 import AnimatedAuthHeader from '../../components/auth/AnimatedAuthHeader';
 import React, { useState } from 'react';
 import {
+  Image,
   Pressable,
   ScrollView,
   Text,
@@ -48,10 +49,33 @@ export default function WelcomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <AnimatedAuthHeader
-          title={'Trusted help,\nby the hour.'}
-          subtitle="Verified helpers nearby. See the price before you book. Pay online."
+          title={
+            role === 'CUSTOMER'
+              ? 'Trusted help,\nby the hour.'
+              : 'Work nearby,\non your hours.'
+          }
+          subtitle={
+            role === 'CUSTOMER'
+              ? 'Verified helpers nearby. See the price before you book. Pay online.'
+              : 'Find nearby jobs, work on your schedule, and get paid online.'
+          }
         />
-
+        <View style={styles.illustrationContainer}>
+          <Image
+            source={
+              role === 'CUSTOMER'
+                ? require('../../../assets/welcome/customer-illustration.png')
+                : require('../../../assets/welcome/helper-illustration.png')
+            }
+            style={styles.illustration}
+            resizeMode="contain"
+            accessibilityLabel={
+              role === 'CUSTOMER'
+                ? 'Customer receiving home assistance'
+                : 'Helper finding nearby work'
+            }
+          />
+        </View>
         <View style={styles.formPanel}>
           {/* Customer and Helper Role Selection */}
           <View style={styles.roleContainer}>
@@ -101,7 +125,11 @@ export default function WelcomeScreen() {
               </Text>
             </Pressable>
           </View>
-
+          <Text style={styles.roleMessage}>
+            {role === 'CUSTOMER'
+              ? 'Book trusted help for your home, in minutes.'
+              : 'Join Dosth and start getting booked.'}
+          </Text>
           {/* Navigation Buttons */}
           <View style={styles.actions}>
             <AppButton
