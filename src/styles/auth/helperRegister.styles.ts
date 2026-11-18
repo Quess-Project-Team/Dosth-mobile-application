@@ -24,7 +24,7 @@ export const styles = StyleSheet.create({
   brandName: {
     fontSize: 23,
     fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.primary,
+    color: '#392276',
     marginBottom: SPACING.xl,
   },
   title: {
@@ -51,7 +51,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.sm,
   },
   visibilityText: {
-    color: COLORS.primary,
+    color: '#6D4DB3',
     fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.medium,
   },
@@ -110,7 +110,7 @@ export const styles = StyleSheet.create({
     fontSize: FONT_SIZE.sm,
   },
   loginLink: {
-    color: COLORS.primary,
+    color: '#6D4DB3',
     fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.bold,
   },
