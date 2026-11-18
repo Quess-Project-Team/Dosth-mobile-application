@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
+import AnimatedAuthHeader from '../../components/auth/AnimatedAuthHeader';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -107,9 +108,9 @@ export default function HelperRegisterScreen() {
   return (
     <SafeAreaView
       style={styles.safeArea}
-      edges={['top', 'bottom']}
+      edges={['top']}
     >
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <KeyboardAvoidingView
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -119,17 +120,12 @@ export default function HelperRegisterScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.brandName}>Dosth</Text>
-
-          <Text style={styles.title}>
-            Create your helper account
-          </Text>
-
-          <Text style={styles.subtitle}>
-            Join Dosth to offer your services and receive job
-            requests.
-          </Text>
-
+          <AnimatedAuthHeader
+            title="Create your helper account"
+            subtitle="Join Dosth to offer your services and receive job requests."
+            showHelperBadge
+          />
+          <View style={styles.formPanel}>
           <View style={styles.form}>
             <AppTextInput
               label="Full Name"
@@ -293,6 +289,7 @@ export default function HelperRegisterScreen() {
             By creating an account, you agree to Dosth's
             terms and privacy policy.
           </Text>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
