@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -101,148 +102,150 @@ export default function CustomerRegisterScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-    contentContainerStyle={styles.content}
-    keyboardShouldPersistTaps="handled"
-    showsVerticalScrollIndicator={false}
-  >
-        <AnimatedAuthHeader
-          title="Create your customer account"
-          subtitle="Join Dosth to find trusted help nearby."
-        />
-<View style={styles.formPanel}>
-        <View style={styles.form}>
-          <AppTextInput
-            label="Full Name"
-            placeholder="Enter your full name"
-            style={styles.registerInput}
-            value={fullName}
-            onChangeText={setFullName}
-            autoCapitalize="words"
-            error={errors.fullName}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <AnimatedAuthHeader
+            title="Create your customer account"
+            subtitle="Join Dosth to find trusted help nearby."
           />
+          <View style={styles.formPanel}>
+            <View style={styles.form}>
+              <AppTextInput
+                label="Full Name"
+                placeholder="Enter your full name"
+                style={styles.registerInput}
+                value={fullName}
+                onChangeText={setFullName}
+                autoCapitalize="words"
+                error={errors.fullName}
+              />
 
-          <AppTextInput
-            label="Username"
-            placeholder="Choose a username"
-            style={styles.registerInput}
-            value={username}
-            onChangeText={setUsername}
-            autoCapitalize="none"
-            autoCorrect={false}
-            error={errors.username}
-          />
+              <AppTextInput
+                label="Username"
+                placeholder="Choose a username"
+                style={styles.registerInput}
+                value={username}
+                onChangeText={setUsername}
+                autoCapitalize="none"
+                autoCorrect={false}
+                error={errors.username}
+              />
 
-          <AppTextInput
-            label="Mobile Number"
-            placeholder="Enter your 10-digit mobile number"
-            style={styles.registerInput}
-            value={mobile}
-            onChangeText={setMobile}
-            keyboardType="phone-pad"
-            maxLength={10}
-            error={errors.mobile}
-          />
+              <AppTextInput
+                label="Mobile Number"
+                placeholder="Enter your 10-digit mobile number"
+                style={styles.registerInput}
+                value={mobile}
+                onChangeText={setMobile}
+                keyboardType="phone-pad"
+                maxLength={10}
+                error={errors.mobile}
+              />
 
-          <AppTextInput
-            label="Email Address"
-            placeholder="Enter your email address"
-            style={styles.registerInput}
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            error={errors.email}
-          />
+              <AppTextInput
+                label="Email Address"
+                placeholder="Enter your email address"
+                style={styles.registerInput}
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                error={errors.email}
+              />
 
-          <View style={styles.passwordField}>
-            <AppTextInput
-              label="Password"
-              placeholder="Create a password"
-              style={styles.registerInput}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
-              error={errors.password}
-              helperText="Use at least 8 characters."
-            />
+              <View style={styles.passwordField}>
+                <AppTextInput
+                  label="Password"
+                  placeholder="Create a password"
+                  style={[styles.registerInput, styles.passwordInput]}
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  error={errors.password}
+                  helperText="Use at least 8 characters."
+                />
 
-            <Pressable
-              style={styles.visibilityButton}
-              onPress={() => setShowPassword(!showPassword)}
-              accessibilityRole="button"
-              accessibilityLabel={
-                showPassword ? 'Hide password' : 'Show password'
-              }
-            >
-              <Text style={styles.visibilityText}>
-                {showPassword ? 'Hide password' : 'Show password'}
-              </Text>
-            </Pressable>
-          </View>
+                <Pressable
+                  style={styles.visibilityButton}
+                  onPress={() => setShowPassword(!showPassword)}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    showPassword ? 'Hide password' : 'Show password'
+                  }
+                >
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={20}
+                    color="#6D4DB3"
+                  />
+                </Pressable>
+              </View>
 
-          <View style={styles.passwordField}>
-            <AppTextInput
-              label="Confirm Password"
-              placeholder="Re-enter your password"
-              style={styles.registerInput}
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              secureTextEntry={!showConfirmPassword}
-              autoCapitalize="none"
-              error={errors.confirmPassword}
-            />
+              <View style={styles.passwordField}>
+                <AppTextInput
+                  label="Confirm Password"
+                  placeholder="Re-enter your password"
+                  style={[styles.registerInput, styles.passwordInput]}
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  secureTextEntry={!showConfirmPassword}
+                  autoCapitalize="none"
+                  error={errors.confirmPassword}
+                />
 
-            <Pressable
-              style={styles.visibilityButton}
-              onPress={() =>
-                setShowConfirmPassword(!showConfirmPassword)
-              }
-              accessibilityRole="button"
-              accessibilityLabel={
-                showConfirmPassword
-                  ? 'Hide confirm password'
-                  : 'Show confirm password'
-              }
-            >
-              <Text style={styles.visibilityText}>
-                {showConfirmPassword
-                  ? 'Hide password'
-                  : 'Show password'}
-              </Text>
-            </Pressable>
-          </View>
+                <Pressable
+                  style={styles.visibilityButton}
+                  onPress={() =>
+                    setShowConfirmPassword(!showConfirmPassword)
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    showConfirmPassword
+                      ? 'Hide confirm password'
+                      : 'Show confirm password'
+                  }
+                >
+                  <Ionicons
+                    name={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={20}
+                    color="#6D4DB3"
+                  />
+                </Pressable>
+              </View>
 
-          <AppButton
-            title="Create Account"
-            onPress={handleRegister}
-            variant="primary"
-            size="medium"
-            fullWidth
-            style={styles.registerButton}
-          />
+              <AppButton
+                title="Create Account"
+                onPress={handleRegister}
+                variant="primary"
+                size="medium"
+                fullWidth
+                style={styles.registerButton}
+              />
 
-          <View style={styles.loginRow}>
-            <Text style={styles.loginText}>
-              Already have an account?{' '}
+              <View style={styles.loginRow}>
+                <Text style={styles.loginText}>
+                  Already have an account?{' '}
+                </Text>
+
+                <Pressable
+                  onPress={handleLogin}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.loginLink}>Login</Text>
+                </Pressable>
+              </View>
+            </View>
+            <Text style={styles.termsText}>
+              By creating an account, you agree to Dosth's
+              terms and privacy policy.
             </Text>
-
-            <Pressable
-              onPress={handleLogin}
-              accessibilityRole="button"
-            >
-              <Text style={styles.loginLink}>Login</Text>
-            </Pressable>
           </View>
-        </View>
-        <Text style={styles.termsText}>
-          By creating an account, you agree to Dosth's
-          terms and privacy policy.
-        </Text>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView >
   );
 }
