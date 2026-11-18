@@ -33,7 +33,7 @@ export default function BrowseHelpersCard({
           <Ionicons
             name="people-outline"
             size={22}
-            color={COLORS.primary}
+            color="#6D4DB3"
           />
         </View>
 
@@ -50,7 +50,7 @@ export default function BrowseHelpersCard({
         <Ionicons
           name="chevron-forward"
           size={19}
-          color={COLORS.primary}
+          color="#6D4DB3"
         />
       </AppCard>
     </Pressable>
