@@ -3,11 +3,19 @@ import { StyleSheet } from 'react-native';
 import {
     COLORS,
     SPACING,
-    BORDER_RADIUS,
     FONT_SIZE,
     FONT_WEIGHT,
 } from '../../constants/theme';
 export const styles = StyleSheet.create({
+    formPanel: {
+        flexGrow: 1,
+        backgroundColor: '#F8F6FC',
+        borderTopLeftRadius: 22,
+        borderTopRightRadius: 22,
+        paddingHorizontal: 20,
+        paddingTop: 20,
+        paddingBottom: 24,
+    },
     registerInput: {
         backgroundColor: '#FFFFFF',
         borderColor: '#DDD6FE',
@@ -20,7 +28,7 @@ export const styles = StyleSheet.create({
     },
     safeArea: {
         flex: 1,
-        backgroundColor: COLORS.background,
+        backgroundColor: '#392276',
     },
 
     keyboardView: {
@@ -29,9 +37,13 @@ export const styles = StyleSheet.create({
 
     content: {
         flexGrow: 1,
-        paddingHorizontal: SPACING.lg,
-        paddingTop: SPACING.lg,
-        paddingBottom: SPACING.xl,
+        width: '100%',
+        maxWidth: 430,
+        alignSelf: 'center',
+        paddingHorizontal: 0,
+        paddingTop: 0,
+        paddingBottom: 0,
+        backgroundColor: '#F8F6FC',
     },
 
     brandName: {
@@ -89,7 +101,7 @@ export const styles = StyleSheet.create({
     },
 
     loginLink: {
-        color: COLORS.primary,
+        color: '#6D4DB3',
         fontSize: FONT_SIZE.sm,
         fontWeight: FONT_WEIGHT.bold,
     },
