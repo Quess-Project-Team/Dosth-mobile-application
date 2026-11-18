@@ -7,6 +7,16 @@ import {
 } from '../../constants/theme';
 
 export const styles = StyleSheet.create({
+    animatedCircle: {
+        position: 'absolute',
+        width: 210,
+        height: 210,
+        borderRadius: 105,
+        backgroundColor: '#4C2C91',
+        right: -75,
+        top: -90,
+        opacity: 0.65,
+    },
     container: {
         backgroundColor: '#392276',
         paddingHorizontal: SPACING.md,
@@ -14,6 +24,8 @@ export const styles = StyleSheet.create({
         paddingBottom: 20,
         borderBottomWidth: 1,
         borderBottomColor: '#392276',
+        position: 'relative',
+        overflow: 'hidden',
     },
 
     topRow: {

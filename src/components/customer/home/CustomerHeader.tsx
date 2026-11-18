@@ -1,7 +1,10 @@
 import { styles } from '../../../styles/customer/customerHeader.styles';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import DosthLogo from '../../auth/DosthLogo';
 import {
   Alert,
+  Animated,
+  Easing,
   Pressable,
   Text,
   View,
@@ -19,6 +22,40 @@ export default function CustomerHeader({
   onNotificationPress,
   onLocationPress,
 }: CustomerHeaderProps) {
+  const movement = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(movement, {
+          toValue: 1,
+          duration: 4500,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(movement, {
+          toValue: 0,
+          duration: 4500,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ])
+    );
+
+    animation.start();
+
+    return () => animation.stop();
+  }, [movement]);
+
+  const translateY = movement.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 20],
+  });
+
+  const translateX = movement.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, -15],
+  });
   const handleNotificationPress = () => {
     if (onNotificationPress) {
       onNotificationPress();
@@ -45,10 +82,18 @@ export default function CustomerHeader({
 
   return (
     <View style={styles.container}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.animatedCircle,
+          {
+            transform: [{ translateX }, { translateY }],
+          },
+        ]}
+      />
+
       <View style={styles.topRow}>
-        <Text style={styles.brandName}>
-          Dosth
-        </Text>
+        <DosthLogo />
 
         <Pressable
           style={styles.notificationButton}
