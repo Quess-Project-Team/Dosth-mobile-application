@@ -29,6 +29,7 @@ interface AppButtonProps {
   loading?: boolean;
   fullWidth?: boolean;
   style?: ViewStyle;
+  textColor?: string;
 }
 
 export default function AppButton({
@@ -40,6 +41,7 @@ export default function AppButton({
   loading = false,
   fullWidth = false,
   style,
+  textColor: customTextColor,
 }: AppButtonProps) {
   const isDisabled = disabled || loading;
 
@@ -50,12 +52,12 @@ export default function AppButton({
     ghost: COLORS.transparent,
   }[variant];
 
-  const textColor = {
-    primary: COLORS.textInverse,
-    secondary: COLORS.textInverse,
-    outline: COLORS.primary,
-    ghost: COLORS.primary,
-  }[variant];
+  const textColor = customTextColor ?? {
+  primary: COLORS.textInverse,
+  secondary: COLORS.textInverse,
+  outline: COLORS.primary,
+  ghost: COLORS.primary,
+}[variant];
 
   const buttonHeight = {
     small: 36,

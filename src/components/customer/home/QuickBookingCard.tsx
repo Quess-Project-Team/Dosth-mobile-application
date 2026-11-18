@@ -27,6 +27,7 @@ export default function QuickBookingCard({
         size="medium"
         fullWidth
         style={styles.bookButton}
+        textColor="#392276"
       />
     </View>
   );
