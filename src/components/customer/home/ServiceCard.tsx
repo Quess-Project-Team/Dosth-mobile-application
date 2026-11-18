@@ -42,7 +42,7 @@ export default function ServiceCard({
           <Ionicons
             name={icon}
             size={22}
-            color={COLORS.primary}
+            color="#6D4DB3"
           />
         </View>
 

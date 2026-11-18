@@ -23,7 +23,7 @@ export const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: BORDER_RADIUS.md,
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: '#EDE5FA',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.sm,
@@ -32,13 +32,13 @@ export const styles = StyleSheet.create({
   title: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.text,
+    color: '#392276',
     marginBottom: 3,
   },
 
   rate: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.textSecondary,
+    color: '#6B6478',
   },
 });
