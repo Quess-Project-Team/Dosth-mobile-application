@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -172,7 +173,7 @@ export default function HelperRegisterScreen() {
                 autoCapitalize="none"
                 error={errors.password}
                 helperText="Use at least 8 characters."
-                style={styles.registerInput}
+                style={[styles.registerInput, styles.passwordInput]}
               />
               <Pressable
                 style={styles.visibilityButton}
@@ -182,9 +183,11 @@ export default function HelperRegisterScreen() {
                   showPassword ? 'Hide password' : 'Show password'
                 }
               >
-                <Text style={styles.visibilityText}>
-                  {showPassword ? 'Hide password' : 'Show password'}
-                </Text>
+                <Ionicons
+                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                  size={20}
+                  color="#6D4DB3"
+                />
               </Pressable>
             </View>
 
@@ -197,7 +200,7 @@ export default function HelperRegisterScreen() {
                 secureTextEntry={!showConfirmPassword}
                 autoCapitalize="none"
                 error={errors.confirmPassword}
-                style={styles.registerInput}
+                style={[styles.registerInput, styles.passwordInput]}
               />
               <Pressable
                 style={styles.visibilityButton}
@@ -211,11 +214,13 @@ export default function HelperRegisterScreen() {
                     : 'Show confirm password'
                 }
               >
-                <Text style={styles.visibilityText}>
-                  {showConfirmPassword
-                    ? 'Hide password'
-                    : 'Show password'}
-                </Text>
+                <Ionicons
+                  name={
+                    showConfirmPassword ? 'eye-off-outline' : 'eye-outline'
+                  }
+                  size={20}
+                  color="#6D4DB3"
+                />
               </Pressable>
             </View>
 

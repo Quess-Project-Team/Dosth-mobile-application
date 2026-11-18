@@ -53,12 +53,21 @@ export const styles = StyleSheet.create({
         gap: SPACING.md,
     },
     passwordField: {
-        gap: SPACING.xs,
+        position: 'relative',
     },
+
     visibilityButton: {
-        alignSelf: 'flex-end',
-        paddingVertical: SPACING.xs,
-        paddingHorizontal: SPACING.sm,
+        position: 'absolute',
+        right: 8,
+        top: 24,
+        width: 44,
+        height: 48,
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 1,
+    },
+    passwordInput: {
+        paddingRight: 56,
     },
     visibilityText: {
         color: '#6D4DB3',
