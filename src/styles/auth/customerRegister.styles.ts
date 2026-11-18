@@ -7,6 +7,10 @@ import {
     FONT_WEIGHT,
 } from '../../constants/theme';
 export const styles = StyleSheet.create({
+    headerExtension: {
+  height: 45,
+  backgroundColor: '#392276',
+},
     formPanel: {
         flexGrow: 1,
         backgroundColor: '#F8F6FC',
