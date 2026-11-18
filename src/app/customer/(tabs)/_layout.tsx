@@ -1,23 +1,12 @@
-
 import { Redirect, Tabs } from 'expo-router';
-
+import { styles } from '../../../styles/customer/customerTabs.styles';
 import {
   ActivityIndicator,
-  StyleSheet,
   View,
 } from 'react-native';
-
 import Ionicons from '@expo/vector-icons/Ionicons';
-
 import { useAuth } from '../../../context/authContext';
-
-import {
-  COLORS,
-  FONT_SIZE,
-  FONT_WEIGHT,
-  COMPONENT_SIZES,
-} from '../../../constants/theme';
-
+import { COLORS } from '../../../constants/theme';
 export default function CustomerTabLayout() {
   const { user, isLoading } = useAuth();
 
@@ -119,26 +108,3 @@ export default function CustomerTabLayout() {
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: COLORS.background,
-  },
-
-  tabBar: {
-    backgroundColor: COLORS.surface,
-    borderTopColor: COLORS.border,
-    borderTopWidth: 1,
-    height: COMPONENT_SIZES.bottomNavigationHeight,
-    paddingTop: 6,
-    paddingBottom: 8,
-  },
-
-  tabLabel: {
-    fontSize: FONT_SIZE.xs,
-    fontWeight: FONT_WEIGHT.semibold,
-  },
-});
