@@ -127,6 +127,7 @@ export default function CustomerRegisterScreen() {
             <AppTextInput
               label="Full Name"
               placeholder="Enter your full name"
+              style={styles.registerInput}
               value={fullName}
               onChangeText={setFullName}
               autoCapitalize="words"
@@ -136,6 +137,7 @@ export default function CustomerRegisterScreen() {
             <AppTextInput
               label="Username"
               placeholder="Choose a username"
+              style={styles.registerInput}
               value={username}
               onChangeText={setUsername}
               autoCapitalize="none"
@@ -146,6 +148,7 @@ export default function CustomerRegisterScreen() {
             <AppTextInput
               label="Mobile Number"
               placeholder="Enter your 10-digit mobile number"
+              style={styles.registerInput}
               value={mobile}
               onChangeText={setMobile}
               keyboardType="phone-pad"
@@ -156,6 +159,7 @@ export default function CustomerRegisterScreen() {
             <AppTextInput
               label="Email Address"
               placeholder="Enter your email address"
+              style={styles.registerInput}
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
@@ -168,6 +172,7 @@ export default function CustomerRegisterScreen() {
               <AppTextInput
                 label="Password"
                 placeholder="Create a password"
+                style={styles.registerInput}
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry={!showPassword}
@@ -194,6 +199,7 @@ export default function CustomerRegisterScreen() {
               <AppTextInput
                 label="Confirm Password"
                 placeholder="Re-enter your password"
+                style={styles.registerInput}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 secureTextEntry={!showConfirmPassword}
