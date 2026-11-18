@@ -10,21 +10,14 @@ import {
 
 export const styles = StyleSheet.create({
     successButton: {
-  backgroundColor: '#392276',
-  borderRadius: 10,
-},
-    successBrand: {
-        fontSize: 28,
-        fontWeight: FONT_WEIGHT.extrabold,
-        color: '#392276',
-        textAlign: 'center',
+        backgroundColor: '#392276',
+        borderRadius: 10,
     },
-
     successIconContainer: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: SPACING.md,
-    },
+  alignItems: 'center',
+  justifyContent: 'center',
+  marginBottom: 20,
+},
     resetButton: {
         backgroundColor: '#392276',
         borderRadius: 10,
@@ -45,22 +38,25 @@ export const styles = StyleSheet.create({
         paddingBottom: 24,
     },
     successSubtitle: {
-        textAlign: 'center',
-        width: '100%',
-        color: '#6B6478',
-        fontSize: FONT_SIZE.sm,
-        lineHeight: 22,
-    },
+  textAlign: 'center',
+  width: '88%',
+  color: '#6B6478',
+  fontSize: FONT_SIZE.sm,
+  lineHeight: 24,
+  marginBottom: 0,
+},
     successTitle: {
-        textAlign: 'center',
-        width: '100%',
-        color: '#392276',
-        fontSize: 24,
-        fontWeight: FONT_WEIGHT.extrabold,
-    },
+  textAlign: 'center',
+  width: '100%',
+  color: '#392276',
+  fontSize: 22,
+  lineHeight: 30,
+  fontWeight: FONT_WEIGHT.extrabold,
+  marginBottom: 14,
+},
     safeArea: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#392276',
     },
     resetSafeArea: {
         flex: 1,
@@ -135,9 +131,21 @@ export const styles = StyleSheet.create({
         fontWeight: FONT_WEIGHT.bold,
     },
     successContainer: {
-        flex: 1,
-        justifyContent: 'center',
-        paddingHorizontal: SPACING.lg,
-        gap: SPACING.lg,
-    },
+  flex: 1,
+  backgroundColor: '#F8F6FC',
+  borderTopLeftRadius: 22,
+  borderTopRightRadius: 22,
+  paddingHorizontal: 20,
+  paddingTop: 28,
+  paddingBottom: 24,
+},
+successContent: {
+  alignItems: 'center',
+  marginTop: 28,
+},
+
+successButtonWrap: {
+  width: '100%',
+  marginTop: 36,
+},
 });

@@ -76,40 +76,48 @@ export default function ResetPasswordScreen() {
 
     if (isSuccess) {
         return (
-            <SafeAreaView style={styles.safeArea}>
-                <StatusBar style="dark" />
+            <SafeAreaView
+                style={styles.safeArea}
+                edges={['top']}
+            >
+                <StatusBar style="light" />
+
+                <AnimatedAuthHeader
+                    title="Password Reset Successful!"
+                    subtitle="Your details passed the validation"
+                />
 
                 <View style={styles.successContainer}>
-                    <Text style={styles.successBrand}>Dosth</Text>
+                    <View style={styles.successContent}>
+                        <View style={styles.successIconContainer}>
+                            <Ionicons
+                                name="checkmark-circle"
+                                size={100}
+                                color="#22A06B"
+                            />
+                        </View>
 
-                    {/* Success checkmark icon */}
-                    <View style={styles.successIconContainer}>
-                        <Ionicons
-                            name="checkmark-circle"
-                            size={80}
-                            color="#22A06B"
-                        />
+                        <Text style={[styles.title, styles.successTitle]}>
+                            Password Reset Successful!
+                        </Text>
+
+                        <Text style={[styles.subtitle, styles.successSubtitle]}>
+                            Your details passed frontend validation. No
+                            password was changed because backend
+                            recovery is not connected yet.
+                        </Text>
                     </View>
 
-                    <Text style={[styles.title, styles.successTitle]}>
-                        Password Reset Successful!
-                    </Text>
-
-                    <Text style={[styles.subtitle, styles.successSubtitle]}>
-                        Your details passed frontend validation.
-                        No password was changed because backend
-                        recovery is not connected yet.
-                    </Text>
-
-
-                    <AppButton
-                        title="Back to Login"
-                        onPress={handleBackToLogin}
-                        variant="primary"
-                        size="medium"
-                        fullWidth
-                        style={styles.successButton}
-                    />
+                    <View style={styles.successButtonWrap}>
+                        <AppButton
+                            title="Back to Login"
+                            onPress={handleBackToLogin}
+                            variant="primary"
+                            size="medium"
+                            fullWidth
+                            style={styles.successButton}
+                        />
+                    </View>
                 </View>
             </SafeAreaView>
         );
@@ -118,10 +126,10 @@ export default function ResetPasswordScreen() {
 
     return (
         <SafeAreaView
-  style={styles.resetSafeArea}
-  edges={['top']}
->
-  <StatusBar style="light" />
+            style={styles.resetSafeArea}
+            edges={['top']}
+        >
+            <StatusBar style="light" />
 
             <KeyboardAvoidingView
                 style={styles.keyboardView}

@@ -2,6 +2,9 @@
 import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
+  darkLogoText: {
+  color: '#392276',
+},
   container: {
     alignSelf: 'flex-start',
     position: 'relative',
@@ -18,6 +21,6 @@ export const styles = StyleSheet.create({
   smile: {
     position: 'absolute',
     left: 20,
-    bottom: 0,
+    bottom: -8,
   },
 });
