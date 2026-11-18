@@ -1,8 +1,8 @@
-
 import React from 'react';
+import { styles } from '../../../styles/customer/browseHelpersCard.styles';
+import { COLORS } from '../../../constants/theme';
 import {
   Pressable,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
@@ -10,13 +10,6 @@ import {
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import AppCard from '../../common/AppCard';
-
-import {
-  COLORS,
-  SPACING,
-  BORDER_RADIUS,
-} from '../../../constants/theme';
-
 interface BrowseHelpersCardProps {
   onPress: () => void;
 }
@@ -40,7 +33,7 @@ export default function BrowseHelpersCard({
           <Ionicons
             name="people-outline"
             size={22}
-            color={COLORS.primary}
+            color="#6D4DB3"
           />
         </View>
 
@@ -57,46 +50,9 @@ export default function BrowseHelpersCard({
         <Ionicons
           name="chevron-forward"
           size={19}
-          color={COLORS.primary}
+          color="#6D4DB3"
         />
       </AppCard>
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-    minHeight: 72,
-    borderRadius: BORDER_RADIUS.lg,
-  },
-
-  iconContainer: {
-    width: 42,
-    height: 42,
-    borderRadius: BORDER_RADIUS.md,
-    backgroundColor: COLORS.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  textContainer: {
-    flex: 1,
-    minWidth: 0,
-  },
-
-  title: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-
-  description: {
-    fontSize: 12,
-    lineHeight: 17,
-    color: COLORS.textSecondary,
-    marginTop: SPACING.xs,
-  },
-});

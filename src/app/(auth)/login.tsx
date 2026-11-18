@@ -5,27 +5,21 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
-
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
+
+import AnimatedAuthHeader from '../../components/auth/AnimatedAuthHeader';
 import AppButton from '../../components/common/AppButton';
 import AppTextInput from '../../components/common/AppTextInput';
 import { useAuth } from '../../context/authContext';
 import { platformAlert } from '../../utils/platformAlert';
-
-import {
-  COLORS,
-  SPACING,
-  BORDER_RADIUS,
-  FONT_SIZE,
-  FONT_WEIGHT,
-} from '../../constants/theme';
+import { COLORS } from '../../constants/theme';
+import { styles } from '../../styles/auth/login.styles';
 
 type UserRole = 'CUSTOMER' | 'HELPER';
 
@@ -33,21 +27,23 @@ export default function LoginScreen() {
   const { role: selectedRole } = useLocalSearchParams<{
     role?: string;
   }>();
+
   const [role, setRole] = useState<UserRole>(
     selectedRole === 'HELPER' ? 'HELPER' : 'CUSTOMER'
   );
+
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const [errors, setErrors] = useState({
     username: '',
     password: '',
   });
 
   const { loginWithPassword } = useAuth();
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const isCustomer = role === 'CUSTOMER';
-
 
   const handleLogin = async () => {
     if (isSubmitting) return;
@@ -67,9 +63,6 @@ export default function LoginScreen() {
 
     try {
       await loginWithPassword(username, password, role);
-
-      // Authentication context now contains the logged-in user.
-      // Navigate to the root route, which handles role-based redirects.
       router.replace('/');
     } catch (error) {
       const message =
@@ -82,9 +75,6 @@ export default function LoginScreen() {
       setIsSubmitting(false);
     }
   };
-
-
-
 
   const handleCreateAccount = () => {
     router.push(
@@ -101,13 +91,12 @@ export default function LoginScreen() {
     });
   };
 
-
   return (
     <SafeAreaView
       style={styles.safeArea}
-      edges={['top', 'bottom']}
+      edges={['top']}
     >
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
 
       <KeyboardAvoidingView
         style={styles.keyboardView}
@@ -119,327 +108,191 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View>
-            {/* Dosth branding */}
-            <Text style={styles.brandName}>Dosth</Text>
-
-            {/* Dynamic heading */}
-            <Text style={styles.title}>
-              {isCustomer
+          {/* Purple animated header */}
+          <AnimatedAuthHeader
+            title={
+              isCustomer
                 ? 'Welcome back,\nget help quickly.'
-                : 'Welcome back,\nhelper.'}
-            </Text>
-
-            <Text style={styles.subtitle}>
-              {isCustomer
+                : 'Welcome back,\nhelper.'
+            }
+            subtitle={
+              isCustomer
                 ? 'Login to your Dosth account to book verified help.'
-                : 'Login to your helper account to receive job requests.'}
-            </Text>
+                : 'Login to your helper account to receive job requests.'
+            }
+            showHelperBadge={!isCustomer}
+          />
 
-            {/* Customer / Helper role selector */}
-            <View style={styles.roleContainer}>
-              <Pressable
-                style={[
-                  styles.roleButton,
-                  isCustomer && styles.selectedRole,
-                ]}
-                onPress={() => setRole('CUSTOMER')}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: isCustomer }}
-              >
-                <Text
+          {/* Login form */}
+          <View style={styles.formPanel}>
+            <View style={styles.formContent}>
+              {/* Customer / Helper selector */}
+              {/*
+                The reference shows separate Login screens.
+                We retain the role selector to preserve
+                the existing shared Login functionality.
+              */}
+              <View style={styles.roleContainer}>
+                <Pressable
                   style={[
-                    styles.roleText,
-                    isCustomer && styles.selectedRoleText,
+                    styles.roleButton,
+                    isCustomer && styles.selectedRole,
                   ]}
+                  onPress={() => setRole('CUSTOMER')}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: isCustomer }}
                 >
-                  I need help
-                </Text>
-              </Pressable>
-
-              <Pressable
-                style={[
-                  styles.roleButton,
-                  !isCustomer && styles.selectedRole,
-                ]}
-                onPress={() => setRole('HELPER')}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: !isCustomer }}
-              >
-                <Text
-                  style={[
-                    styles.roleText,
-                    !isCustomer && styles.selectedRoleText,
-                  ]}
-                >
-                  I am a helper
-                </Text>
-              </Pressable>
-            </View>
-
-            {/* Username */}
-            <View style={styles.field}>
-              <AppTextInput
-                label="Username"
-                placeholder="Enter username"
-                value={username}
-                onChangeText={(value) => {
-                  setUsername(value);
-                  setErrors((previous) => ({
-                    ...previous,
-                    username: '',
-                  }));
-                }}
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="username"
-                error={errors.username}
-                returnKeyType="next"
-              />
-            </View>
-
-            {/* Password */}
-            <View style={styles.field}>
-              <Text style={styles.inputLabel}>Password</Text>
-
-              <View style={styles.passwordContainer}>
-                <AppTextInput
-                  placeholder="Enter password"
-                  value={password}
-                  onChangeText={(value) => {
-                    setPassword(value);
-                    setErrors((previous) => ({
-                      ...previous,
-                      password: '',
-                    }));
-                  }}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="current-password"
-                  returnKeyType="done"
-                  onSubmitEditing={handleLogin}
-                  style={styles.passwordInput}
-                  accessibilityLabel="Password"
-                />
+                  <Text
+                    style={[
+                      styles.roleText,
+                      isCustomer && styles.selectedRoleText,
+                    ]}
+                  >
+                    I need help
+                  </Text>
+                </Pressable>
 
                 <Pressable
-                  onPress={() => setShowPassword(!showPassword)}
-                  style={styles.eyeButton}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    showPassword ? 'Hide password' : 'Show password'
-                  }
+                  style={[
+                    styles.roleButton,
+                    !isCustomer && styles.selectedRole,
+                  ]}
+                  onPress={() => setRole('HELPER')}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: !isCustomer }}
                 >
-                  <Ionicons
-                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                    size={22}
-                    color={COLORS.textSecondary}
-                  />
+                  <Text
+                    style={[
+                      styles.roleText,
+                      !isCustomer && styles.selectedRoleText,
+                    ]}
+                  >
+                    I am a helper
+                  </Text>
                 </Pressable>
               </View>
 
-              {errors.password ? (
-                <Text style={styles.errorText}>
-                  {errors.password}
+              {/* Username */}
+              <View style={styles.field}>
+                <AppTextInput
+                  label="Username"
+                  placeholder="Enter username"
+                  style={styles.loginInput}
+                  value={username}
+                  onChangeText={(value) => {
+                    setUsername(value);
+                    setErrors((previous) => ({
+                      ...previous,
+                      username: '',
+                    }));
+                  }}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="username"
+                  error={errors.username}
+                  returnKeyType="next"
+                />
+              </View>
+
+              {/* Password */}
+              <View style={styles.field}>
+                <Text style={styles.inputLabel}>
+                  Password
                 </Text>
-              ) : null}
+
+                <View style={styles.passwordContainer}>
+                  <AppTextInput
+                    placeholder="Enter password"
+                    value={password}
+                    onChangeText={(value) => {
+                      setPassword(value);
+                      setErrors((previous) => ({
+                        ...previous,
+                        password: '',
+                      }));
+                    }}
+                    secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="current-password"
+                    returnKeyType="done"
+                    onSubmitEditing={handleLogin}
+                    style={[
+                      styles.loginInput,
+                      styles.passwordInput,
+                    ]}
+                    accessibilityLabel="Password"
+                  />
+
+                  <Pressable
+                    onPress={() =>
+                      setShowPassword((previous) => !previous)
+                    }
+                    style={styles.eyeButton}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      showPassword
+                        ? 'Hide password'
+                        : 'Show password'
+                    }
+                  >
+                    <Ionicons
+                      name={
+                        showPassword
+                          ? 'eye-off-outline'
+                          : 'eye-outline'
+                      }
+                      size={22}
+                      color={COLORS.textSecondary}
+                    />
+                  </Pressable>
+                </View>
+
+                {errors.password ? (
+                  <Text style={styles.errorText}>
+                    {errors.password}
+                  </Text>
+                ) : null}
+              </View>
             </View>
 
-            {/* Password recovery */}
-            <Pressable
-              onPress={handleForgotPassword}
-              style={styles.forgotPassword}
-              accessibilityRole="link"
-            >
-              <Text style={styles.linkText}>
-                Forgot password?
-              </Text>
-            </Pressable>
-          </View>
-
-          {/* Bottom actions */}
-          <View style={styles.footer}>
-            <AppButton
-              title="Login"
-              onPress={handleLogin}
-              variant="primary"
-              size="medium"
-              fullWidth
-            />
-
-            <View style={styles.signupRow}>
-              <Text style={styles.signupText}>
-                Don't have an account?{' '}
-              </Text>
+            {/* Buttons in reference design order */}
+            <View style={styles.footer}>
+              <AppButton
+                title="Login"
+                onPress={handleLogin}
+                variant="primary"
+                size="medium"
+                fullWidth
+                loading={isSubmitting}
+                style={styles.loginButton}
+              />
 
               <Pressable
                 onPress={handleCreateAccount}
+                style={styles.createAccountButton}
+                accessibilityRole="button"
+              >
+                <Text style={styles.createAccountText}>
+                  {isCustomer
+                    ? 'Create account'
+                    : 'Create helper account'}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={handleForgotPassword}
+                style={styles.forgotPassword}
                 accessibilityRole="link"
               >
                 <Text style={styles.linkText}>
-                  Create account
+                  Forgot password?
                 </Text>
               </Pressable>
             </View>
-
-            <Text style={styles.termsText}>
-              By continuing, you agree to our Terms and
-              Privacy Policy.
-            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-
-  keyboardView: {
-    flex: 1,
-  },
-
-  scrollView: {
-    flex: 1,
-  },
-
-  content: {
-    flexGrow: 1,
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.lg,
-    paddingBottom: SPACING.md,
-  },
-
-  brandName: {
-    fontSize: 23,
-    fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.primary,
-    marginBottom: SPACING.xxxl,
-  },
-
-  title: {
-    fontSize: 30,
-    lineHeight: 36,
-    fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.text,
-    marginBottom: SPACING.sm,
-  },
-
-  subtitle: {
-    fontSize: FONT_SIZE.sm,
-    lineHeight: 21,
-    color: COLORS.textSecondary,
-    marginBottom: SPACING.lg,
-  },
-
-  roleContainer: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.surfaceSecondary,
-    borderRadius: BORDER_RADIUS.md,
-    padding: SPACING.xs,
-    marginBottom: SPACING.xl,
-  },
-
-  roleButton: {
-    flex: 1,
-    minHeight: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: BORDER_RADIUS.sm,
-  },
-
-  selectedRole: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-
-  roleText: {
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.medium,
-    color: COLORS.textSecondary,
-  },
-
-  selectedRoleText: {
-    fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.text,
-  },
-
-  field: {
-    marginBottom: SPACING.lg,
-  },
-
-  inputLabel: {
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.medium,
-    color: COLORS.text,
-    marginBottom: SPACING.xs,
-  },
-
-  passwordContainer: {
-    position: 'relative',
-    justifyContent: 'center',
-  },
-
-  passwordInput: {
-    paddingRight: 56,
-  },
-
-  eyeButton: {
-    position: 'absolute',
-    right: SPACING.sm,
-    top: 0,
-    height: 48,
-    width: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  errorText: {
-    color: COLORS.error,
-    fontSize: FONT_SIZE.xs,
-    marginTop: SPACING.xs,
-  },
-
-  forgotPassword: {
-    alignSelf: 'flex-end',
-    paddingVertical: SPACING.sm,
-  },
-
-  linkText: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.semibold,
-  },
-
-  footer: {
-    paddingTop: SPACING.xl,
-  },
-
-  signupRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: SPACING.lg,
-    flexWrap: 'wrap',
-  },
-
-  signupText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZE.sm,
-  },
-
-  termsText: {
-    fontSize: FONT_SIZE.xs,
-    lineHeight: 18,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: SPACING.xl,
-  },
-});

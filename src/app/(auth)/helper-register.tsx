@@ -1,29 +1,22 @@
 
 import React, { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import AnimatedAuthHeader from '../../components/auth/AnimatedAuthHeader';
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
+import { styles } from '../../styles/auth/helperRegister.styles';
 import AppButton from '../../components/common/AppButton';
 import AppTextInput from '../../components/common/AppTextInput';
 import { platformAlert } from '../../utils/platformAlert';
-import {
-  COLORS,
-  SPACING,
-  BORDER_RADIUS,
-  FONT_SIZE,
-  FONT_WEIGHT,
-} from '../../constants/theme';
-
 const SERVICE_CATEGORIES = [
   'Cleaning',
   'Cooking',
@@ -115,9 +108,9 @@ export default function HelperRegisterScreen() {
   return (
     <SafeAreaView
       style={styles.safeArea}
-      edges={['top', 'bottom']}
+      edges={['top']}
     >
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <KeyboardAvoidingView
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -127,17 +120,12 @@ export default function HelperRegisterScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.brandName}>Dosth</Text>
-
-          <Text style={styles.title}>
-            Create your helper account
-          </Text>
-
-          <Text style={styles.subtitle}>
-            Join Dosth to offer your services and receive job
-            requests.
-          </Text>
-
+          <AnimatedAuthHeader
+            title="Create your helper account"
+            subtitle="Join Dosth to offer your services and receive job requests."
+            showHelperBadge
+          />
+          <View style={styles.formPanel}>
           <View style={styles.form}>
             <AppTextInput
               label="Full Name"
@@ -146,6 +134,7 @@ export default function HelperRegisterScreen() {
               onChangeText={setFullName}
               autoCapitalize="words"
               error={errors.fullName}
+              style={styles.registerInput}
             />
 
             <AppTextInput
@@ -156,6 +145,7 @@ export default function HelperRegisterScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               error={errors.username}
+              style={styles.registerInput}
             />
 
             <AppTextInput
@@ -166,6 +156,7 @@ export default function HelperRegisterScreen() {
               keyboardType="phone-pad"
               maxLength={10}
               error={errors.mobile}
+              style={styles.registerInput}
             />
 
             <View style={styles.passwordField}>
@@ -178,6 +169,7 @@ export default function HelperRegisterScreen() {
                 autoCapitalize="none"
                 error={errors.password}
                 helperText="Use at least 8 characters."
+                style={[styles.registerInput, styles.passwordInput]}
               />
               <Pressable
                 style={styles.visibilityButton}
@@ -187,9 +179,11 @@ export default function HelperRegisterScreen() {
                   showPassword ? 'Hide password' : 'Show password'
                 }
               >
-                <Text style={styles.visibilityText}>
-                  {showPassword ? 'Hide password' : 'Show password'}
-                </Text>
+                <Ionicons
+                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                  size={20}
+                  color="#6D4DB3"
+                />
               </Pressable>
             </View>
 
@@ -202,6 +196,7 @@ export default function HelperRegisterScreen() {
                 secureTextEntry={!showConfirmPassword}
                 autoCapitalize="none"
                 error={errors.confirmPassword}
+                style={[styles.registerInput, styles.passwordInput]}
               />
               <Pressable
                 style={styles.visibilityButton}
@@ -215,11 +210,13 @@ export default function HelperRegisterScreen() {
                     : 'Show confirm password'
                 }
               >
-                <Text style={styles.visibilityText}>
-                  {showConfirmPassword
-                    ? 'Hide password'
-                    : 'Show password'}
-                </Text>
+                <Ionicons
+                  name={
+                    showConfirmPassword ? 'eye-off-outline' : 'eye-outline'
+                  }
+                  size={20}
+                  color="#6D4DB3"
+                />
               </Pressable>
             </View>
 
@@ -272,6 +269,7 @@ export default function HelperRegisterScreen() {
               variant="primary"
               size="medium"
               fullWidth
+              style={styles.registerButton}
             />
 
             <View style={styles.loginRow}>
@@ -291,124 +289,10 @@ export default function HelperRegisterScreen() {
             By creating an account, you agree to Dosth's
             terms and privacy policy.
           </Text>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.lg,
-    paddingBottom: SPACING.xl,
-  },
-  brandName: {
-    fontSize: 23,
-    fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.primary,
-    marginBottom: SPACING.xl,
-  },
-  title: {
-    fontSize: FONT_SIZE.xl,
-    fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.text,
-    marginBottom: SPACING.sm,
-  },
-  subtitle: {
-    fontSize: FONT_SIZE.sm,
-    color: COLORS.textSecondary,
-    marginBottom: SPACING.lg,
-    lineHeight: 21,
-  },
-  form: {
-    gap: SPACING.md,
-  },
-  passwordField: {
-    gap: SPACING.xs,
-  },
-  visibilityButton: {
-    alignSelf: 'flex-end',
-    paddingVertical: SPACING.xs,
-    paddingHorizontal: SPACING.sm,
-  },
-  visibilityText: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.medium,
-  },
-  servicesSection: {
-    gap: SPACING.xs,
-  },
-  sectionLabel: {
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.medium,
-    color: COLORS.text,
-  },
-  sectionHint: {
-    fontSize: FONT_SIZE.xs,
-    color: COLORS.textSecondary,
-  },
-  serviceGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-    marginTop: SPACING.sm,
-  },
-  serviceChip: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: BORDER_RADIUS.md,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  selectedChip: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  serviceText: {
-    fontSize: FONT_SIZE.sm,
-    color: COLORS.text,
-  },
-  selectedServiceText: {
-    color: COLORS.surface,
-    fontWeight: FONT_WEIGHT.bold,
-  },
-  errorText: {
-    color: COLORS.error,
-    fontSize: FONT_SIZE.xs,
-    marginTop: SPACING.xs,
-  },
-  loginRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    marginTop: SPACING.sm,
-  },
-  loginText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZE.sm,
-  },
-  loginLink: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.bold,
-  },
-  termsText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZE.xs,
-    textAlign: 'center',
-    lineHeight: 18,
-    marginTop: SPACING.xl,
-  },
-});

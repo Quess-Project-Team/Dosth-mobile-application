@@ -1,19 +1,15 @@
-
-import React from 'react';
+import { styles } from '../../../styles/customer/customerHeader.styles';
+import React, { useEffect, useRef } from 'react';
+import DosthLogo from '../../auth/DosthLogo';
 import {
   Alert,
+  Animated,
+  Easing,
   Pressable,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
-
 import Ionicons from '@expo/vector-icons/Ionicons';
-
-import {
-  COLORS,
-  SPACING,
-} from '../../../constants/theme';
 
 interface CustomerHeaderProps {
   serviceAddress?: string;
@@ -26,6 +22,40 @@ export default function CustomerHeader({
   onNotificationPress,
   onLocationPress,
 }: CustomerHeaderProps) {
+  const movement = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(movement, {
+          toValue: 1,
+          duration: 4500,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(movement, {
+          toValue: 0,
+          duration: 4500,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ])
+    );
+
+    animation.start();
+
+    return () => animation.stop();
+  }, [movement]);
+
+  const translateY = movement.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 20],
+  });
+
+  const translateX = movement.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, -15],
+  });
   const handleNotificationPress = () => {
     if (onNotificationPress) {
       onNotificationPress();
@@ -52,10 +82,18 @@ export default function CustomerHeader({
 
   return (
     <View style={styles.container}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.animatedCircle,
+          {
+            transform: [{ translateX }, { translateY }],
+          },
+        ]}
+      />
+
       <View style={styles.topRow}>
-        <Text style={styles.brandName}>
-          Dosth
-        </Text>
+        <DosthLogo />
 
         <Pressable
           style={styles.notificationButton}
@@ -67,7 +105,7 @@ export default function CustomerHeader({
           <Ionicons
             name="notifications-outline"
             size={22}
-            color={COLORS.text}
+            color="#FFFFFF"
           />
         </Pressable>
       </View>
@@ -86,7 +124,7 @@ export default function CustomerHeader({
           <Ionicons
             name="location-outline"
             size={17}
-            color={COLORS.primary}
+            color="#FFD43B"
           />
 
           <Text
@@ -100,62 +138,3 @@ export default function CustomerHeader({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: SPACING.md,
-    paddingTop: SPACING.sm,
-    paddingBottom: SPACING.md,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-
-  brandName: {
-    fontSize: 25,
-    fontWeight: '800',
-    color: COLORS.primary,
-    letterSpacing: -0.5,
-  },
-
-  notificationButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  locationContainer: {
-    marginTop: SPACING.sm,
-    alignSelf: 'stretch',
-  },
-
-  locationLabel: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-    marginBottom: 4,
-  },
-
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-  },
-
-  locationText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.text,
-    flexShrink: 1,
-  },
-});

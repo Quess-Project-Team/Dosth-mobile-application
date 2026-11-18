@@ -1,15 +1,7 @@
-
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-
+import { Text, View } from 'react-native';
+import { styles } from '../../../styles/customer/quickBookingCard.styles';
 import AppButton from '../../common/AppButton';
-
-import {
-  COLORS,
-  SPACING,
-  BORDER_RADIUS,
-} from '../../../constants/theme';
-
 interface QuickBookingCardProps {
   onBookNowPress: () => void;
 }
@@ -35,35 +27,8 @@ export default function QuickBookingCard({
         size="medium"
         fullWidth
         style={styles.bookButton}
+        textColor="#392276"
       />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: COLORS.primary,
-    borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.md,
-    marginBottom: SPACING.lg,
-  },
-
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: COLORS.surface,
-  },
-
-  description: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: '#E3F5F1',
-    marginTop: SPACING.sm,
-    marginBottom: SPACING.md,
-  },
-
-  bookButton: {
-    minHeight: 46,
-    borderRadius: BORDER_RADIUS.md,
-  },
-});

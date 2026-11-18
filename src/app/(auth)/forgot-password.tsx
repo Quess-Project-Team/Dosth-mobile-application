@@ -1,11 +1,11 @@
-
 import React, { useState } from 'react';
+import { styles } from '../../styles/auth/forgotPassword.styles';
+import AnimatedAuthHeader from '../../components/auth/AnimatedAuthHeader';
 import {
     KeyboardAvoidingView,
     Platform,
     Pressable,
     ScrollView,
-    StyleSheet,
     Text,
     View,
 } from 'react-native';
@@ -59,9 +59,9 @@ export default function ForgotPasswordScreen() {
     return (
         <SafeAreaView
             style={styles.safeArea}
-            edges={['top', 'bottom']}
+            edges={['top']}
         >
-            <StatusBar style="dark" />
+            <StatusBar style="light" />
 
             <KeyboardAvoidingView
                 style={styles.keyboardView}
@@ -72,95 +72,49 @@ export default function ForgotPasswordScreen() {
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
-                    <Text style={styles.brandName}>Dosth</Text>
+                    <AnimatedAuthHeader
+                        title="Forgot password?"
+                        subtitle={`Enter the mobile number registered with your ${selectedRole === 'HELPER' ? 'helper' : 'customer'
+                            } account.`}
+                    />
+                    <View style={styles.formPanel}>
+                        <View style={styles.form}>
+                            <AppTextInput
+                                label="Mobile Number"
+                                placeholder="Enter your 10-digit mobile number"
+                                value={mobile}
+                                onChangeText={(text) => {
+                                    setMobile(text);
+                                    if (error) setError('');
+                                }}
+                                keyboardType="phone-pad"
+                                maxLength={10}
+                                error={error}
+                                style={styles.mobileInput}
+                            />
 
-                    <Text style={styles.title}>Forgot password?</Text>
+                            <AppButton
+                                title="Continue"
+                                onPress={handleContinue}
+                                variant="primary"
+                                size="medium"
+                                fullWidth
+                                style={styles.continueButton}
+                            />
 
-                    <Text style={styles.subtitle}>
-                        Enter the mobile number registered with your
-                        {selectedRole === 'HELPER' ? ' helper' : ' customer'} account.
-                    </Text>
-
-                    <View style={styles.form}>
-                        <AppTextInput
-                            label="Mobile Number"
-                            placeholder="Enter your 10-digit mobile number"
-                            value={mobile}
-                            onChangeText={(text) => {
-                                setMobile(text);
-                                if (error) setError('');
-                            }}
-                            keyboardType="phone-pad"
-                            maxLength={10}
-                            error={error}
-                        />
-
-                        <AppButton
-                            title="Continue"
-                            onPress={handleContinue}
-                            variant="primary"
-                            size="medium"
-                            fullWidth
-                        />
-
-                        <Pressable
-                            onPress={handleBackToLogin}
-                            accessibilityRole="button"
-                            style={styles.backButton}
-                        >
-                            <Text style={styles.backText}>
-                                Back to Login
-                            </Text>
-                        </Pressable>
+                            <Pressable
+                                onPress={handleBackToLogin}
+                                accessibilityRole="button"
+                                style={styles.backButton}
+                            >
+                                <Text style={styles.backText}>
+                                    Back to Login
+                                </Text>
+                            </Pressable>
+                        </View>
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }
-
-const styles = StyleSheet.create({
-    safeArea: {
-        flex: 1,
-        backgroundColor: COLORS.background,
-    },
-    keyboardView: {
-        flex: 1,
-    },
-    content: {
-        flexGrow: 1,
-        paddingHorizontal: SPACING.lg,
-        paddingTop: SPACING.xl,
-        paddingBottom: SPACING.xl,
-    },
-    brandName: {
-        fontSize: 23,
-        fontWeight: FONT_WEIGHT.extrabold,
-        color: COLORS.primary,
-        marginBottom: 56,
-    },
-    title: {
-        fontSize: FONT_SIZE.xl,
-        fontWeight: FONT_WEIGHT.extrabold,
-        color: COLORS.text,
-        marginBottom: SPACING.sm,
-    },
-    subtitle: {
-        fontSize: FONT_SIZE.sm,
-        lineHeight: 21,
-        color: COLORS.textSecondary,
-        marginBottom: SPACING.xl,
-    },
-    form: {
-        gap: SPACING.lg,
-    },
-    backButton: {
-        alignSelf: 'center',
-        paddingVertical: SPACING.sm,
-    },
-    backText: {
-        fontSize: FONT_SIZE.sm,
-        fontWeight: FONT_WEIGHT.bold,
-        color: COLORS.primary,
-    },
-});
