@@ -77,7 +77,7 @@ export default function CustomerHomeScreen() {
       style={styles.safeArea}
       edges={['top']}
     >
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
 
       <ScrollView
         style={styles.scrollView}

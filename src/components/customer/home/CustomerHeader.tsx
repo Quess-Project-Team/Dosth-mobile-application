@@ -6,9 +6,7 @@ import {
   Text,
   View,
 } from 'react-native';
-
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { COLORS } from '../../../constants/theme';
 
 interface CustomerHeaderProps {
   serviceAddress?: string;
@@ -62,7 +60,7 @@ export default function CustomerHeader({
           <Ionicons
             name="notifications-outline"
             size={22}
-            color={COLORS.text}
+            color="#FFFFFF"
           />
         </Pressable>
       </View>
@@ -81,7 +79,7 @@ export default function CustomerHeader({
           <Ionicons
             name="location-outline"
             size={17}
-            color={COLORS.primary}
+            color="#FFD43B"
           />
 
           <Text
