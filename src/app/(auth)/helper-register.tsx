@@ -137,6 +137,7 @@ export default function HelperRegisterScreen() {
               onChangeText={setFullName}
               autoCapitalize="words"
               error={errors.fullName}
+              style={styles.registerInput}
             />
 
             <AppTextInput
@@ -147,6 +148,7 @@ export default function HelperRegisterScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               error={errors.username}
+              style={styles.registerInput}
             />
 
             <AppTextInput
@@ -157,6 +159,7 @@ export default function HelperRegisterScreen() {
               keyboardType="phone-pad"
               maxLength={10}
               error={errors.mobile}
+              style={styles.registerInput}
             />
 
             <View style={styles.passwordField}>
@@ -169,6 +172,7 @@ export default function HelperRegisterScreen() {
                 autoCapitalize="none"
                 error={errors.password}
                 helperText="Use at least 8 characters."
+                style={styles.registerInput}
               />
               <Pressable
                 style={styles.visibilityButton}
@@ -193,6 +197,7 @@ export default function HelperRegisterScreen() {
                 secureTextEntry={!showConfirmPassword}
                 autoCapitalize="none"
                 error={errors.confirmPassword}
+                style={styles.registerInput}
               />
               <Pressable
                 style={styles.visibilityButton}
@@ -263,6 +268,7 @@ export default function HelperRegisterScreen() {
               variant="primary"
               size="medium"
               fullWidth
+              style={styles.registerButton}
             />
 
             <View style={styles.loginRow}>

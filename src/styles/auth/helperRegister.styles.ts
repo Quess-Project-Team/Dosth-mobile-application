@@ -8,6 +8,16 @@ import {
     FONT_WEIGHT,
 } from '../../constants/theme';
 export const styles = StyleSheet.create({
+    registerInput: {
+        backgroundColor: '#FFFFFF',
+        borderColor: '#DDD6FE',
+        borderWidth: 1,
+        borderRadius: 10,
+    },
+    registerButton: {
+        backgroundColor: '#392276',
+        borderRadius: 10,
+    },
     safeArea: {
         flex: 1,
         backgroundColor: COLORS.background,
