@@ -38,7 +38,7 @@ export default function CustomerTabLayout() {
         headerShown: false,
 
         // Shared theme colors
-        tabBarActiveTintColor: COLORS.primary,
+        tabBarActiveTintColor:'#392276',
         tabBarInactiveTintColor: COLORS.textSecondary,
 
         // Bottom navigation styling
