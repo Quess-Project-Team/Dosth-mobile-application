@@ -33,8 +33,8 @@ export const styles = StyleSheet.create({
         borderRadius: 7,
         paddingHorizontal: 9,
         paddingVertical: 3,
-        marginTop: 14,
-        marginBottom: 8,
+        marginTop: 20,
+        marginBottom: 2,
     },
 
     helperBadgeText: {

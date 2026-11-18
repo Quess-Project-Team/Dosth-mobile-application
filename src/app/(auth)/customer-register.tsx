@@ -136,7 +136,7 @@ export default function CustomerRegisterScreen() {
               <AppTextInput
                 label="Mobile Number"
                 placeholder="Enter your 10-digit mobile number"
-                style={styles.registerInput}
+                style={[styles.registerInput, styles.mobileInput]}
                 value={mobile}
                 onChangeText={setMobile}
                 keyboardType="phone-pad"

@@ -54,7 +54,7 @@ export const styles = StyleSheet.create({
         borderTopLeftRadius: 22,
         borderTopRightRadius: 22,
         paddingHorizontal: 20,
-        paddingTop: 16,
+        paddingTop: 24,
         paddingBottom: 24,
         justifyContent: 'flex-start',
     },

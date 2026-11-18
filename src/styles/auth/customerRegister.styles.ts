@@ -22,6 +22,15 @@ export const styles = StyleSheet.create({
         borderWidth: 1,
         borderRadius: 10,
     },
+    mobileInput: {
+        minHeight: 50,
+        borderWidth: 1.5,
+        borderColor: '#6D4DB3',
+        borderRadius: 10,
+        paddingHorizontal: 14,
+        fontSize: 15,
+        color: '#392276',
+    },
     registerButton: {
         backgroundColor: '#392276',
         borderRadius: 10,
