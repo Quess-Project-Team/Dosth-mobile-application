@@ -119,10 +119,10 @@ export default function CustomerRegisterScreen() {
                 style={styles.registerInput}
                 value={fullName}
                 onChangeText={(value) => {
-                  setMobile(value.replace(/\D/g, '').slice(0, 10));
+                  setFullName(value);
                   setErrors((previous) => ({
                     ...previous,
-                    mobile: '',
+                    fullName: '',
                   }));
                 }}
                 autoCapitalize="words"
