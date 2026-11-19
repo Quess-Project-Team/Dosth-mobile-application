@@ -172,23 +172,26 @@ export default function HelperHomeScreen() {
                   </Pressable>
                 </>
               )}
-
             </View>
           </>
         ) : (
-          <View style={styles.content}>
+          <View>
+            {/* Full-width Header */}
             <HelperHeader name={user?.name} />
 
-            <AvailabilityCard
-              isOnline={isOnline}
-              onToggle={setIsOnline}
-            />
+            {/* Padded Dashboard Content */}
+            <View style={styles.content}>
+              <AvailabilityCard
+                isOnline={isOnline}
+                onToggle={setIsOnline}
+              />
 
-            <TodayStats />
+              <TodayStats />
 
-            <HelperStanding />
+              <HelperStanding />
 
-            <ServicesOffered />
+              <ServicesOffered />
+            </View>
           </View>
         )}
       </ScrollView>
@@ -216,45 +219,49 @@ export default function HelperHomeScreen() {
           </View>
         )}
 
-        {/* Full-screen OTP verification */}
-        <Modal
-          visible={isOnline && jobAccepted && jobStage === 'otp'}
-          animationType='slide'
-          presentationStyle='fullScreen'
-          onRequestClose={handleOtpBack}
-        >
-          <View style={styles.otpModal}>
-            <StartJobCode
-              onBack={handleOtpBack}
-              onStartJob={handleStartJob}
-            />
-          </View>
-        </Modal>
-        <Modal
-          visible={isOnline && jobAccepted && jobStage === 'active'}
-          animationType="slide"
-          presentationStyle="fullScreen"
-          onRequestClose={() => {}}
-        >
-          <JobTimer onComplete={handleCompleteJob} />
-        </Modal>
-        <Modal
-          visible={
-            isOnline &&
-            jobAccepted &&
-            jobStage === 'completed'
-          }
-          animationType='slide'
-          presentationStyle='fullScreen'
-          onRequestClose={() => {}}
-        >
-          <JobCompletionCard
-            onDone={handleCancelJob}
-            onRatingSubmit={(rating) => {
-              console.log('Customer rating:', rating);
-            }}
+      {/* Full-screen OTP verification */}
+      <Modal
+        visible={isOnline && jobAccepted && jobStage === 'otp'}
+        animationType="slide"
+        presentationStyle="fullScreen"
+        onRequestClose={handleOtpBack}
+      >
+        <View style={styles.otpModal}>
+          <StartJobCode
+            onBack={handleOtpBack}
+            onStartJob={handleStartJob}
           />
-        </Modal>
+        </View>
+      </Modal>
+
+      {/* Active job timer */}
+      <Modal
+        visible={isOnline && jobAccepted && jobStage === 'active'}
+        animationType="slide"
+        presentationStyle="fullScreen"
+        onRequestClose={() => {}}
+      >
+        <JobTimer onComplete={handleCompleteJob} />
+      </Modal>
+
+      {/* Job completion */}
+      <Modal
+        visible={
+          isOnline &&
+          jobAccepted &&
+          jobStage === 'completed'
+        }
+        animationType="slide"
+        presentationStyle="fullScreen"
+        onRequestClose={() => {}}
+      >
+        <JobCompletionCard
+          onDone={handleCancelJob}
+          onRatingSubmit={(rating) => {
+            console.log('Customer rating:', rating);
+          }}
+        />
+      </Modal>
     </View>
   );
 }
@@ -264,9 +271,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
+
   scrollView: {
     flex: 1,
   },
+
   requestOverlay: {
     position: 'absolute',
     bottom: 0,
@@ -275,6 +284,7 @@ const styles = StyleSheet.create({
     zIndex: 10,
     elevation: 10,
   },
+
   navigationOverlay: {
     position: 'absolute',
     bottom: 0,
@@ -283,19 +293,24 @@ const styles = StyleSheet.create({
     zIndex: 10,
     elevation: 10,
   },
+
   container: {
     flexGrow: 1,
     paddingBottom: SPACING.xxl,
   },
+
+  // Padded content below the full-width header
   content: {
     padding: SPACING.lg,
   },
+
   onlineContent: {
     backgroundColor: COLORS.background,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     marginTop: -SPACING.lg,
   },
+
   offlineButton: {
     marginTop: SPACING.lg,
     minHeight: 52,
@@ -307,22 +322,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+
   offlineButtonText: {
     color: COLORS.text,
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.semibold,
   },
+
   activeTitle: {
     fontSize: FONT_SIZE.lg,
     fontWeight: FONT_WEIGHT.bold,
     color: COLORS.primary,
   },
+
   activeDescription: {
     fontSize: FONT_SIZE.sm,
     color: COLORS.textSecondary,
     marginTop: SPACING.sm,
     lineHeight: 21,
   },
+
   otpModal: {
     flex: 1,
     backgroundColor: '#F7F7F5',

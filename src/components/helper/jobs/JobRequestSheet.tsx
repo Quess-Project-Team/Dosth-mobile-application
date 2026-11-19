@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import {
   COLORS,
@@ -6,6 +7,7 @@ import {
   FONT_SIZE,
   FONT_WEIGHT,
   BORDER_RADIUS,
+  SHADOWS,
 } from '../../../constants/theme';
 
 import AppCard from '../../common/AppCard';
@@ -24,45 +26,113 @@ export default function JobRequestSheet({
 }: JobRequestSheetProps) {
   return (
     <AppCard style={styles.sheet} padding={SPACING.lg}>
+      {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>New job request</Text>
+        <View style={styles.headerInfo}>
+          <View style={styles.requestIcon}>
+            <Ionicons
+              name="notifications-outline"
+              size={20}
+              color={COLORS.primary}
+            />
+          </View>
 
-        <View style={styles.timerBadge}>
-          <Text style={styles.timerText}>
-            0:{String(countdownSeconds).padStart(2, '0')} left
+          <View>
+            <Text style={styles.title}>New job request</Text>
+            <Text style={styles.subtitle}>A nearby customer needs help</Text>
+          </View>
+        </View>
+
+        <View
+          style={[
+            styles.timerBadge,
+            countdownSeconds <= 10 && styles.timerUrgent,
+          ]}
+        >
+          <Ionicons
+            name="timer-outline"
+            size={14}
+            color={countdownSeconds <= 10 ? COLORS.error : COLORS.warning}
+          />
+          <Text
+            style={[
+              styles.timerText,
+              countdownSeconds <= 10 && styles.timerUrgentText,
+            ]}
+          >
+            0:{String(countdownSeconds).padStart(2, '0')}
           </Text>
         </View>
       </View>
 
+      {/* Divider */}
       <View style={styles.divider} />
 
+      {/* Job details */}
       <View style={styles.details}>
         <View style={styles.detailRow}>
+          <View style={styles.detailIcon}>
+            <Ionicons name="briefcase-outline" size={16} color={COLORS.primary} />
+          </View>
+
           <Text style={styles.label}>Service</Text>
           <Text style={styles.value}>Cleaning · Now</Text>
         </View>
 
         <View style={styles.detailRow}>
+          <View style={styles.detailIcon}>
+            <Ionicons name="location-outline" size={16} color={COLORS.primary} />
+          </View>
+
           <Text style={styles.label}>Area</Text>
           <Text style={styles.value}>Indiranagar, 1.4 km away</Text>
         </View>
 
         <View style={styles.detailRow}>
-          <Text style={styles.label}>Estimated time</Text>
+          <View style={styles.detailIcon}>
+            <Ionicons name="time-outline" size={16} color={COLORS.primary} />
+          </View>
+
+          <Text style={styles.label}>Est. duration</Text>
           <Text style={styles.value}>2 hours</Text>
         </View>
       </View>
 
+      {/* Earnings */}
       <View style={styles.earningCard}>
-        <Text style={styles.earningLabel}>You could earn</Text>
+        <View style={styles.earningTopRow}>
+          <View>
+            <Text style={styles.earningLabel}>Estimated earnings</Text>
+            <Text style={styles.earningHint}>For this job</Text>
+          </View>
+
+          <View style={styles.earningIcon}>
+            <Ionicons
+              name="wallet-outline"
+              size={20}
+              color={COLORS.primary}
+            />
+          </View>
+        </View>
+
         <Text style={styles.earningAmount}>₹480</Text>
       </View>
 
-      <Text style={styles.note}>
-        Exact address is shown after you accept. Final earning
-        depends on actual time worked.
-      </Text>
+      {/* Note */}
+      <View style={styles.noteContainer}>
+        <Ionicons
+          name="information-circle-outline"
+          size={16}
+          color={COLORS.textSecondary}
+        />
 
+        <Text style={styles.note}>
+          Exact address is shown after you accept. Final earning depends on actual
+          time worked.
+        </Text>
+      </View>
+
+      {/* Actions */}
       <View style={styles.actions}>
         <AppButton
           title="Reject"
@@ -90,6 +160,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 0,
     paddingBottom: SPACING.xl,
     backgroundColor: COLORS.surface,
+    ...SHADOWS.medium,
   },
 
   header: {
@@ -99,23 +170,56 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
 
+  headerInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: SPACING.sm,
+  },
+
+  requestIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
   title: {
     fontSize: FONT_SIZE.lg,
     fontWeight: FONT_WEIGHT.bold,
     color: COLORS.text,
   },
 
+  subtitle: {
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.textSecondary,
+    marginTop: 3,
+  },
+
   timerBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: COLORS.warningLight,
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: SPACING.sm,
     paddingVertical: SPACING.xs,
     borderRadius: BORDER_RADIUS.full,
   },
 
+  timerUrgent: {
+    backgroundColor: COLORS.errorLight,
+  },
+
   timerText: {
     fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.semibold,
+    fontWeight: FONT_WEIGHT.bold,
     color: COLORS.warning,
+  },
+
+  timerUrgentText: {
+    color: COLORS.error,
   },
 
   divider: {
@@ -125,14 +229,22 @@ const styles = StyleSheet.create({
   },
 
   details: {
-    gap: SPACING.lg,
+    gap: SPACING.md,
   },
 
   detailRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     gap: SPACING.sm,
+  },
+
+  detailIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   label: {
@@ -150,28 +262,59 @@ const styles = StyleSheet.create({
 
   earningCard: {
     backgroundColor: COLORS.primaryLight,
-    borderRadius: BORDER_RADIUS.md,
+    borderRadius: BORDER_RADIUS.lg,
     padding: SPACING.md,
-    marginTop: SPACING.xl,
+    marginTop: SPACING.lg,
+    borderWidth: 1,
+    borderColor: COLORS.primaryMuted,
+  },
+
+  earningTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
 
   earningLabel: {
-    color: COLORS.textSecondary,
+    color: COLORS.primaryDark,
     fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.semibold,
+  },
+
+  earningHint: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.xs,
+    marginTop: 2,
+  },
+
+  earningIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   earningAmount: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZE.xxl,
+    color: COLORS.primaryDark,
+    fontSize: FONT_SIZE.xxxl,
     fontWeight: FONT_WEIGHT.bold,
-    marginTop: SPACING.xs,
+    marginTop: SPACING.sm,
+  },
+
+  noteContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.xs,
+    marginTop: SPACING.md,
   },
 
   note: {
+    flex: 1,
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.xs,
     lineHeight: 18,
-    marginTop: SPACING.md,
   },
 
   actions: {

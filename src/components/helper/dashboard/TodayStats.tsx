@@ -6,6 +6,7 @@ import {
   FONT_SIZE,
   FONT_WEIGHT,
   BORDER_RADIUS,
+  SHADOWS,
 } from '../../../constants/theme';
 
 interface TodayStatsProps {
@@ -22,22 +23,37 @@ export default function TodayStats({
   showHeading = true,
 }: TodayStatsProps) {
   const stats = [
-    { label: 'Earned', value: `₹${earned}` },
-    { label: 'Jobs', value: String(jobs) },
-    { label: 'Online', value: `${onlineHours}h` },
+    { label: 'Earned', value: `₹${earned}`, accent: true },
+    { label: 'Jobs', value: String(jobs), accent: false },
+    { label: 'Online', value: `${onlineHours}h`, accent: false },
   ];
 
   return (
     <View style={styles.container}>
       {showHeading && (
-        <Text style={styles.heading}>Today</Text>
+        <View style={styles.headingContainer}>
+          <View style={styles.headingAccent} />
+          <Text style={styles.heading}>Today's Overview</Text>
+        </View>
       )}
 
       <View style={styles.statsContainer}>
         {stats.map((stat) => (
           <View key={stat.label} style={styles.statCard}>
+            <View style={styles.topAccent} />
+
             <Text style={styles.label}>{stat.label}</Text>
-            <Text style={styles.value}>{stat.value}</Text>
+
+            <Text
+              style={[
+                styles.value,
+                stat.accent && styles.earningValue,
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {stat.value}
+            </Text>
           </View>
         ))}
       </View>
@@ -49,32 +65,68 @@ const styles = StyleSheet.create({
   container: {
     marginTop: SPACING.lg,
   },
+
+  headingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: SPACING.md,
+    gap: SPACING.sm,
+  },
+
+  headingAccent: {
+    width: 4,
+    height: 20,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: COLORS.primary,
+  },
+
   heading: {
     color: COLORS.text,
     fontSize: FONT_SIZE.lg,
     fontWeight: FONT_WEIGHT.semibold,
-    marginBottom: SPACING.md,
   },
+
   statsContainer: {
     flexDirection: 'row',
     gap: SPACING.sm,
   },
+
   statCard: {
     flex: 1,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.md,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.sm,
+    overflow: 'hidden',
+    position: 'relative',
+    ...SHADOWS.small,
   },
+
+  topAccent: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 3,
+    backgroundColor: COLORS.primaryMuted,
+  },
+
   label: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.medium,
+    marginBottom: SPACING.xs,
   },
+
   value: {
     color: COLORS.text,
     fontSize: FONT_SIZE.xl,
     fontWeight: FONT_WEIGHT.bold,
-    marginTop: SPACING.xs,
+  },
+
+  earningValue: {
+    color: COLORS.primary,
   },
 });

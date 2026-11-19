@@ -108,89 +108,150 @@ export default function KycDocumentCard({
 
   return (
     <AppCard>
+      {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>{title}</Text>
+        <View style={styles.headerTitleRow}>
+          <View style={styles.headerIcon}>
+            <Ionicons
+              name="shield-checkmark-outline"
+              size={20}
+              color={COLORS.primary}
+            />
+          </View>
+
+          <View style={styles.headerTextContainer}>
+            <Text style={styles.title}>{title}</Text>
+
+            <View style={styles.secureBadge}>
+              <Ionicons
+                name="lock-closed"
+                size={11}
+                color={COLORS.success}
+              />
+              <Text style={styles.secureBadgeText}>Secure upload</Text>
+            </View>
+          </View>
+        </View>
 
         <Text style={styles.description}>{description}</Text>
       </View>
 
+      {/* Documents */}
       <View style={styles.documentList}>
-        {documentTypes.map((type) => {
+        {documentTypes.map((type, index) => {
           const document = getDocument(type);
+          const isSelected = Boolean(document?.uri);
 
           return (
-            <View key={type} style={styles.documentItem}>
+            <View
+              key={type}
+              style={[
+                styles.documentItem,
+                index === 0 && styles.firstDocumentItem,
+              ]}
+            >
               <View style={styles.documentInfo}>
-                <View style={styles.iconContainer}>
+                {/* Document Icon */}
+                <View
+                  style={[
+                    styles.iconContainer,
+                    isSelected && styles.iconContainerSelected,
+                  ]}
+                >
                   <Ionicons
-                    name="document-text-outline"
+                    name={isSelected ? 'document-text' : 'document-outline'}
                     size={22}
-                    color={COLORS.primary}
+                    color={isSelected ? COLORS.success : COLORS.primary}
                   />
                 </View>
 
+                {/* Document Details */}
                 <View style={styles.documentDetails}>
                   <Text style={styles.documentTitle}>
                     {getSlotLabel(type)}
                   </Text>
 
-                  {document?.uri ? (
+                  {isSelected ? (
                     <>
                       <Text
                         style={styles.fileName}
                         numberOfLines={1}
                         ellipsizeMode="middle"
                       >
-                        {document.name ?? 'Selected document'}
+                        {document?.name ?? 'Selected document'}
                       </Text>
 
                       <View style={styles.statusContainer}>
                         <Ionicons
                           name="checkmark-circle"
                           size={14}
-                          color={COLORS.primary}
+                          color={COLORS.success}
                         />
 
                         <Text style={styles.selectedText}>
-                          Selected
+                          Document selected
                         </Text>
                       </View>
                     </>
                   ) : (
                     <Text style={styles.helperText}>
-                      No document selected
+                      PDF or image file
                     </Text>
                   )}
                 </View>
+
+                {/* Status Indicator */}
+                <View
+                  style={[
+                    styles.statusDot,
+                    isSelected
+                      ? styles.statusDotSelected
+                      : styles.statusDotEmpty,
+                  ]}
+                />
               </View>
 
-              {document?.uri ? (
+              {/* Actions */}
+              {isSelected ? (
                 <View style={styles.actions}>
                   <Pressable
                     onPress={() => handleUpload(type)}
                     accessibilityRole="button"
                     accessibilityLabel={`Replace ${getSlotLabel(type)}`}
-                    style={styles.actionButton}
+                    style={({ pressed }) => [
+                      styles.actionButton,
+                      pressed && styles.actionButtonPressed,
+                    ]}
                   >
+                    <Ionicons
+                      name="refresh-outline"
+                      size={15}
+                      color={COLORS.primary}
+                    />
                     <Text style={styles.actionText}>Replace</Text>
                   </Pressable>
+
+                  <View style={styles.actionDivider} />
 
                   <Pressable
                     onPress={() => handleRemove(type)}
                     accessibilityRole="button"
                     accessibilityLabel={`Remove ${getSlotLabel(type)}`}
-                    style={styles.removeButton}
+                    style={({ pressed }) => [
+                      styles.removeButton,
+                      pressed && styles.removeButtonPressed,
+                    ]}
                   >
                     <Ionicons
                       name="trash-outline"
-                      size={18}
+                      size={17}
                       color={COLORS.error}
                     />
                   </Pressable>
                 </View>
               ) : (
                 <AppButton
-                  title="Upload"
+                  title="Upload document"
                   variant="outline"
                   size="small"
                   onPress={() => handleUpload(type)}
@@ -200,52 +261,106 @@ export default function KycDocumentCard({
           );
         })}
       </View>
+
+      {/* Footer Security Note */}
+      <View style={styles.securityNote}>
+        <Ionicons
+          name="shield-checkmark-outline"
+          size={16}
+          color={COLORS.textSecondary}
+        />
+
+        <Text style={styles.securityNoteText}>
+          Your documents are encrypted and stored securely.
+        </Text>
+      </View>
     </AppCard>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.lg,
   },
 
-  title: {
-    fontSize: FONT_SIZE.lg,
-    fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.text,
-    marginBottom: SPACING.xs,
-  },
-
-  description: {
-    fontSize: FONT_SIZE.sm,
-    color: COLORS.textSecondary,
-    lineHeight: 20,
-  },
-
-  documentList: {
-    gap: SPACING.md,
-  },
-
-  documentItem: {
-    paddingTop: SPACING.md,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-  },
-
-  documentInfo: {
+  headerTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: SPACING.sm,
     gap: SPACING.sm,
+    marginBottom: SPACING.sm,
   },
 
-  iconContainer: {
+  headerIcon: {
     width: 42,
     height: 42,
     borderRadius: BORDER_RADIUS.md,
     backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+
+  headerTextContainer: {
+    flex: 1,
+  },
+
+  title: {
+    fontSize: FONT_SIZE.lg,
+    fontWeight: FONT_WEIGHT.semibold,
+    color: COLORS.text,
+  },
+
+  secureBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+  },
+
+  secureBadgeText: {
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.success,
+    fontWeight: FONT_WEIGHT.medium,
+  },
+
+  description: {
+    fontSize: FONT_SIZE.sm,
+    color: COLORS.textSecondary,
+    lineHeight: 21,
+  },
+
+  documentList: {
+    gap: SPACING.sm,
+  },
+
+  documentItem: {
+    paddingTop: SPACING.md,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.divider,
+  },
+
+  firstDocumentItem: {
+    borderTopWidth: 0,
+    paddingTop: 0,
+  },
+
+  documentInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginBottom: SPACING.sm,
+  },
+
+  iconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  iconContainerSelected: {
+    backgroundColor: COLORS.successLight,
   },
 
   documentDetails: {
@@ -261,36 +376,62 @@ const styles = StyleSheet.create({
   fileName: {
     fontSize: FONT_SIZE.xs,
     color: COLORS.textSecondary,
-    marginTop: SPACING.xxs,
+    marginTop: 3,
   },
 
   helperText: {
     fontSize: FONT_SIZE.xs,
-    color: COLORS.textSecondary,
-    marginTop: SPACING.xxs,
+    color: COLORS.textTertiary,
+    marginTop: 4,
   },
 
   statusContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.xxs,
-    marginTop: SPACING.xxs,
+    gap: 4,
+    marginTop: 4,
   },
 
   selectedText: {
     fontSize: FONT_SIZE.xs,
-    color: COLORS.primary,
+    color: COLORS.success,
     fontWeight: FONT_WEIGHT.medium,
+  },
+
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: 2,
+  },
+
+  statusDotSelected: {
+    backgroundColor: COLORS.success,
+  },
+
+  statusDotEmpty: {
+    backgroundColor: COLORS.border,
   },
 
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.md,
+    alignSelf: 'flex-start',
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.surfaceSecondary,
+    paddingHorizontal: SPACING.xs,
   },
 
   actionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: SPACING.sm,
     paddingVertical: SPACING.sm,
+  },
+
+  actionButtonPressed: {
+    opacity: 0.65,
   },
 
   actionText: {
@@ -299,7 +440,36 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHT.semibold,
   },
 
+  actionDivider: {
+    width: 1,
+    height: 20,
+    backgroundColor: COLORS.border,
+  },
+
   removeButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
     padding: SPACING.sm,
+  },
+
+  removeButtonPressed: {
+    opacity: 0.6,
+  },
+
+  securityNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    marginTop: SPACING.lg,
+    paddingTop: SPACING.md,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.divider,
+  },
+
+  securityNoteText: {
+    flex: 1,
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.textSecondary,
+    lineHeight: 18,
   },
 });

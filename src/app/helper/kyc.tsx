@@ -86,10 +86,12 @@ export default function HelperKycScreen() {
   const handleDetailsContinue = (details: HelperDetails) => {
     setHelperDetails(details);
     setCurrentStep(2);
+    setSubmitMessage('');
   };
 
   const handleBack = () => {
     setCurrentStep(1);
+    setSubmitMessage('');
   };
 
   const toggleCategory = (category: string) => {
@@ -144,11 +146,25 @@ export default function HelperKycScreen() {
 
   return (
     <View style={styles.screen}>
-      {/* Progress indicator */}
+      {/* Progress Header */}
       <View style={styles.progressContainer}>
-        <Text style={styles.stepText}>
-          Step {currentStep} of 3
-        </Text>
+        <View style={styles.progressHeader}>
+          <View>
+            <Text style={styles.progressEyebrow}>
+              HELPER VERIFICATION
+            </Text>
+
+            <Text style={styles.stepText}>
+              Step {currentStep} of 3
+            </Text>
+          </View>
+
+          <View style={styles.stepCounter}>
+            <Text style={styles.stepCounterText}>
+              {currentStep}/3
+            </Text>
+          </View>
+        </View>
 
         <View style={styles.progressBars}>
           {[1, 2, 3].map((step) => (
@@ -179,18 +195,60 @@ export default function HelperKycScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <SectionHeader
-            title="Verify your identity"
-            subtitle="Customers only see helpers we have verified."
-          />
+          {/* Intro */}
+          <View style={styles.introContainer}>
+            <View style={styles.introIcon}>
+              <Ionicons
+                name="shield-checkmark-outline"
+                size={26}
+                color={COLORS.primary}
+              />
+            </View>
 
-          <Text style={styles.reviewNote}>
-            Review usually takes one working day.
-          </Text>
+            <Text style={styles.introTitle}>
+              Verify your identity
+            </Text>
 
-          {/* Document uploads */}
+            <Text style={styles.introDescription}>
+              Customers only see helpers verified by Dosth.
+              Upload your documents to get started.
+            </Text>
+          </View>
+
+          {/* Review Info */}
+          <View style={styles.reviewInfo}>
+            <View style={styles.reviewInfoIcon}>
+              <Ionicons
+                name="time-outline"
+                size={18}
+                color={COLORS.warning}
+              />
+            </View>
+
+            <View style={styles.reviewInfoTextContainer}>
+              <Text style={styles.reviewInfoTitle}>
+                Usually reviewed within 1 working day
+              </Text>
+
+              <Text style={styles.reviewInfoSubtitle}>
+                Make sure your documents are clear and readable.
+              </Text>
+            </View>
+          </View>
+
+          {/* Document Uploads */}
           <View style={styles.section}>
-            {DOCUMENT_GROUPS.map((group) => (
+            <View style={styles.sectionHeading}>
+              <Text style={styles.sectionTitle}>
+                Identity documents
+              </Text>
+
+              <Text style={styles.sectionCaption}>
+                4 documents required
+              </Text>
+            </View>
+
+            {DOCUMENT_GROUPS.map((group, index) => (
               <KycDocumentCard
                 key={group.title}
                 title={group.title}
@@ -202,9 +260,17 @@ export default function HelperKycScreen() {
             ))}
           </View>
 
-          {/* Work categories */}
+          {/* Work Categories */}
           <View style={styles.section}>
-            <SectionHeader title="Work you can do" />
+            <View style={styles.sectionHeading}>
+              <Text style={styles.sectionTitle}>
+                Work you can do
+              </Text>
+
+              <Text style={styles.sectionCaption}>
+                Select all that apply
+              </Text>
+            </View>
 
             <View style={styles.categoryContainer}>
               {WORK_CATEGORIES.map((category) => {
@@ -212,61 +278,96 @@ export default function HelperKycScreen() {
                   selectedCategories.includes(category);
 
                 return (
-                  <Text
+                  <View
                     key={category}
-                    onPress={() => toggleCategory(category)}
-                    accessibilityRole="button"
-                    accessibilityState={{
-                      selected: isSelected,
-                    }}
                     style={[
                       styles.categoryChip,
                       isSelected && styles.categorySelected,
                     ]}
                   >
-                    {category}
-                  </Text>
+                    <Text
+                      onPress={() => toggleCategory(category)}
+                      accessibilityRole="button"
+                      accessibilityState={{
+                        selected: isSelected,
+                      }}
+                      style={[
+                        styles.categoryText,
+                        isSelected && styles.categorySelectedText,
+                      ]}
+                    >
+                      {category}
+                    </Text>
+
+                    {isSelected && (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={16}
+                        color={COLORS.textInverse}
+                      />
+                    )}
+                  </View>
                 );
               })}
             </View>
           </View>
 
-          {/* Privacy notice */}
+          {/* Privacy */}
           <AppCard style={styles.privacyCard}>
             <View style={styles.privacyContent}>
-              <Ionicons
-                name="lock-closed-outline"
-                size={22}
-                color={COLORS.primary}
-              />
+              <View style={styles.privacyIconContainer}>
+                <Ionicons
+                  name="lock-closed"
+                  size={18}
+                  color={COLORS.primary}
+                />
+              </View>
 
-              <Text style={styles.privacyText}>
-                Documents are stored privately and only opened by
-                Dosth reviewers.
-              </Text>
+              <View style={styles.privacyTextContainer}>
+                <Text style={styles.privacyTitle}>
+                  Your information is protected
+                </Text>
+
+                <Text style={styles.privacyText}>
+                  Documents are stored privately and only accessed
+                  by authorized Dosth reviewers.
+                </Text>
+              </View>
             </View>
           </AppCard>
 
+          {/* Validation */}
           {!!submitMessage && (
-            <Text style={styles.validationMessage}>
-              {submitMessage}
-            </Text>
+            <View style={styles.validationContainer}>
+              <Ionicons
+                name="alert-circle-outline"
+                size={18}
+                color={COLORS.error}
+              />
+
+              <Text style={styles.validationMessage}>
+                {submitMessage}
+              </Text>
+            </View>
           )}
 
-          <AppButton
-            title="Submit for review"
-            onPress={handleSubmit}
-            fullWidth
-            size="large"
-          />
+          {/* Actions */}
+          <View style={styles.actions}>
+            <AppButton
+              title="Submit for review"
+              onPress={handleSubmit}
+              fullWidth
+              size="large"
+            />
 
-          <AppButton
-            title="Back"
-            onPress={handleBack}
-            variant="outline"
-            fullWidth
-            style={styles.backButton}
-          />
+            <AppButton
+              title="Go back"
+              onPress={handleBack}
+              variant="outline"
+              fullWidth
+              style={styles.backButton}
+            />
+          </View>
 
           <View style={styles.bottomSpacing} />
         </ScrollView>
@@ -293,13 +394,43 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.lg,
     paddingBottom: SPACING.md,
+    backgroundColor: COLORS.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.divider,
+  },
+
+  progressHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.md,
+  },
+
+  progressEyebrow: {
+    color: COLORS.primary,
+    fontSize: FONT_SIZE.xs,
+    fontWeight: FONT_WEIGHT.bold,
+    letterSpacing: 1.2,
+    marginBottom: SPACING.xs,
   },
 
   stepText: {
     fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.semibold,
+    fontWeight: FONT_WEIGHT.medium,
     color: COLORS.textSecondary,
-    marginBottom: SPACING.md,
+  },
+
+  stepCounter: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: COLORS.primaryLight,
+  },
+
+  stepCounterText: {
+    color: COLORS.primary,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.bold,
   },
 
   progressBars: {
@@ -324,18 +455,91 @@ const styles = StyleSheet.create({
 
   content: {
     padding: SPACING.lg,
+    paddingBottom: SPACING.xxl,
   },
 
-  reviewNote: {
+  introContainer: {
+    marginBottom: SPACING.lg,
+  },
+
+  introIcon: {
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: SPACING.md,
+  },
+
+  introTitle: {
+    color: COLORS.text,
+    fontSize: FONT_SIZE.xxl,
+    fontWeight: FONT_WEIGHT.bold,
+    marginBottom: SPACING.sm,
+  },
+
+  introDescription: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.sm,
-    marginBottom: SPACING.lg,
-    marginTop: -SPACING.sm,
+    lineHeight: 22,
+  },
+
+  reviewInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.warningLight,
+    borderRadius: 16,
+    padding: SPACING.md,
+    marginBottom: SPACING.xl,
+    gap: SPACING.sm,
+  },
+
+  reviewInfoIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  reviewInfoTextContainer: {
+    flex: 1,
+  },
+
+  reviewInfoTitle: {
+    color: COLORS.text,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.semibold,
+  },
+
+  reviewInfoSubtitle: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.xs,
+    marginTop: 3,
+    lineHeight: 18,
   },
 
   section: {
     marginBottom: SPACING.xl,
     gap: SPACING.md,
+  },
+
+  sectionHeading: {
+    marginBottom: SPACING.xs,
+  },
+
+  sectionTitle: {
+    color: COLORS.text,
+    fontSize: FONT_SIZE.lg,
+    fontWeight: FONT_WEIGHT.bold,
+  },
+
+  sectionCaption: {
+    color: COLORS.textTertiary,
+    fontSize: FONT_SIZE.xs,
+    marginTop: SPACING.xs,
   },
 
   categoryContainer: {
@@ -345,45 +549,90 @@ const styles = StyleSheet.create({
   },
 
   categoryChip: {
-    overflow: 'hidden',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
     borderWidth: 1,
     borderColor: COLORS.border,
     backgroundColor: COLORS.surface,
-    color: COLORS.text,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     borderRadius: BORDER_RADIUS.full,
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.medium,
   },
 
   categorySelected: {
     backgroundColor: COLORS.primary,
     borderColor: COLORS.primary,
+  },
+
+  categoryText: {
+    color: COLORS.text,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.medium,
+  },
+
+  categorySelectedText: {
     color: COLORS.textInverse,
   },
 
   privacyCard: {
     marginBottom: SPACING.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
   },
 
   privacyContent: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: SPACING.md,
   },
 
-  privacyText: {
+  privacyIconContainer: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  privacyTextContainer: {
     flex: 1,
+  },
+
+  privacyTitle: {
+    color: COLORS.text,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.semibold,
+    marginBottom: SPACING.xs,
+  },
+
+  privacyText: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.sm,
     lineHeight: 20,
   },
 
+  validationContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.sm,
+    padding: SPACING.md,
+    borderRadius: 12,
+    backgroundColor: COLORS.errorLight,
+    marginBottom: SPACING.md,
+  },
+
   validationMessage: {
+    flex: 1,
     color: COLORS.error,
     fontSize: FONT_SIZE.sm,
-    marginBottom: SPACING.md,
+    lineHeight: 20,
+  },
+
+  actions: {
+    marginTop: SPACING.sm,
   },
 
   backButton: {

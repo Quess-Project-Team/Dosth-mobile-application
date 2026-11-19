@@ -6,6 +6,7 @@ import {
   FONT_SIZE,
   FONT_WEIGHT,
   BORDER_RADIUS,
+  SHADOWS,
 } from '../../../constants/theme';
 
 interface HelperStandingProps {
@@ -20,20 +21,41 @@ export default function HelperStanding({
   jobsDone = 126,
 }: HelperStandingProps) {
   const stats = [
-    { label: 'Rating', value: rating.toFixed(1) },
-    { label: 'Accepted', value: `${acceptanceRate}%` },
-    { label: 'Jobs done', value: String(jobsDone) },
+    { label: 'Rating', value: rating.toFixed(1), suffix: '★', highlight: true },
+    { label: 'Accepted', value: `${acceptanceRate}%`, highlight: false },
+    { label: 'Jobs done', value: String(jobsDone), highlight: false },
   ];
 
   return (
     <View style={styles.container}>
-      <Text style={styles.heading}>Your standing</Text>
+      <View style={styles.headingContainer}>
+        <View style={styles.headingAccent} />
+        <Text style={styles.heading}>Your standing</Text>
+      </View>
 
       <View style={styles.statsContainer}>
         {stats.map((stat) => (
           <View key={stat.label} style={styles.statCard}>
+            <View style={styles.topAccent} />
+
             <Text style={styles.label}>{stat.label}</Text>
-            <Text style={styles.value}>{stat.value}</Text>
+
+            <View style={styles.valueContainer}>
+              <Text
+                style={[
+                  styles.value,
+                  stat.highlight && styles.highlightValue,
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {stat.value}
+              </Text>
+
+              {stat.suffix && (
+                <Text style={styles.suffix}>{stat.suffix}</Text>
+              )}
+            </View>
           </View>
         ))}
       </View>
@@ -45,32 +67,80 @@ const styles = StyleSheet.create({
   container: {
     marginTop: SPACING.lg,
   },
+
+  headingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginBottom: SPACING.md,
+  },
+
+  headingAccent: {
+    width: 4,
+    height: 20,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: COLORS.primary,
+  },
+
   heading: {
     color: COLORS.text,
     fontSize: FONT_SIZE.lg,
     fontWeight: FONT_WEIGHT.semibold,
-    marginBottom: SPACING.md,
   },
+
   statsContainer: {
     flexDirection: 'row',
     gap: SPACING.sm,
   },
+
   statCard: {
     flex: 1,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.md,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.sm,
+    overflow: 'hidden',
+    position: 'relative',
+    ...SHADOWS.small,
   },
+
+  topAccent: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 3,
+    backgroundColor: COLORS.primaryMuted,
+  },
+
   label: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.medium,
+    marginBottom: SPACING.xs,
   },
+
+  valueContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+
   value: {
     color: COLORS.text,
     fontSize: FONT_SIZE.xl,
     fontWeight: FONT_WEIGHT.bold,
-    marginTop: SPACING.xs,
+  },
+
+  highlightValue: {
+    color: COLORS.primary,
+  },
+
+  suffix: {
+    color: '#F59E0B',
+    fontSize: FONT_SIZE.md,
+    fontWeight: FONT_WEIGHT.bold,
   },
 });

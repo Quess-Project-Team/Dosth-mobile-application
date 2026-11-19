@@ -5,6 +5,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import AppCard from '../../common/AppCard';
 import AppTextInput from '../../common/AppTextInput';
@@ -55,9 +56,7 @@ export default function ReviewsCard() {
   const handleSubmitReply = (reviewId: number) => {
     const reply = draftReply.trim();
 
-    if (!reply) {
-      return;
-    }
+    if (!reply) return;
 
     setReviews((previous) =>
       previous.map((review) =>
@@ -73,48 +72,135 @@ export default function ReviewsCard() {
 
   return (
     <AppCard>
-      <SectionHeader title="Reviews" />
+      <SectionHeader
+        title="Reviews"
+        subtitle="Feedback from your customers"
+      />
 
+      {/* Rating Summary */}
       <View style={styles.ratingSummary}>
-        <Text style={styles.ratingNumber}>4.8</Text>
-
-        <View>
-          <RatingStars rating={4.8} size={20} />
-          <Text style={styles.ratingCaption}>From 126 jobs</Text>
+        <View style={styles.ratingScoreContainer}>
+          <Text style={styles.ratingNumber}>4.8</Text>
+          <Text style={styles.ratingOutOf}>/ 5.0</Text>
         </View>
+
+        <View style={styles.ratingDetails}>
+          <RatingStars rating={4.8} size={18} />
+
+          <View style={styles.ratingMetaRow}>
+            <Ionicons
+              name="people-outline"
+              size={14}
+              color={COLORS.textSecondary}
+            />
+            <Text style={styles.ratingCaption}>
+              Based on 126 jobs
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Trust Summary */}
+      <View style={styles.trustStrip}>
+        <Ionicons
+          name="star"
+          size={15}
+          color={COLORS.warning}
+        />
+        <Text style={styles.trustText}>
+          Customer feedback helps build your reputation
+        </Text>
       </View>
 
       <View style={styles.divider} />
 
+      {/* Reviews */}
       {reviews.map((review) => (
         <View key={review.id} style={styles.review}>
+          {/* Customer Header */}
           <View style={styles.reviewHeader}>
-            <Text style={styles.customerName}>
-              {review.customer}
-            </Text>
+            <View style={styles.customerInfo}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>
+                  {review.customer.charAt(0).toUpperCase()}
+                </Text>
+              </View>
 
-            <RatingStars rating={review.rating} size={16} />
+              <View style={styles.customerDetails}>
+                <Text style={styles.customerName}>
+                  {review.customer}
+                </Text>
+
+                <RatingStars rating={review.rating} size={14} />
+              </View>
+            </View>
+
+            <View style={styles.reviewTag}>
+              <Ionicons
+                name="checkmark-circle"
+                size={12}
+                color={COLORS.success}
+              />
+              <Text style={styles.reviewTagText}>
+                Customer
+              </Text>
+            </View>
           </View>
 
-          <Text style={styles.comment}>
-            {review.comment}
-          </Text>
+          {/* Review Content */}
+          <View style={styles.commentContainer}>
+            <Text style={styles.comment}>
+              {review.comment}
+            </Text>
+          </View>
 
+          {/* Existing Reply */}
           {review.reply ? (
             <View style={styles.replyContainer}>
-              <Text style={styles.replyLabel}>Your reply</Text>
-              <Text style={styles.replyText}>{review.reply}</Text>
+              <View style={styles.replyHeader}>
+                <View style={styles.replyIcon}>
+                  <Ionicons
+                    name="return-down-forward"
+                    size={14}
+                    color={COLORS.primary}
+                  />
+                </View>
+
+                <Text style={styles.replyLabel}>
+                  Your response
+                </Text>
+              </View>
+
+              <Text style={styles.replyText}>
+                {review.reply}
+              </Text>
             </View>
           ) : activeReplyId === review.id ? (
+            /* Reply Editor */
             <View style={styles.replyEditor}>
+              <View style={styles.replyEditorHeader}>
+                <Ionicons
+                  name="chatbubble-ellipses-outline"
+                  size={16}
+                  color={COLORS.primary}
+                />
+                <Text style={styles.replyEditorTitle}>
+                  Reply to {review.customer}
+                </Text>
+              </View>
+
               <AppTextInput
                 value={draftReply}
                 onChangeText={setDraftReply}
-                placeholder="Write your reply..."
+                placeholder="Write a thoughtful response..."
                 multiline
                 maxLength={300}
                 style={styles.replyInput}
               />
+
+              <Text style={styles.characterCount}>
+                {draftReply.length}/300
+              </Text>
 
               <View style={styles.actions}>
                 <Pressable
@@ -132,17 +218,30 @@ export default function ReviewsCard() {
                     !draftReply.trim() && styles.disabledButton,
                   ]}
                 >
-                  <Text style={styles.sendText}>Send reply</Text>
+                  <Ionicons
+                    name="send"
+                    size={13}
+                    color={COLORS.surface}
+                  />
+                  <Text style={styles.sendText}>
+                    Send reply
+                  </Text>
                 </Pressable>
               </View>
             </View>
           ) : (
+            /* Reply Action */
             <Pressable
               onPress={() => handleReply(review.id)}
               style={styles.replyButton}
             >
+              <Ionicons
+                name="chatbubble-outline"
+                size={15}
+                color={COLORS.primary}
+              />
               <Text style={styles.replyButtonText}>
-                Reply to this review
+                Reply to review
               </Text>
             </Pressable>
           )}
@@ -158,18 +257,56 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.md,
     marginTop: SPACING.md,
+    padding: SPACING.md,
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: BORDER_RADIUS.lg,
+  },
+
+  ratingScoreContainer: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
   },
 
   ratingNumber: {
     fontSize: FONT_SIZE.xxxl,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.text,
+    color: COLORS.primary,
+  },
+
+  ratingOutOf: {
+    fontSize: FONT_SIZE.xs,
+    fontWeight: FONT_WEIGHT.medium,
+    color: COLORS.textSecondary,
+    marginLeft: 2,
+  },
+
+  ratingDetails: {
+    flex: 1,
+    gap: SPACING.xs,
+  },
+
+  ratingMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
 
   ratingCaption: {
     fontSize: FONT_SIZE.xs,
     color: COLORS.textSecondary,
-    marginTop: SPACING.xs,
+  },
+
+  trustStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    marginTop: SPACING.md,
+    paddingHorizontal: SPACING.xs,
+  },
+
+  trustText: {
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.textSecondary,
   },
 
   divider: {
@@ -179,7 +316,7 @@ const styles = StyleSheet.create({
   },
 
   review: {
-    gap: SPACING.sm,
+    gap: SPACING.md,
   },
 
   reviewHeader: {
@@ -188,38 +325,109 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
+  customerInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  avatarText: {
+    fontSize: FONT_SIZE.md,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.primary,
+  },
+
+  customerDetails: {
+    gap: 4,
+  },
+
   customerName: {
     fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.semibold,
     color: COLORS.text,
   },
 
+  reviewTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.successLight,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 4,
+    borderRadius: 20,
+  },
+
+  reviewTagText: {
+    fontSize: 10,
+    fontWeight: FONT_WEIGHT.medium,
+    color: COLORS.success,
+  },
+
+  commentContainer: {
+    paddingLeft: SPACING.xs,
+  },
+
   comment: {
     fontSize: FONT_SIZE.sm,
-    lineHeight: 21,
+    lineHeight: 22,
     color: COLORS.textSecondary,
   },
 
   replyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
     alignSelf: 'flex-start',
-    paddingVertical: SPACING.xs,
+    gap: SPACING.xs,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.xs,
   },
 
   replyButtonText: {
     color: COLORS.primary,
-    fontSize: FONT_SIZE.sm,
+    fontSize: FONT_SIZE.xs,
     fontWeight: FONT_WEIGHT.semibold,
   },
 
   replyEditor: {
+    padding: SPACING.md,
+    backgroundColor: COLORS.surfaceSecondary,
+    borderRadius: BORDER_RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     gap: SPACING.sm,
-    marginTop: SPACING.xs,
+  },
+
+  replyEditorHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+  },
+
+  replyEditorTitle: {
+    fontSize: FONT_SIZE.xs,
+    fontWeight: FONT_WEIGHT.semibold,
+    color: COLORS.primary,
   },
 
   replyInput: {
-    height: 90,
+    minHeight: 90,
     textAlignVertical: 'top',
     paddingTop: SPACING.md,
+  },
+
+  characterCount: {
+    alignSelf: 'flex-end',
+    fontSize: 10,
+    color: COLORS.textTertiary,
   },
 
   actions: {
@@ -236,11 +444,15 @@ const styles = StyleSheet.create({
 
   cancelText: {
     color: COLORS.textSecondary,
-    fontSize: FONT_SIZE.sm,
+    fontSize: FONT_SIZE.xs,
     fontWeight: FONT_WEIGHT.medium,
   },
 
   sendButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
     backgroundColor: COLORS.primary,
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.md,
@@ -248,7 +460,7 @@ const styles = StyleSheet.create({
   },
 
   disabledButton: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
 
   sendText: {
@@ -258,10 +470,27 @@ const styles = StyleSheet.create({
   },
 
   replyContainer: {
-    backgroundColor: COLORS.surfaceSecondary,
+    backgroundColor: COLORS.primaryLight,
     borderRadius: BORDER_RADIUS.md,
     padding: SPACING.md,
+    gap: SPACING.sm,
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.primary,
+  },
+
+  replyHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: SPACING.xs,
+  },
+
+  replyIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   replyLabel: {
@@ -272,7 +501,7 @@ const styles = StyleSheet.create({
 
   replyText: {
     fontSize: FONT_SIZE.sm,
-    color: COLORS.textSecondary,
-    lineHeight: 20,
+    color: COLORS.text,
+    lineHeight: 21,
   },
 });

@@ -5,6 +5,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import AppCard from '../../common/AppCard';
 import SectionHeader from '../../common/SectionHeader';
@@ -61,76 +62,124 @@ export default function SkillsLanguagesCard() {
     );
   };
 
+  const renderOption = (
+    label: string,
+    isSelected: boolean,
+    onPress: () => void,
+  ) => (
+    <Pressable
+      key={label}
+      onPress={onPress}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: isSelected }}
+      style={({ pressed }) => [
+        styles.option,
+        isSelected && styles.selectedOption,
+        pressed && styles.pressedOption,
+      ]}
+    >
+      {isSelected ? (
+        <View style={styles.checkIcon}>
+          <Ionicons
+            name="checkmark"
+            size={12}
+            color={COLORS.surface}
+          />
+        </View>
+      ) : (
+        <Ionicons
+          name="add"
+          size={14}
+          color={COLORS.textTertiary}
+        />
+      )}
+
+      <Text
+        style={[
+          styles.optionText,
+          isSelected && styles.selectedOptionText,
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+
   return (
     <AppCard>
-      <SectionHeader title="Skills & Languages" />
+      <SectionHeader
+        title="Skills & Languages"
+        subtitle="Let customers know what you offer"
+      />
 
+      {/* Skills */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Skills</Text>
+        <View style={styles.sectionHeader}>
+          <View style={styles.sectionIconContainer}>
+            <Ionicons
+              name="construct-outline"
+              size={16}
+              color={COLORS.primary}
+            />
+          </View>
+
+          <View>
+            <Text style={styles.sectionTitle}>Skills</Text>
+            <Text style={styles.sectionSubtitle}>
+              Select the services you can perform
+            </Text>
+          </View>
+        </View>
 
         <View style={styles.optionsContainer}>
-          {AVAILABLE_SKILLS.map((skill) => {
-            const isSelected = selectedSkills.includes(skill);
-
-            return (
-              <Pressable
-                key={skill}
-                onPress={() => toggleSkill(skill)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: isSelected }}
-                style={[
-                  styles.option,
-                  isSelected && styles.selectedOption,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.optionText,
-                    isSelected && styles.selectedOptionText,
-                  ]}
-                >
-                  {isSelected ? '✓  ' : '+  '}
-                  {skill}
-                </Text>
-              </Pressable>
-            );
-          })}
+          {AVAILABLE_SKILLS.map((skill) =>
+            renderOption(
+              skill,
+              selectedSkills.includes(skill),
+              () => toggleSkill(skill),
+            ),
+          )}
         </View>
+
+        <Text style={styles.selectedCount}>
+          {selectedSkills.length} skills selected
+        </Text>
       </View>
 
       <View style={styles.divider} />
 
+      {/* Languages */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Languages</Text>
+        <View style={styles.sectionHeader}>
+          <View style={styles.sectionIconContainer}>
+            <Ionicons
+              name="chatbubble-ellipses-outline"
+              size={16}
+              color={COLORS.primary}
+            />
+          </View>
+
+          <View>
+            <Text style={styles.sectionTitle}>Languages</Text>
+            <Text style={styles.sectionSubtitle}>
+              Languages you can communicate in
+            </Text>
+          </View>
+        </View>
 
         <View style={styles.optionsContainer}>
-          {AVAILABLE_LANGUAGES.map((language) => {
-            const isSelected = selectedLanguages.includes(language);
-
-            return (
-              <Pressable
-                key={language}
-                onPress={() => toggleLanguage(language)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: isSelected }}
-                style={[
-                  styles.option,
-                  isSelected && styles.selectedOption,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.optionText,
-                    isSelected && styles.selectedOptionText,
-                  ]}
-                >
-                  {isSelected ? '✓  ' : '+  '}
-                  {language}
-                </Text>
-              </Pressable>
-            );
-          })}
+          {AVAILABLE_LANGUAGES.map((language) =>
+            renderOption(
+              language,
+              selectedLanguages.includes(language),
+              () => toggleLanguage(language),
+            ),
+          )}
         </View>
+
+        <Text style={styles.selectedCount}>
+          {selectedLanguages.length} languages selected
+        </Text>
       </View>
     </AppCard>
   );
@@ -138,14 +187,35 @@ export default function SkillsLanguagesCard() {
 
 const styles = StyleSheet.create({
   section: {
-    marginTop: SPACING.md,
+    marginTop: SPACING.lg,
+  },
+
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: SPACING.md,
+  },
+
+  sectionIconContainer: {
+    width: 36,
+    height: 36,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: SPACING.sm,
   },
 
   sectionTitle: {
     color: COLORS.text,
     fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.semibold,
-    marginBottom: SPACING.sm,
+  },
+
+  sectionSubtitle: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.xs,
+    marginTop: 2,
   },
 
   optionsContainer: {
@@ -155,9 +225,12 @@ const styles = StyleSheet.create({
   },
 
   option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
-    borderRadius: BORDER_RADIUS.full,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: COLORS.border,
     backgroundColor: COLORS.surface,
@@ -165,7 +238,20 @@ const styles = StyleSheet.create({
 
   selectedOption: {
     backgroundColor: COLORS.primaryLight,
-    borderColor: COLORS.primary,
+    borderColor: COLORS.primaryMuted,
+  },
+
+  pressedOption: {
+    opacity: 0.75,
+  },
+
+  checkIcon: {
+    width: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   optionText: {
@@ -177,6 +263,12 @@ const styles = StyleSheet.create({
   selectedOptionText: {
     color: COLORS.primaryDark,
     fontWeight: FONT_WEIGHT.semibold,
+  },
+
+  selectedCount: {
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.textTertiary,
+    marginTop: SPACING.md,
   },
 
   divider: {

@@ -18,6 +18,7 @@ import {
   FONT_SIZE,
   FONT_WEIGHT,
   BORDER_RADIUS,
+  SHADOWS,
 } from '../../../constants/theme';
 
 interface JobCompletionCardProps {
@@ -57,55 +58,112 @@ const JobCompletionCard: React.FC<JobCompletionCardProps> = ({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Completion Header */}
+        {/* Success Header */}
         <View style={styles.header}>
-          <View style={styles.successIcon}>
-            <Ionicons
-              name="checkmark"
-              size={32}
-              color={COLORS.surface}
-            />
+          <View style={styles.successIconOuter}>
+            <View style={styles.successIcon}>
+              <Ionicons
+                name="checkmark"
+                size={30}
+                color={COLORS.white}
+              />
+            </View>
           </View>
 
-          <Text style={styles.title}>Job complete</Text>
+          <View style={styles.completionBadge}>
+            <View style={styles.badgeDot} />
+            <Text style={styles.completionBadgeText}>JOB COMPLETED</Text>
+          </View>
+
+          <Text style={styles.title}>Well done!</Text>
 
           <Text style={styles.subtitle}>
-            {serviceName} for {customerName} · {address}
+            You've successfully completed the job.
           </Text>
+
+          <View style={styles.jobInfo}>
+            <Text style={styles.serviceName}>{serviceName}</Text>
+            <View style={styles.infoDot} />
+            <Text style={styles.customerName}>{customerName}</Text>
+          </View>
+
+          <View style={styles.addressContainer}>
+            <Ionicons
+              name="location-outline"
+              size={15}
+              color={COLORS.textSecondary}
+            />
+            <Text style={styles.address} numberOfLines={2}>
+              {address}
+            </Text>
+          </View>
         </View>
 
         {/* Earnings Summary */}
-        <AppCard padding={SPACING.md} style={styles.card}>
-          <View style={styles.summaryRow}>
-            <Text style={styles.label}>Time worked</Text>
-            <Text style={styles.value}>{timeWorked}</Text>
+        <AppCard padding={SPACING.md} style={styles.earningCard}>
+          <View style={styles.earningHeader}>
+            <Text style={styles.earningLabel}>Your earnings</Text>
+            <View style={styles.earningIcon}>
+              <Ionicons
+                name="wallet-outline"
+                size={18}
+                color={COLORS.primary}
+              />
+            </View>
           </View>
 
-          <View style={styles.summaryRow}>
-            <Text style={styles.label}>Paid as</Text>
-            <Text style={styles.value}>{paidMinutes} min</Text>
-          </View>
+          <Text style={styles.earningAmount}>
+            ₹{earning.toLocaleString('en-IN')}
+          </Text>
 
-          <View style={styles.divider} />
+          <View style={styles.earningDivider} />
 
-          <View style={styles.earningRow}>
-            <Text style={styles.earningLabel}>Your earning</Text>
-            <Text style={styles.earningAmount}>
-              ₹{earning}
-            </Text>
+          <View style={styles.summaryGrid}>
+            <View style={styles.summaryItem}>
+              <View style={styles.summaryIcon}>
+                <Ionicons
+                  name="time-outline"
+                  size={16}
+                  color={COLORS.primary}
+                />
+              </View>
+              <Text style={styles.summaryLabel}>Time worked</Text>
+              <Text style={styles.summaryValue}>{timeWorked}</Text>
+            </View>
+
+            <View style={styles.summarySeparator} />
+
+            <View style={styles.summaryItem}>
+              <View style={styles.summaryIcon}>
+                <Ionicons
+                  name="hourglass-outline"
+                  size={16}
+                  color={COLORS.primary}
+                />
+              </View>
+              <Text style={styles.summaryLabel}>Paid duration</Text>
+              <Text style={styles.summaryValue}>{paidMinutes} min</Text>
+            </View>
           </View>
         </AppCard>
 
-        {/* Customer Payment Status */}
+        {/* Payment Status */}
         <AppCard padding={SPACING.md} style={styles.card}>
           <View style={styles.paymentRow}>
-            <View style={styles.paymentInfo}>
-              <Text style={styles.paymentTitle}>
-                Customer payment
-              </Text>
+            <View style={styles.paymentIcon}>
+              <Ionicons
+                name="card-outline"
+                size={20}
+                color={paymentStatus === 'Paid' ? COLORS.success : COLORS.warning}
+              />
+            </View>
 
+            <View style={styles.paymentInfo}>
+              <Text style={styles.paymentTitle}>Payment status</Text>
               <Text style={styles.paymentDescription}>
-                You will see it in Earnings once paid.
+                {paymentStatus === 'Paid'
+                  ? 'Payment received successfully.'
+                  : 'Earnings will reflect once payment is received.'}
               </Text>
             </View>
 
@@ -118,17 +176,33 @@ const JobCompletionCard: React.FC<JobCompletionCardProps> = ({
 
         {/* Customer Rating */}
         <AppCard padding={SPACING.md} style={styles.ratingCard}>
-          <Text style={styles.ratingTitle}>
-            Rate {customerName}
+          <View style={styles.ratingIcon}>
+            <Ionicons
+              name="heart-outline"
+              size={20}
+              color={COLORS.primary}
+            />
+          </View>
+
+          <Text style={styles.ratingTitle}>How was your experience?</Text>
+
+          <Text style={styles.ratingSubtitle}>
+            Rate your experience with {customerName}
           </Text>
 
-          <RatingStars
-            rating={rating}
-            onRatingChange={handleRatingChange}
-            size={36}
-            showValue={false}
-            maxRating={5}
-          />
+          <View style={styles.starsContainer}>
+            <RatingStars
+              rating={rating}
+              onRatingChange={handleRatingChange}
+              size={36}
+              showValue={false}
+              maxRating={5}
+            />
+          </View>
+
+          <Text style={styles.ratingFooter}>
+            Your feedback helps build a trusted community.
+          </Text>
         </AppCard>
       </ScrollView>
 
@@ -164,80 +238,204 @@ const styles = StyleSheet.create({
   },
 
   header: {
+    alignItems: 'center',
+    marginBottom: SPACING.lg,
+    paddingTop: SPACING.sm,
+  },
+
+  successIconOuter: {
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: SPACING.md,
   },
 
   successIcon: {
     width: 58,
     height: 58,
-    borderRadius: BORDER_RADIUS.full,
+    borderRadius: 29,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: SPACING.md,
+  },
+
+  completionBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.successLight,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    borderRadius: BORDER_RADIUS.full,
+    marginBottom: SPACING.sm,
+  },
+
+  badgeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.success,
+    marginRight: SPACING.xs,
+  },
+
+  completionBadgeText: {
+    color: COLORS.success,
+    fontSize: 10,
+    fontWeight: FONT_WEIGHT.bold,
+    letterSpacing: 0.7,
   },
 
   title: {
     fontSize: FONT_SIZE.xxxl,
     fontWeight: FONT_WEIGHT.bold,
     color: COLORS.text,
-    marginBottom: SPACING.xs,
   },
 
   subtitle: {
-    fontSize: FONT_SIZE.md,
+    fontSize: FONT_SIZE.sm,
     color: COLORS.textSecondary,
+    marginTop: SPACING.xs,
+    textAlign: 'center',
+  },
+
+  jobInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: SPACING.md,
+  },
+
+  serviceName: {
+    color: COLORS.primary,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.semibold,
+  },
+
+  infoDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: COLORS.textTertiary,
+    marginHorizontal: SPACING.sm,
+  },
+
+  customerName: {
+    color: COLORS.text,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.medium,
+  },
+
+  addressContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: SPACING.sm,
+    paddingHorizontal: SPACING.sm,
+  },
+
+  address: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.xs,
+    marginLeft: SPACING.xs,
+    flexShrink: 1,
+  },
+
+  earningCard: {
+    marginBottom: SPACING.md,
+    backgroundColor: COLORS.surface,
+    ...SHADOWS.small,
+  },
+
+  earningHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  earningLabel: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.medium,
+  },
+
+  earningIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  earningAmount: {
+    color: COLORS.primaryDark,
+    fontSize: 34,
+    fontWeight: FONT_WEIGHT.bold,
+    marginTop: SPACING.sm,
+  },
+
+  earningDivider: {
+    height: 1,
+    backgroundColor: COLORS.divider,
+    marginVertical: SPACING.md,
+  },
+
+  summaryGrid: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+
+  summaryItem: {
+    flex: 1,
+  },
+
+  summaryIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: SPACING.xs,
+  },
+
+  summaryLabel: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.xs,
+  },
+
+  summaryValue: {
+    color: COLORS.text,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.semibold,
+    marginTop: 3,
+  },
+
+  summarySeparator: {
+    width: 1,
+    height: 45,
+    backgroundColor: COLORS.divider,
+    marginHorizontal: SPACING.md,
   },
 
   card: {
     marginBottom: SPACING.md,
-  },
-
-  summaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: SPACING.md,
-  },
-
-  label: {
-    fontSize: FONT_SIZE.md,
-    color: COLORS.textSecondary,
-  },
-
-  value: {
-    fontSize: FONT_SIZE.md,
-    color: COLORS.text,
-  },
-
-  divider: {
-    height: 1,
-    backgroundColor: COLORS.border,
-    marginBottom: SPACING.md,
-  },
-
-  earningRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-
-  earningLabel: {
-    fontSize: FONT_SIZE.md,
-    fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.text,
-  },
-
-  earningAmount: {
-    fontSize: FONT_SIZE.xxl,
-    fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.primaryDark,
+    ...SHADOWS.small,
   },
 
   paymentRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+  },
+
+  paymentIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: COLORS.surfaceSecondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: SPACING.sm,
   },
 
   paymentInfo: {
@@ -246,27 +444,55 @@ const styles = StyleSheet.create({
   },
 
   paymentTitle: {
+    color: COLORS.text,
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.text,
-    marginBottom: SPACING.xxs,
   },
 
   paymentDescription: {
-    fontSize: FONT_SIZE.sm,
     color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.xs,
+    marginTop: SPACING.xs,
+    lineHeight: 17,
   },
 
   ratingCard: {
     alignItems: 'center',
     marginBottom: SPACING.md,
+    ...SHADOWS.small,
+  },
+
+  ratingIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: SPACING.sm,
   },
 
   ratingTitle: {
+    color: COLORS.text,
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.text,
-    marginBottom: SPACING.sm,
+  },
+
+  ratingSubtitle: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.sm,
+    marginTop: SPACING.xs,
+    textAlign: 'center',
+  },
+
+  starsContainer: {
+    marginVertical: SPACING.md,
+  },
+
+  ratingFooter: {
+    color: COLORS.textTertiary,
+    fontSize: FONT_SIZE.xs,
+    textAlign: 'center',
   },
 
   footer: {
