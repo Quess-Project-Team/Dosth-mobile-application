@@ -1,22 +1,22 @@
 export const COLORS = {
-  // Brand
-  primary: '#117C72',
-  primaryDark: '#0D665E',
-  primaryLight: '#E1F1EE',
-  primaryMuted: '#B8DCD5',
+  // Brand — DOSTH Purple
+  primary: '#392276',
+  primaryDark: '#2D195F',
+  primaryLight: '#EEE9F8',
+  primaryMuted: '#D2C5EA',
 
   // Secondary
   secondary: '#1C1C1C',
 
   // Backgrounds
-  background: '#F7F7F5',
+  background: '#F8F6FC',
   surface: '#FFFFFF',
-  surfaceSecondary: '#F0F1ED',
+  surfaceSecondary: '#F2EFF8',
 
   // Text
-  text: '#202124',
-  textSecondary: '#777777',
-  textTertiary: '#A0A0A0',
+  text: '#241B35',
+  textSecondary: '#777185',
+  textTertiary: '#A39BB2',
   textInverse: '#FFFFFF',
 
   // Status
@@ -33,9 +33,9 @@ export const COLORS = {
   infoLight: '#EAF1FF',
 
   // UI
-  border: '#E4E4E1',
-  divider: '#EEEEEB',
-  overlay: 'rgba(0, 0, 0, 0.45)',
+  border: '#DDD6FE',
+  divider: '#EAE5F2',
+  overlay: 'rgba(25, 12, 50, 0.48)',
 
   // Base
   white: '#FFFFFF',
@@ -138,17 +138,17 @@ export const SHADOWS = {
     elevation: 0,
   },
   small: {
-    shadowColor: '#000000',
+    shadowColor: '#392276',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 3,
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
     elevation: 2,
   },
   medium: {
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 3,
+    shadowColor: '#392276',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.09,
+    shadowRadius: 8,
+    elevation: 4,
   },
 };

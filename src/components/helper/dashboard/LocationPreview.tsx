@@ -1,8 +1,17 @@
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef } from 'react';
+import {
+  Animated,
+  Easing,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
-const GRID_COLOR = '#D6DED3';
-const MAP_BACKGROUND = '#E9EFE7';
-const PRIMARY = '#117C72';
+import { COLORS } from '../../../constants/theme';
+
+const GRID_COLOR = '#E5DDF3';
+const MAP_BACKGROUND = '#F5F1FA';
+const PRIMARY = COLORS.primary;
 
 const GRID_COLUMNS = 8;
 
@@ -13,7 +22,7 @@ type LocationPreviewProps = {
 export default function LocationPreview({
   mode = 'online',
 }: LocationPreviewProps) {
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
 
   const mapHeight = width * 1.05;
   const cellSize = width / GRID_COLUMNS;
@@ -21,7 +30,174 @@ export default function LocationPreview({
 
   const outerSize = width * 0.86;
   const innerSize = width * 0.49;
-  const markerSize = 30;
+  const markerSize = 24;
+
+  // Ripple animations
+  const rippleOne = useRef(new Animated.Value(0)).current;
+  const rippleTwo = useRef(new Animated.Value(0)).current;
+
+  // Navigation animations
+  const routeProgress = useRef(new Animated.Value(0)).current;
+  const helperPulse = useRef(new Animated.Value(0)).current;
+  const destinationPulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (mode === 'online') {
+      const createRipple = (value: Animated.Value, delay: number) =>
+        Animated.loop(
+          Animated.sequence([
+            Animated.delay(delay),
+            Animated.timing(value, {
+              toValue: 1,
+              duration: 2400,
+              easing: Easing.out(Easing.ease),
+              useNativeDriver: true,
+            }),
+            Animated.timing(value, {
+              toValue: 0,
+              duration: 0,
+              useNativeDriver: true,
+            }),
+          ]),
+        );
+
+      const rippleAnimationOne = createRipple(rippleOne, 0);
+      const rippleAnimationTwo = createRipple(rippleTwo, 1200);
+
+      rippleAnimationOne.start();
+      rippleAnimationTwo.start();
+
+      return () => {
+        rippleAnimationOne.stop();
+        rippleAnimationTwo.stop();
+      };
+    }
+
+    // Navigation mode
+    routeProgress.setValue(0);
+    helperPulse.setValue(0);
+    destinationPulse.setValue(0);
+
+    const routeAnimation = Animated.timing(routeProgress, {
+      toValue: 1,
+      duration: 1600,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: false,
+    });
+
+    const helperAnimation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(helperPulse, {
+          toValue: 1,
+          duration: 1000,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(helperPulse, {
+          toValue: 0,
+          duration: 1000,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+
+    const destinationAnimation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(destinationPulse, {
+          toValue: 1,
+          duration: 1400,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(destinationPulse, {
+          toValue: 0,
+          duration: 1400,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+
+    routeAnimation.start();
+    helperAnimation.start();
+    destinationAnimation.start();
+
+    return () => {
+      routeAnimation.stop();
+      helperAnimation.stop();
+      destinationAnimation.stop();
+    };
+  }, [
+    mode,
+    rippleOne,
+    rippleTwo,
+    routeProgress,
+    helperPulse,
+    destinationPulse,
+  ]);
+
+  // Ripple interpolation
+  const rippleScaleOne = rippleOne.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.15, 1.8],
+  });
+
+  const rippleScaleTwo = rippleTwo.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.15, 1.8],
+  });
+
+  const rippleOpacityOne = rippleOne.interpolate({
+    inputRange: [0, 0.1, 1],
+    outputRange: [0, 0.35, 0],
+  });
+
+  const rippleOpacityTwo = rippleTwo.interpolate({
+    inputRange: [0, 0.1, 1],
+    outputRange: [0, 0.35, 0],
+  });
+
+  // Navigation interpolation
+  const horizontalWidth = routeProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0%', '44%'],
+  });
+
+  const verticalHeight = routeProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0%', '22%'],
+  });
+
+  const helperScale = helperPulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.15],
+  });
+
+  const helperHaloScale = helperPulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.8],
+  });
+
+  const helperHaloOpacity = helperPulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.25, 0],
+  });
+
+  const destinationScale = destinationPulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.2],
+  });
+
+  const destinationHaloScale = destinationPulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.8],
+  });
+
+  const destinationHaloOpacity = destinationPulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.3, 0],
+  });
 
   return (
     <View style={[styles.container, { height: mapHeight }]}>
@@ -47,25 +223,94 @@ export default function LocationPreview({
 
       {mode === 'navigation' ? (
         <View style={styles.navigationLayer}>
-          {/* Horizontal route */}
-          <View style={styles.horizontalRoute} />
+          {/* Animated route */}
+          <Animated.View
+            style={[
+              styles.horizontalRoute,
+              { width: horizontalWidth },
+            ]}
+          />
 
-          {/* Vertical route */}
-          <View style={styles.verticalRoute} />
+          <Animated.View
+            style={[
+              styles.verticalRoute,
+              { height: verticalHeight },
+            ]}
+          />
 
-          {/* Helper's current location */}
-          <View style={styles.helperMarker}>
+          {/* Helper ripple */}
+          <Animated.View
+            style={[
+              styles.helperHalo,
+              {
+                transform: [{ scale: helperHaloScale }],
+                opacity: helperHaloOpacity,
+              },
+            ]}
+          />
+
+          {/* Helper marker */}
+          <Animated.View
+            style={[
+              styles.helperMarker,
+              { transform: [{ scale: helperScale }] },
+            ]}
+          >
             <View style={styles.helperMarkerDot} />
-          </View>
+          </Animated.View>
 
-          {/* Customer destination */}
-          <View style={styles.destinationMarker}>
+          {/* Destination ripple */}
+          <Animated.View
+            style={[
+              styles.destinationHalo,
+              {
+                transform: [{ scale: destinationHaloScale }],
+                opacity: destinationHaloOpacity,
+              },
+            ]}
+          />
+
+          {/* Destination */}
+          <Animated.View
+            style={[
+              styles.destinationMarker,
+              { transform: [{ scale: destinationScale }] },
+            ]}
+          >
             <View style={styles.destinationMarkerDot} />
-          </View>
+          </Animated.View>
         </View>
       ) : (
-        /* Default online location indicator */
         <View style={styles.locationArea}>
+          {/* Ripple ring 1 */}
+          <Animated.View
+            style={[
+              styles.ripple,
+              {
+                width: innerSize,
+                height: innerSize,
+                borderRadius: innerSize / 2,
+                opacity: rippleOpacityOne,
+                transform: [{ scale: rippleScaleOne }],
+              },
+            ]}
+          />
+
+          {/* Ripple ring 2 */}
+          <Animated.View
+            style={[
+              styles.ripple,
+              {
+                width: innerSize,
+                height: innerSize,
+                borderRadius: innerSize / 2,
+                opacity: rippleOpacityTwo,
+                transform: [{ scale: rippleScaleTwo }],
+              },
+            ]}
+          />
+
+          {/* Static coverage circle */}
           <View
             style={[
               styles.outerCircle,
@@ -85,19 +330,20 @@ export default function LocationPreview({
                   borderRadius: innerSize / 2,
                 },
               ]}
+            />
+
+            {/* Fixed center marker */}
+            <View
+              style={[
+                styles.marker,
+                {
+                  width: markerSize,
+                  height: markerSize,
+                  borderRadius: markerSize / 2,
+                },
+              ]}
             >
-              <View
-                style={[
-                  styles.marker,
-                  {
-                    width: markerSize,
-                    height: markerSize,
-                    borderRadius: markerSize / 2,
-                  },
-                ]}
-              >
-                <View style={styles.markerDot} />
-              </View>
+              <View style={styles.markerDot} />
             </View>
           </View>
         </View>
@@ -127,44 +373,54 @@ const styles = StyleSheet.create({
     borderColor: GRID_COLOR,
   },
 
-  // Default online location indicator
+  // Online location
   locationArea: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  outerCircle: {
+  ripple: {
+    position: 'absolute',
     borderWidth: 2,
-    borderColor: 'rgba(17, 124, 114, 0.30)',
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primaryLight,
+  },
+
+  outerCircle: {
+    borderWidth: 1.5,
+    borderColor: COLORS.primaryMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   innerCircle: {
-    borderWidth: 2,
-    borderColor: 'rgba(17, 124, 114, 0.65)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    position: 'absolute',
+    borderWidth: 1.5,
+    borderColor: COLORS.primaryMuted,
   },
 
   marker: {
-    backgroundColor: PRIMARY,
+    backgroundColor: COLORS.primary,
     borderWidth: 3,
-    borderColor: '#FFFFFF',
-    elevation: 3,
+    borderColor: COLORS.white,
+    elevation: 5,
+    shadowColor: COLORS.primary,
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   markerDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: '#FFFFFF',
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.white,
   },
 
-  // Navigation map
+  // Navigation
   navigationLayer: {
     ...StyleSheet.absoluteFill,
   },
@@ -173,9 +429,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: '23%',
     top: '44%',
-    width: '44%',
     height: 4,
-    backgroundColor: '#858B88',
+    backgroundColor: COLORS.primaryMuted,
+    borderRadius: 4,
   },
 
   verticalRoute: {
@@ -183,13 +439,20 @@ const styles = StyleSheet.create({
     left: '23%',
     top: '44%',
     width: 4,
-    height: '22%',
-    backgroundColor: '#858B88',
-    borderTopLeftRadius: 4,
+    backgroundColor: COLORS.primaryMuted,
     borderBottomLeftRadius: 4,
   },
 
-  // Helper marker: lower-left
+  helperHalo: {
+    position: 'absolute',
+    left: '20.5%',
+    top: '64%',
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: COLORS.primaryLight,
+  },
+
   helperMarker: {
     position: 'absolute',
     left: '20.5%',
@@ -197,22 +460,31 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#202124',
+    backgroundColor: COLORS.primaryDark,
     borderWidth: 3,
-    borderColor: '#FFFFFF',
+    borderColor: COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 5,
   },
 
   helperMarkerDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: '#FFFFFF',
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.white,
   },
 
-  // Customer marker: upper-right
+  destinationHalo: {
+    position: 'absolute',
+    left: '65%',
+    top: '40%',
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: COLORS.primaryLight,
+  },
+
   destinationMarker: {
     position: 'absolute',
     left: '65%',
@@ -220,18 +492,18 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: PRIMARY,
+    backgroundColor: COLORS.primary,
     borderWidth: 3,
-    borderColor: '#FFFFFF',
+    borderColor: COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 5,
   },
 
   destinationMarkerDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: '#FFFFFF',
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.white,
   },
 });
