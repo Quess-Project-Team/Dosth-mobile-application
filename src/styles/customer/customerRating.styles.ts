@@ -1,18 +1,19 @@
 import { StyleSheet } from 'react-native';
 
 import {
-  COLORS,
-  FONT_WEIGHT,
+    COLORS,
+    FONT_WEIGHT,
 } from '../../constants/theme';
 
 export const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: COLORS.background,
+        backgroundColor: '#F8F6FC',
     },
 
     scrollView: {
         flex: 1,
+        backgroundColor: '#F8F6FC',
     },
 
     content: {
@@ -26,7 +27,7 @@ export const styles = StyleSheet.create({
     },
 
     paymentBadge: {
-        backgroundColor: '#DCFCE7',
+        backgroundColor: '#EEE8FA',
         paddingHorizontal: 14,
         paddingVertical: 7,
         borderRadius: 22,
@@ -34,7 +35,7 @@ export const styles = StyleSheet.create({
     },
 
     paymentBadgeText: {
-        color: '#166534',
+        color: '#392276',
         fontSize: 11,
         fontWeight: FONT_WEIGHT.semibold,
         textAlign: 'center',
@@ -44,14 +45,14 @@ export const styles = StyleSheet.create({
         width: 64,
         height: 64,
         borderRadius: 32,
-        backgroundColor: '#D1E6E2',
+        backgroundColor: '#EEE8FA',
         alignItems: 'center',
         justifyContent: 'center',
         marginBottom: 13,
     },
 
     avatarText: {
-        color: COLORS.primary,
+        color: '#392276',
         fontSize: 18,
         fontWeight: FONT_WEIGHT.bold,
     },
@@ -60,7 +61,7 @@ export const styles = StyleSheet.create({
         fontSize: 22,
         lineHeight: 27,
         fontWeight: FONT_WEIGHT.extrabold,
-        color: COLORS.text,
+        color: 	'#392276',
         textAlign: 'center',
         marginBottom: 17,
     },
@@ -90,13 +91,13 @@ export const styles = StyleSheet.create({
     },
 
     inactiveStar: {
-        color: '#9299A1',
+        color: '#CBBBEA',
     },
 
     feedbackHeading: {
         fontSize: 14,
         fontWeight: FONT_WEIGHT.semibold,
-        color: COLORS.text,
+        color: 	'#392276',
         marginBottom: 9,
     },
 
@@ -113,20 +114,20 @@ export const styles = StyleSheet.create({
         paddingHorizontal: 13,
         borderRadius: 22,
         borderWidth: 1,
-        borderColor: '#C9D0CC',
+        borderColor: '#CBBBEA',
         backgroundColor: COLORS.surface,
         minHeight: 34,
         justifyContent: 'center',
     },
 
     selectedChip: {
-        backgroundColor: COLORS.primary,
-        borderColor: COLORS.primary,
+        backgroundColor: 	'#392276',
+        borderColor: 	'#392276',
     },
 
     feedbackChipText: {
         fontSize: 12,
-        color: COLORS.text,
+        color: '#392276',
         textAlign: 'center',
     },
 
