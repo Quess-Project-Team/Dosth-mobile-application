@@ -8,17 +8,18 @@ import {
 } from '../../constants/theme';
 export const styles = StyleSheet.create({
     headerExtension: {
-  height: 45,
-  backgroundColor: '#392276',
-},
+        height: 20,
+        backgroundColor: '#392276',
+    },
     formPanel: {
         flexGrow: 1,
         backgroundColor: '#F8F6FC',
-        borderTopLeftRadius: 22,
-        borderTopRightRadius: 22,
+        borderTopLeftRadius: 28,
+        borderTopRightRadius: 28,
         paddingHorizontal: 20,
-        paddingTop: 20,
+        paddingTop: 16,
         paddingBottom: 24,
+        marginTop: -20,
     },
     registerInput: {
         backgroundColor: '#FFFFFF',
@@ -28,12 +29,12 @@ export const styles = StyleSheet.create({
     },
     mobileInput: {
         minHeight: 50,
-        borderWidth: 1.5,
-        borderColor: '#6D4DB3',
+        borderWidth: 1,
+        borderColor: '#DDD6FE',
         borderRadius: 10,
         paddingHorizontal: 14,
         fontSize: 15,
-        color: '#392276',
+        color: '#252034',
     },
     registerButton: {
         backgroundColor: '#392276',
