@@ -33,7 +33,7 @@ export const styles = StyleSheet.create({
 
     scrollView: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#392276',
     },
 
     content: {
@@ -62,6 +62,7 @@ export const styles = StyleSheet.create({
     headerExtension: {
         height: 32,
         backgroundColor: '#392276',
+        borderBottomWidth: 0,
     },
 
     formContent: {

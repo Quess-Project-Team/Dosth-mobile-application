@@ -124,7 +124,7 @@ export default function LoginScreen() {
             showCustomerBadge={isCustomer}
           />
           <View style={styles.headerExtension} />
-          <View style={styles.formPanel}></View>
+          <View style={styles.formPanel} pointerEvents="none"></View>
           {/* Login form */}
           <View style={styles.formPanel}>
             <View style={styles.formContent}>
