@@ -8,11 +8,12 @@ import {
 export const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#F8F6FC',
   },
 
   scrollView: {
     flex: 1,
+    backgroundColor: '#F8F6FC',
   },
 
   content: {
@@ -36,25 +37,25 @@ export const styles = StyleSheet.create({
     fontSize: 21,
     lineHeight: 28,
     fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.text,
+    color: '#392276',
   },
 
   statusBadge: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#EEE8FA',
     borderRadius: 20,
     paddingHorizontal: 13,
     paddingVertical: 7,
   },
 
   statusText: {
-    color: '#166534',
+    color: '#392276',
     fontSize: 11,
     fontWeight: FONT_WEIGHT.semibold,
   },
 
   billCard: {
     backgroundColor: COLORS.surface,
-    borderColor: COLORS.border,
+    borderColor: '#CBBBEA',
     borderWidth: 1,
     borderRadius: 16,
     padding: 15,
@@ -76,13 +77,13 @@ export const styles = StyleSheet.create({
 
   billValue: {
     fontSize: 13,
-    color: COLORS.text,
+    color: '#392276',
     textAlign: 'right',
   },
 
   divider: {
     height: 1,
-    backgroundColor: COLORS.border,
+    backgroundColor:'#EEE8FA',
     marginTop: 1,
     marginBottom: 12,
   },
@@ -97,13 +98,13 @@ export const styles = StyleSheet.create({
   totalLabel: {
     fontSize: 14,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.text,
+    color: 	'#392276',
   },
 
   totalAmount: {
     fontSize: 23,
     fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.text,
+    color: '#392276',
   },
 
   billNote: {
@@ -115,7 +116,7 @@ export const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.text,
+    color: '#392276',
     marginBottom: 10,
   },
 
@@ -127,7 +128,7 @@ export const styles = StyleSheet.create({
     minHeight: 48,
     borderRadius: 11,
     borderWidth: 1,
-    borderColor: '#C9D0CC',
+    borderColor: '#CBBBEA',
     backgroundColor: COLORS.surface,
     paddingHorizontal: 13,
     flexDirection: 'row',
@@ -137,12 +138,12 @@ export const styles = StyleSheet.create({
 
   selectedPaymentOption: {
     borderWidth: 1.5,
-    borderColor: COLORS.primary,
+    borderColor: '#6D4DB3',
   },
 
   paymentLabel: {
     fontSize: 14,
-    color: COLORS.text,
+    color: 	'#392276',
     fontWeight: FONT_WEIGHT.medium,
   },
 
@@ -151,13 +152,13 @@ export const styles = StyleSheet.create({
     height: 16,
     borderRadius: 8,
     borderWidth: 1.5,
-    borderColor: '#B9C2BD',
+    borderColor: '#CBBBEA',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   radioOuterSelected: {
-    borderColor: COLORS.primary,
+    borderColor:'#6D4DB3',
     borderWidth: 3,
   },
 
@@ -165,7 +166,7 @@ export const styles = StyleSheet.create({
     width: 5,
     height: 5,
     borderRadius: 3,
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#6D4DB3',
   },
 
   footer: {
