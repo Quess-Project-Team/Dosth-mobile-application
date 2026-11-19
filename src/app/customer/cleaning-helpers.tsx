@@ -1,24 +1,16 @@
-
 import React, { useMemo, useState } from 'react';
-
+import { COLORS, FONT_WEIGHT } from '../../constants/theme';
 import {
     Pressable,
     ScrollView,
-    StyleSheet,
     Text,
     View,
 } from 'react-native';
-
+import { styles } from '../../styles/customer/customerCleaningHelpers.styles';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-
-import {
-    COLORS,
-    FONT_WEIGHT,
-} from '../../constants/theme';
-
 import { platformAlert } from '../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 
@@ -113,25 +105,26 @@ export default function CleaningHelpersScreen() {
     const [selectedSort, setSelectedSort] =
         useState<SortOption>('top-rated');
 
+
     const visibleHelpers = useMemo(() => {
         const result = [...HELPERS];
 
-        if (selectedSort === 'nearest') {
-            result.sort(
-                (a, b) => a.distanceKm - b.distanceKm
-            );
-        } else if (selectedSort === 'available') {
-            result.sort((a, b) => {
-                if (a.status === b.status) {
-                    return b.rating - a.rating;
-                }
-
-                return a.status === 'online' ? -1 : 1;
-            });
+        if (selectedSort === 'top-rated') {
+            return result.sort((a, b) => b.rating - a.rating);
         }
 
-        // The approved reference shows Ravi, Meena, Suresh
-        // in this order for the initial Top rated tab.
+        if (selectedSort === 'nearest') {
+            return result.sort(
+                (a, b) => a.distanceKm - b.distanceKm
+            );
+        }
+
+        if (selectedSort === 'available') {
+            return result
+                .filter((helper) => helper.status === 'online')
+                .sort((a, b) => b.rating - a.rating);
+        }
+
         return result;
     }, [selectedSort]);
 
@@ -191,7 +184,7 @@ export default function CleaningHelpersScreen() {
                             <Ionicons
                                 name="chevron-back"
                                 size={23}
-                                color="#172024"
+                                color="#392276"
                             />
                         </Pressable>
 
@@ -360,207 +353,3 @@ export default function CleaningHelpersScreen() {
         </SafeAreaView>
     );
 }
-
-const styles = StyleSheet.create({
-    safeArea: {
-        flex: 1,
-        backgroundColor: '#F8F8F6',
-    },
-
-    container: {
-        flex: 1,
-        width: '100%',
-        maxWidth: 600,
-        alignSelf: 'center',
-    },
-
-    scrollView: {
-        flex: 1,
-    },
-
-    content: {
-        paddingHorizontal: 18,
-        paddingTop: 12,
-        paddingBottom: 20,
-    },
-
-    headingRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        marginBottom: 8,
-    },
-
-    backButton: {
-        width: 25,
-        height: 32,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-
-    headingText: {
-        flex: 1,
-    },
-
-    title: {
-        fontSize: 18,
-        lineHeight: 23,
-        fontWeight: FONT_WEIGHT.bold,
-        color: '#111827',
-    },
-
-    subtitle: {
-        fontSize: 11,
-        lineHeight: 15,
-        color: '#64748B',
-    },
-
-    filters: {
-        flexDirection: 'row',
-        gap: 6,
-        marginBottom: 10,
-        flexWrap: 'wrap',
-    },
-
-    filterButton: {
-        paddingHorizontal: 13,
-        paddingVertical: 7,
-        borderRadius: 20,
-        borderWidth: 1,
-        borderColor: '#CCD0CC',
-        backgroundColor: '#FFFFFF',
-    },
-
-    filterSelected: {
-        backgroundColor: COLORS.primary,
-        borderColor: COLORS.primary,
-    },
-
-    filterText: {
-        fontSize: 12,
-        fontWeight: FONT_WEIGHT.medium,
-        color: '#172024',
-    },
-
-    filterSelectedText: {
-        color: '#FFFFFF',
-        fontWeight: FONT_WEIGHT.semibold,
-    },
-
-    helperList: {
-        gap: 10,
-    },
-
-    helperCard: {
-        backgroundColor: '#FFFFFF',
-        borderWidth: 1,
-        borderColor: '#E2E5E2',
-        borderRadius: 15,
-        padding: 13,
-    },
-
-    helperTop: {
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        gap: 9,
-    },
-
-    avatar: {
-        width: 49,
-        height: 49,
-        borderRadius: 25,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-
-    avatarText: {
-        fontSize: 15,
-        fontWeight: FONT_WEIGHT.bold,
-    },
-
-    helperInfo: {
-        flex: 1,
-        minWidth: 0,
-    },
-
-    helperName: {
-        fontSize: 14,
-        lineHeight: 19,
-        fontWeight: FONT_WEIGHT.bold,
-        color: '#121820',
-        marginBottom: 2,
-    },
-
-    helperMeta: {
-        fontSize: 11,
-        lineHeight: 16,
-        color: '#64748B',
-    },
-
-    statusBadge: {
-        borderRadius: 20,
-        paddingHorizontal: 8,
-        paddingVertical: 5,
-        flexShrink: 0,
-    },
-
-    statusText: {
-        fontSize: 10,
-        fontWeight: FONT_WEIGHT.semibold,
-    },
-
-    onlineBadge: {
-        backgroundColor: '#DCFCE7',
-    },
-
-    onlineText: {
-        color: '#166534',
-    },
-
-    busyBadge: {
-        backgroundColor: '#DDEFEA',
-    },
-
-    busyText: {
-        color: '#115E59',
-    },
-
-    introduction: {
-        fontSize: 12,
-        lineHeight: 16,
-        color: '#374151',
-        marginTop: 10,
-    },
-
-    footer: {
-        paddingHorizontal: 18,
-        paddingTop: 10,
-        paddingBottom: 12,
-        backgroundColor: '#F8F8F6',
-    },
-
-    matchButton: {
-        minHeight: 45,
-        backgroundColor: COLORS.primary,
-        borderRadius: 11,
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingHorizontal: 10,
-    },
-
-    matchText: {
-        fontSize: 14,
-        fontWeight: FONT_WEIGHT.bold,
-        color: '#FFFFFF',
-        textAlign: 'center',
-    },
-
-    footerDescription: {
-        fontSize: 11,
-        lineHeight: 16,
-        color: '#64748B',
-        textAlign: 'center',
-        marginTop: 10,
-        paddingHorizontal: 5,
-    },
-});
