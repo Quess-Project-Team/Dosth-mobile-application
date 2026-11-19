@@ -134,7 +134,7 @@ export default function CustomerActivityScreen() {
               <Ionicons
                 name="time-outline"
                 size={28}
-                color={COLORS.primary}
+                color="#6D4DB3"
               />
             </View>
 
