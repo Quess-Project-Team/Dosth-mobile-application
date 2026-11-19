@@ -10,11 +10,12 @@ import {
 export const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#F8F6FC',
   },
 
   scrollView: {
     flex: 1,
+    backgroundColor: '#F8F6FC',
   },
 
   content: {
@@ -40,11 +41,11 @@ export const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 26,
     fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.text,
+    color: '#392276',
   },
 
   startedBadge: {
-    backgroundColor: '#E1F7E9',
+    backgroundColor: '#EEE8FA',
     borderRadius: BORDER_RADIUS.full,
     paddingHorizontal: 11,
     paddingVertical: 6,
@@ -53,14 +54,14 @@ export const styles = StyleSheet.create({
   startedBadgeText: {
     fontSize: 11,
     fontWeight: FONT_WEIGHT.semibold,
-    color: '#166534',
+    color: '#392276',
   },
 
   // Timer Card
   timerCard: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#CBBBEA',
     borderRadius: 16,
     minHeight: 139,
     paddingHorizontal: SPACING.md,
@@ -80,7 +81,7 @@ export const styles = StyleSheet.create({
     fontSize: 46,
     lineHeight: 55,
     fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.text,
+    color: 	'#392276',
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
@@ -97,7 +98,7 @@ export const styles = StyleSheet.create({
   billingCard: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 	'#CBBBEA',
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingTop: 14,
@@ -122,7 +123,7 @@ export const styles = StyleSheet.create({
   billingValue: {
     fontSize: 12,
     fontWeight: FONT_WEIGHT.medium,
-    color: COLORS.text,
+    color: '#392276',
     textAlign: 'right',
   },
 
@@ -137,7 +138,7 @@ export const styles = StyleSheet.create({
   overtimeCard: {
     backgroundColor: COLORS.surface,
     borderWidth: 1.5,
-    borderColor: COLORS.primary,
+    borderColor: '#6D4DB3',
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 14,
@@ -147,7 +148,7 @@ export const styles = StyleSheet.create({
   overtimeTitle: {
     fontSize: 14,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.text,
+    color: 	'#392276',
     marginBottom: 9,
   },
 
@@ -166,7 +167,7 @@ export const styles = StyleSheet.create({
   approveButton: {
     flex: 1,
     height: 43,
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#392276',
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
@@ -184,7 +185,7 @@ export const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#CBBBEA',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -192,13 +193,13 @@ export const styles = StyleSheet.create({
   declineText: {
     fontSize: 14,
     fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.text,
+    color: '#392276',
   },
 
   decisionResult: {
     minHeight: 43,
     borderRadius: 10,
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: '#EEE8FA',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: SPACING.sm,
@@ -207,7 +208,7 @@ export const styles = StyleSheet.create({
   decisionText: {
     fontSize: 13,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.primary,
+    color: '#392276',
     textAlign: 'center',
   },
 
