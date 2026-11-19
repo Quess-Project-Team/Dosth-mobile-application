@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
+  Animated,
   Platform,
   ScrollView,
   StyleSheet,
   View,
+  Text,
+  TouchableOpacity,
 } from 'react-native';
 
 import AppCard from '../../common/AppCard';
@@ -16,6 +19,8 @@ import {
   COLORS,
   SPACING,
 } from '../../../constants/theme';
+
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 export interface HelperDetails {
   fullName: string;
@@ -53,9 +58,35 @@ export default function HelperDetailsForm({
     pinCode: initialValues?.pinCode ?? '',
   });
 
-  const [errors, setErrors] = useState<HelperDetailsErrors>({});
+  const [errors, setErrors] =
+    useState<HelperDetailsErrors>({});
 
-  // Synchronize the mobile number when profile/auth data becomes available.
+  const [showDatePicker, setShowDatePicker] = useState(false);
+
+  const [selectedDate, setSelectedDate] = useState<Date>(
+    initialValues?.dateOfBirth
+      ? new Date(initialValues.dateOfBirth + 'T00:00:00')
+      : new Date(2000, 0, 1),
+  );
+
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(18)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 450,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 450,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [fadeAnim, slideAnim]);
+
   useEffect(() => {
     if (initialMobileNumber) {
       setDetails((previous) => ({
@@ -81,6 +112,36 @@ export default function HelperDetailsForm({
     }));
   };
 
+  const formatDate = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+  };
+
+  const formatDisplayDate = (dateString: string): string => {
+    if (!dateString) return '';
+
+    const [year, month, day] = dateString.split('-');
+
+    return `${day}/${month}/${year}`;
+  };
+
+  const handleNativeDateChange = (
+    event: any,
+    date?: Date,
+  ) => {
+    if (Platform.OS !== 'ios') {
+      setShowDatePicker(false);
+    }
+
+    if (date && event.type !== 'dismissed') {
+      setSelectedDate(date);
+      updateField('dateOfBirth', formatDate(date));
+    }
+  };
+
   const validateForm = (): boolean => {
     const nextErrors: HelperDetailsErrors = {};
 
@@ -98,7 +159,7 @@ export default function HelperDetailsForm({
         'Date of birth is required.';
     } else {
       const dob = new Date(
-        `${details.dateOfBirth}T00:00:00`,
+        details.dateOfBirth + 'T00:00:00',
       );
 
       const today = new Date();
@@ -136,11 +197,130 @@ export default function HelperDetailsForm({
   };
 
   const handleContinue = () => {
-    if (!validateForm()) {
-      return;
-    }
+    if (!validateForm()) return;
 
     onContinue(details);
+  };
+
+  const renderDateOfBirthPicker = () => {
+    // WEB: Browser-native calendar
+    if (Platform.OS === 'web') {
+      return (
+        <View style={styles.dateFieldContainer}>
+          <Text style={styles.inputLabel}>Date of birth</Text>
+
+          <View
+            style={[
+              styles.webDatePickerWrapper,
+              errors.dateOfBirth && styles.datePickerError,
+            ]}
+          >
+            <input
+              type="date"
+              value={details.dateOfBirth}
+              max={formatDate(new Date())}
+              min="1900-01-01"
+              onChange={(event) => {
+                updateField(
+                  'dateOfBirth',
+                  event.target.value,
+                );
+              }}
+              style={{
+                width: '100%',
+                height: 52,
+                padding: '0 14px',
+                border: 'none',
+                outline: 'none',
+                backgroundColor: 'transparent',
+                color: COLORS.text,
+                fontSize: 14,
+                fontFamily: 'inherit',
+                cursor: 'pointer',
+              }}
+            />
+          </View>
+
+          {errors.dateOfBirth && (
+            <Text style={styles.dateErrorText}>
+              {errors.dateOfBirth}
+            </Text>
+          )}
+        </View>
+      );
+    }
+
+    // MOBILE: Native date picker
+    return (
+      <View style={styles.dateFieldContainer}>
+        <Text style={styles.inputLabel}>Date of birth</Text>
+
+        <TouchableOpacity
+          style={[
+            styles.datePickerButton,
+            errors.dateOfBirth && styles.datePickerError,
+          ]}
+          activeOpacity={0.75}
+          onPress={() => setShowDatePicker(true)}
+        >
+          <View style={styles.datePickerContent}>
+            <View style={styles.dateIconContainer}>
+              <View style={styles.calendarIcon}>
+                <View style={styles.calendarTop} />
+                <View style={styles.calendarDots}>
+                  <View style={styles.calendarDot} />
+                  <View style={styles.calendarDot} />
+                  <View style={styles.calendarDot} />
+                  <View style={styles.calendarDot} />
+                </View>
+              </View>
+            </View>
+
+            <View style={styles.dateTextContainer}>
+              <Text
+                style={[
+                  styles.dateValue,
+                  !details.dateOfBirth && styles.datePlaceholder,
+                ]}
+              >
+                {details.dateOfBirth
+                  ? formatDisplayDate(details.dateOfBirth)
+                  : 'Select your date of birth'}
+              </Text>
+
+              <Text style={styles.dateHint}>
+                Tap to select your birth date
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.datePickerArrow}>
+            <Text style={styles.datePickerArrowText}>›</Text>
+          </View>
+        </TouchableOpacity>
+
+        {errors.dateOfBirth && (
+          <Text style={styles.dateErrorText}>
+            {errors.dateOfBirth}
+          </Text>
+        )}
+
+        {showDatePicker && (
+          <DateTimePicker
+            value={selectedDate}
+            mode="date"
+            display={
+              Platform.OS === 'ios'
+                ? 'spinner'
+                : 'calendar'
+            }
+            maximumDate={new Date()}
+            minimumDate={new Date(1900, 0, 1)}
+            onChange={handleNativeDateChange}
+          />
+        )}
+      </View>
+    );
   };
 
   return (
@@ -151,109 +331,159 @@ export default function HelperDetailsForm({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <SectionHeader
-          title="Your details"
-          subtitle="Tell us a little about yourself to get started."
-        />
+        <Animated.View
+          style={{
+            opacity: fadeAnim,
+            transform: [{ translateY: slideAnim }],
+          }}
+        >
+          <SectionHeader
+            title="Your details"
+            subtitle="Tell us a little about yourself to get started."
+          />
 
-        <AppCard>
-          <View style={styles.form}>
-            <AppTextInput
-              label="Full name"
-              placeholder="Enter your full name"
-              value={details.fullName}
-              onChangeText={(value) =>
-                updateField('fullName', value)
-              }
-              autoCapitalize="words"
-              error={errors.fullName}
-            />
+          {/* Personal Information */}
+          <View style={styles.sectionHeading}>
+            <View style={styles.sectionIcon}>
+              <View style={styles.sectionIconInner} />
+            </View>
 
-            <AppTextInput
-              label="Mobile number"
-              placeholder="Enter your 10-digit mobile number"
-              value={details.mobileNumber}
-              onChangeText={(value) =>
-                updateField(
-                  'mobileNumber',
-                  value.replace(/\D/g, '').slice(0, 10),
-                )
-              }
-              keyboardType="phone-pad"
-              maxLength={10}
-              error={errors.mobileNumber}
-            />
-
-            <AppTextInput
-              label="Date of birth"
-              value={details.dateOfBirth}
-              onChangeText={(value) =>
-                updateField('dateOfBirth', value)
-              }
-              placeholder="YYYY-MM-DD"
-              {...(Platform.OS === 'web'
-                ? ({ type: 'date' } as any)
-                : {})}
-              error={errors.dateOfBirth}
-            />
-
-            <AppTextInput
-              label="Complete address"
-              placeholder="House number, street, locality"
-              value={details.address}
-              onChangeText={(value) =>
-                updateField('address', value)
-              }
-              multiline
-              numberOfLines={3}
-              textAlignVertical="top"
-              style={styles.addressInput}
-              error={errors.address}
-            />
-
-            <AppTextInput
-              label="City"
-              placeholder="Enter your city"
-              value={details.city}
-              onChangeText={(value) =>
-                updateField('city', value)
-              }
-              autoCapitalize="words"
-              error={errors.city}
-            />
-
-            <AppTextInput
-              label="State"
-              placeholder="Enter your state"
-              value={details.state}
-              onChangeText={(value) =>
-                updateField('state', value)
-              }
-              autoCapitalize="words"
-              error={errors.state}
-            />
-
-            <AppTextInput
-              label="PIN code"
-              placeholder="Enter your 6-digit PIN code"
-              value={details.pinCode}
-              onChangeText={(value) =>
-                updateField(
-                  'pinCode',
-                  value.replace(/\D/g, '').slice(0, 6),
-                )
-              }
-              keyboardType="number-pad"
-              maxLength={6}
-              error={errors.pinCode}
-            />
+            <View style={styles.sectionHeadingText}>
+              <View style={styles.sectionTitleRow}>
+                <View>
+                  <Text style={styles.sectionTitle}>
+                    Personal information
+                  </Text>
+                  <Text style={styles.sectionSubtitle}>
+                    Your basic identity details
+                  </Text>
+                </View>
+              </View>
+            </View>
           </View>
-        </AppCard>
+
+          <AppCard>
+            <View style={styles.form}>
+              <AppTextInput
+                label="Full name"
+                placeholder="Enter your full name"
+                value={details.fullName}
+                onChangeText={(value) =>
+                  updateField('fullName', value)
+                }
+                autoCapitalize="words"
+                error={errors.fullName}
+              />
+
+              <AppTextInput
+                label="Mobile number"
+                placeholder="Enter your 10-digit mobile number"
+                value={details.mobileNumber}
+                onChangeText={(value) =>
+                  updateField(
+                    'mobileNumber',
+                    value.replace(/\D/g, '').slice(0, 10),
+                  )
+                }
+                keyboardType="phone-pad"
+                maxLength={10}
+                error={errors.mobileNumber}
+              />
+
+              {renderDateOfBirthPicker()}
+            </View>
+          </AppCard>
+
+          {/* Address Information */}
+          <View style={[styles.sectionHeading, styles.addressHeading]}>
+            <View style={styles.sectionIcon}>
+              <View style={styles.sectionIconInner} />
+            </View>
+
+            <View style={styles.sectionHeadingText}>
+              <Text style={styles.sectionTitle}>
+                Address information
+              </Text>
+              <Text style={styles.sectionSubtitle}>
+                Where you currently reside
+              </Text>
+            </View>
+          </View>
+
+          <AppCard>
+            <View style={styles.form}>
+              <AppTextInput
+                label="Complete address"
+                placeholder="House number, street, locality"
+                value={details.address}
+                onChangeText={(value) =>
+                  updateField('address', value)
+                }
+                multiline
+                numberOfLines={3}
+                textAlignVertical="top"
+                style={styles.addressInput}
+                error={errors.address}
+              />
+
+              <AppTextInput
+                label="City"
+                placeholder="Enter your city"
+                value={details.city}
+                onChangeText={(value) =>
+                  updateField('city', value)
+                }
+                autoCapitalize="words"
+                error={errors.city}
+              />
+
+              <AppTextInput
+                label="State"
+                placeholder="Enter your state"
+                value={details.state}
+                onChangeText={(value) =>
+                  updateField('state', value)
+                }
+                autoCapitalize="words"
+                error={errors.state}
+              />
+
+              <AppTextInput
+                label="PIN code"
+                placeholder="Enter your 6-digit PIN code"
+                value={details.pinCode}
+                onChangeText={(value) =>
+                  updateField(
+                    'pinCode',
+                    value.replace(/\D/g, '').slice(0, 6),
+                  )
+                }
+                keyboardType="number-pad"
+                maxLength={6}
+                error={errors.pinCode}
+              />
+            </View>
+          </AppCard>
+
+          {/* Privacy Note */}
+          <View style={styles.privacyNote}>
+            <View style={styles.privacyIndicator} />
+
+            <View style={styles.privacyTextContainer}>
+              <Text style={styles.privacyTitle}>
+                Your information is safe
+              </Text>
+              <Text style={styles.privacyDescription}>
+                Your details are used to set up your helper profile.
+              </Text>
+            </View>
+          </View>
+        </Animated.View>
 
         <View style={styles.bottomSpacing} />
       </ScrollView>
 
-      {/* Fixed bottom action */}
+      {/* Fixed Bottom Action */}
       <View style={styles.footer}>
         <AppButton
           title="Continue"
@@ -277,7 +507,59 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    padding: SPACING.lg,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.lg,
+    paddingBottom: SPACING.md,
+  },
+
+  sectionHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: SPACING.lg,
+    marginBottom: SPACING.md,
+    gap: SPACING.sm,
+  },
+
+  sectionHeadingText: {
+    flex: 1,
+  },
+
+  sectionIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: COLORS.primaryLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  sectionIconInner: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: COLORS.primary,
+  },
+
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  sectionTitle: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+
+  sectionSubtitle: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    marginTop: 3,
+  },
+
+  addressHeading: {
+    marginTop: SPACING.xl,
   },
 
   form: {
@@ -289,10 +571,167 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.md,
   },
 
+  /* DOB Picker */
+  dateFieldContainer: {
+    gap: 8,
+  },
+
+  inputLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+
+  webDatePickerWrapper: {
+    minHeight: 54,
+    justifyContent: 'center',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    overflow: 'hidden',
+  },
+
+  datePickerButton: {
+    minHeight: 66,
+    paddingHorizontal: SPACING.md,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  datePickerError: {
+    borderColor: COLORS.error,
+  },
+
+  datePickerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    flex: 1,
+  },
+
+  dateIconContainer: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  calendarIcon: {
+    width: 17,
+    height: 17,
+    borderWidth: 1.6,
+    borderColor: COLORS.primary,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+
+  calendarTop: {
+    height: 4,
+    backgroundColor: COLORS.primary,
+  },
+
+  calendarDots: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 2,
+    paddingTop: 3,
+  },
+
+  calendarDot: {
+    width: 3,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: COLORS.primary,
+  },
+
+  dateTextContainer: {
+    flex: 1,
+  },
+
+  dateValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+
+  datePlaceholder: {
+    color: COLORS.textTertiary,
+    fontWeight: '500',
+  },
+
+  dateHint: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginTop: 3,
+  },
+
+  datePickerArrow: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  datePickerArrowText: {
+    fontSize: 24,
+    color: COLORS.textSecondary,
+  },
+
+  dateErrorText: {
+    color: COLORS.error,
+    fontSize: 12,
+    marginTop: 2,
+  },
+
+  /* Privacy Note */
+  privacyNote: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.sm,
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 14,
+    padding: SPACING.md,
+    marginTop: SPACING.lg,
+  },
+
+  privacyIndicator: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.primary,
+    marginTop: 5,
+  },
+
+  privacyTextContainer: {
+    flex: 1,
+  },
+
+  privacyTitle: {
+    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+
+  privacyDescription: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 3,
+  },
+
   footer: {
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
   },
