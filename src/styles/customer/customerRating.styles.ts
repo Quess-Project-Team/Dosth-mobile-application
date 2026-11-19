@@ -138,7 +138,7 @@ export const styles = StyleSheet.create({
 
     commentLabel: {
         width: '100%',
-        color: COLORS.textSecondary,
+        color: 	'#392276',
         fontSize: 12,
         fontWeight: FONT_WEIGHT.semibold,
         marginBottom: 7,
@@ -149,8 +149,8 @@ export const styles = StyleSheet.create({
         minHeight: 84,
         borderRadius: 11,
         borderWidth: 1,
-        borderColor: '#C9D0CC',
-        backgroundColor: COLORS.surface,
+        borderColor: '#CBBBEA',
+        backgroundColor: '#FFFFFF',
         paddingHorizontal: 13,
         paddingVertical: 12,
         fontSize: 13,
@@ -164,13 +164,13 @@ export const styles = StyleSheet.create({
         paddingHorizontal: 18,
         paddingTop: 9,
         paddingBottom: 6,
-        backgroundColor: COLORS.background,
+        backgroundColor: '#F8F6FC',
     },
 
     submitButton: {
         height: 48,
         borderRadius: 11,
-        backgroundColor: COLORS.primary,
+        backgroundColor: '#392276',
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -188,7 +188,7 @@ export const styles = StyleSheet.create({
     },
 
     skipText: {
-        color: COLORS.primary,
+        color: '#6D4DB3',
         fontSize: 12,
         fontWeight: FONT_WEIGHT.semibold,
     },
