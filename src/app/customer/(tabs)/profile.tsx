@@ -84,7 +84,7 @@ export default function CustomerProfileScreen() {
             <Ionicons
               name="person-outline"
               size={32}
-              color={COLORS.primary}
+              color="#6D4DB3"
             />
           </View>
 
@@ -111,7 +111,7 @@ export default function CustomerProfileScreen() {
               <Ionicons
                 name="person-outline"
                 size={20}
-                color={COLORS.primary}
+                color="#6D4DB3"
               />
             </View>
 
@@ -134,7 +134,7 @@ export default function CustomerProfileScreen() {
               <Ionicons
                 name="call-outline"
                 size={20}
-                color={COLORS.primary}
+                color="#6D4DB3"
               />
             </View>
 
@@ -159,7 +159,7 @@ export default function CustomerProfileScreen() {
               <Ionicons
                 name="shield-checkmark-outline"
                 size={20}
-                color={COLORS.primary}
+                color="#6D4DB3"
               />
             </View>
 
