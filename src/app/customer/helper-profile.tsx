@@ -126,25 +126,25 @@ const WORK_SAMPLES = [
         id: '1',
         label: 'Before',
         description: 'Kitchen deep clean',
-        background: '#DCE9E6',
+        background: '#E5DDF3',
     },
     {
         id: '2',
         label: 'After',
         description: 'Kitchen deep clean',
-        background: '#E4F0EC',
+        background: '#EEE8FA',
     },
     {
         id: '3',
         label: 'After',
         description: 'Bathroom tiles and fittings',
-        background: '#DCEAE7',
+        background: '#DDD0F0',
     },
     {
         id: '4',
         label: 'After',
         description: 'Move-in cleaning, 2 BHK',
-        background: '#E3EEEB',
+        background: '#F0EAF8',
     },
 ];
 
@@ -277,7 +277,7 @@ export default function HelperProfileScreen() {
                             <Ionicons
                                 name="chevron-back"
                                 size={22}
-                                color="#172024"
+                                color="#392276"
                             />
                         </Pressable>
 
@@ -557,7 +557,7 @@ export default function HelperProfileScreen() {
                             <Ionicons
                                 name="images-outline"
                                 size={31}
-                                color="#8BA8A1"
+                                color="#6D4DB3"
                             />
 
                             <Text style={styles.emptyGalleryTitle}>
@@ -641,7 +641,7 @@ export default function HelperProfileScreen() {
                             <Ionicons
                                 name="chatbubbles-outline"
                                 size={26}
-                                color="#8BA8A1"
+                                color="#6D4DB3"
                             />
 
                             <Text style={styles.emptyReviewTitle}>
