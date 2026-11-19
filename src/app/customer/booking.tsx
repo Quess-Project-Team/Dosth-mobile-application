@@ -180,7 +180,7 @@ export default function CustomerBookingScreen() {
                     <Ionicons
                         name="chevron-back"
                         size={24}
-                        color={COLORS.text}
+                        color="#392276"
                     />
                 </Pressable>
 
@@ -327,8 +327,10 @@ export default function CustomerBookingScreen() {
                         <View style={styles.mapVerticalThree} />
                         <View style={styles.mapHorizontal} />
 
-                        <View style={styles.mapPinShadow}>
-                            <View style={styles.mapPin} />
+                        <View style={styles.mapPinCenter} pointerEvents="none">
+                            <View style={styles.mapPinShadow}>
+                                <View style={styles.mapPin} />
+                            </View>
                         </View>
                     </View>
 
