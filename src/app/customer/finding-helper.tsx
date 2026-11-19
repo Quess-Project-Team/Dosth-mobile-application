@@ -1,32 +1,18 @@
 
 import React from 'react';
-
 import {
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
-
-import {
-  router,
-  useLocalSearchParams,
-} from 'expo-router';
-
+import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-
 import { platformAlert } from '../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
-
-import {
-  COLORS,
-  SPACING,
-  BORDER_RADIUS,
-  FONT_WEIGHT,
-} from '../../constants/theme';
+import { styles } from '../../styles/customer/customerFindingHelper.styles';
 
 type BookingParams = {
   service?: string;
@@ -112,20 +98,19 @@ export default function FindingHelperScreen() {
       : {}),
   };
 
-  // UPDATED: Release browser focus before returning to Page 4.
+  // Release focus before returning to booking.
   const handleCancel = () => {
     platformAlert.confirm(
       'Cancel helper search?',
       'Do you want to stop the helper-search preview and return to booking details?',
       () => {
         releaseNavigationFocus();
-
         router.replace('/customer/booking');
       }
     );
   };
 
-  // UPDATED: Release focus before navigating to Page 6.
+  // Navigate to No Helper screen.
   const handleNoHelperPreview = () => {
     releaseNavigationFocus();
 
@@ -135,7 +120,7 @@ export default function FindingHelperScreen() {
     });
   };
 
-  // UPDATED: Release focus before navigating to Page 7.
+  // Navigate to Helper on the Way screen.
   const handleHelperAcceptedPreview = () => {
     releaseNavigationFocus();
 
@@ -289,7 +274,7 @@ export default function FindingHelperScreen() {
               </Text>
 
               <View style={styles.demoActionsRow}>
-                {/* Navigate to Page 6 */}
+                {/* Navigate to No Helper */}
                 <Pressable
                   style={styles.demoOutcomeButton}
                   onPress={handleNoHelperPreview}
@@ -301,7 +286,7 @@ export default function FindingHelperScreen() {
                   </Text>
                 </Pressable>
 
-                {/* Navigate to Page 7 */}
+                {/* Navigate to Helper on the Way */}
                 <Pressable
                   style={[
                     styles.demoOutcomeButton,
@@ -335,287 +320,3 @@ export default function FindingHelperScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#E7ECE7',
-  },
-
-  screen: {
-    flex: 1,
-    backgroundColor: '#E7ECE7',
-  },
-
-  // MAP BACKGROUND
-
-  mapArea: {
-    flex: 1,
-    position: 'relative',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    backgroundColor: '#E7ECE7',
-  },
-
-  verticalGridLine: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: 1,
-    backgroundColor: '#D3DCD3',
-  },
-
-  horizontalGridLine: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    height: 1,
-    backgroundColor: '#D3DCD3',
-  },
-
-  // RADAR SEARCH CIRCLES
-
-  outerRing: {
-    borderWidth: 1.5,
-    borderColor: '#A7CBC5',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  middleRing: {
-    borderWidth: 1.5,
-    borderColor: '#70B1A6',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  innerRing: {
-    borderWidth: 1.5,
-    borderColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  centerPinOuter: {
-    width: 23,
-    height: 23,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    elevation: 3,
-  },
-
-  centerPin: {
-    width: 13,
-    height: 13,
-    borderRadius: 7,
-    backgroundColor: COLORS.primary,
-  },
-
-  helperDotOne: {
-    position: 'absolute',
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: '#171B1F',
-    borderWidth: 1,
-    borderColor: COLORS.surface,
-    top: '32%',
-    left: '22%',
-  },
-
-  helperDotTwo: {
-    position: 'absolute',
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: '#171B1F',
-    borderWidth: 1,
-    borderColor: COLORS.surface,
-    top: '15%',
-    right: '27%',
-  },
-
-  helperDotThree: {
-    position: 'absolute',
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: '#171B1F',
-    borderWidth: 1,
-    borderColor: COLORS.surface,
-    bottom: '9%',
-    left: '54%',
-  },
-
-  // BOTTOM INFORMATION PANEL
-
-  bottomPanel: {
-    width: '100%',
-    maxWidth: 600,
-    maxHeight: '72%',
-    alignSelf: 'center',
-    backgroundColor: COLORS.background,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    paddingTop: SPACING.md,
-    paddingHorizontal: SPACING.md,
-    paddingBottom: SPACING.sm,
-  },
-
-  panelScroll: {
-    flexGrow: 0,
-  },
-
-  panelContent: {
-    paddingBottom: SPACING.xs,
-  },
-
-  title: {
-    fontSize: 20,
-    lineHeight: 27,
-    fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.text,
-    marginBottom: 10,
-  },
-
-  description: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: COLORS.textSecondary,
-    marginBottom: SPACING.md,
-  },
-
-  // PROGRESS BAR
-
-  progressTrack: {
-    height: 6,
-    width: '100%',
-    backgroundColor: '#DFE3DF',
-    borderRadius: BORDER_RADIUS.full,
-    overflow: 'hidden',
-    marginBottom: SPACING.sm,
-  },
-
-  progressFill: {
-    width: '40%',
-    height: '100%',
-    backgroundColor: COLORS.primary,
-    borderRadius: BORDER_RADIUS.full,
-  },
-
-  // SEARCH INFORMATION
-
-  searchInfoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: SPACING.md,
-    gap: SPACING.sm,
-  },
-
-  searchInfoText: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-  },
-
-  // BOOKING SUMMARY
-
-  bookingCard: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.md,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    marginBottom: SPACING.md,
-  },
-
-  bookingTitle: {
-    fontSize: 14,
-    fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.text,
-    marginBottom: 3,
-  },
-
-  bookingSubtitle: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-  },
-
-  // DEMO OUTCOME BUTTONS
-
-  demoActions: {
-    marginBottom: SPACING.md,
-  },
-
-  demoActionsTitle: {
-    fontSize: 12,
-    fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.text,
-    marginBottom: 4,
-  },
-
-  demoActionsDescription: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: COLORS.textSecondary,
-    marginBottom: SPACING.sm,
-  },
-
-  demoActionsRow: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-  },
-
-  demoOutcomeButton: {
-    flex: 1,
-    minHeight: 43,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SPACING.xs,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.md,
-  },
-
-  demoOutcomeText: {
-    fontSize: 12,
-    fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.text,
-  },
-
-  demoAcceptedButton: {
-    backgroundColor: COLORS.primaryLight,
-    borderColor: COLORS.primary,
-  },
-
-  demoAcceptedText: {
-    fontSize: 12,
-    fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.primary,
-  },
-
-  // CANCEL ACTION
-
-  cancelButton: {
-    minHeight: 47,
-    borderWidth: 1,
-    borderColor: '#C9D1CB',
-    borderRadius: BORDER_RADIUS.md,
-    backgroundColor: COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  cancelButtonText: {
-    fontSize: 14,
-    fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.text,
-  },
-});

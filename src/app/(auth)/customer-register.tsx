@@ -110,6 +110,7 @@ export default function CustomerRegisterScreen() {
             title="Create your customer account"
             subtitle="Join Dosth to find trusted help nearby."
           />
+          <View style={styles.headerExtension} />
           <View style={styles.formPanel}>
             <View style={styles.form}>
               <AppTextInput
@@ -117,7 +118,13 @@ export default function CustomerRegisterScreen() {
                 placeholder="Enter your full name"
                 style={styles.registerInput}
                 value={fullName}
-                onChangeText={setFullName}
+                onChangeText={(value) => {
+                  setFullName(value);
+                  setErrors((previous) => ({
+                    ...previous,
+                    fullName: '',
+                  }));
+                }}
                 autoCapitalize="words"
                 error={errors.fullName}
               />
@@ -136,7 +143,7 @@ export default function CustomerRegisterScreen() {
               <AppTextInput
                 label="Mobile Number"
                 placeholder="Enter your 10-digit mobile number"
-                style={styles.registerInput}
+                style={[styles.registerInput, styles.mobileInput]}
                 value={mobile}
                 onChangeText={setMobile}
                 keyboardType="phone-pad"

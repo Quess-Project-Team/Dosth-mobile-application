@@ -121,8 +121,10 @@ export default function LoginScreen() {
                 : 'Login to your helper account to receive job requests.'
             }
             showHelperBadge={!isCustomer}
+            showCustomerBadge={isCustomer}
           />
-
+          <View style={styles.headerExtension} />
+          <View style={styles.formPanel} pointerEvents="none"></View>
           {/* Login form */}
           <View style={styles.formPanel}>
             <View style={styles.formContent}>

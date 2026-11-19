@@ -1,6 +1,5 @@
-
 import React from 'react';
-
+import { styles } from '../../styles/customer/customerHelperProfile.styles';
 import {
     Pressable,
     ScrollView,
@@ -20,12 +19,6 @@ import {
 } from '../../constants/theme';
 
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
-// import { platformAlert } from '../../utils/platformAlert';
-
-// Page 13 — Reusable Helper Profile
-// Frontend demonstration data.
-// Actual details, verification, photos and reviews
-// will be supplied through backend APIs.
 
 type HelperId = 'ravi' | 'meena' | 'suresh';
 
@@ -133,25 +126,25 @@ const WORK_SAMPLES = [
         id: '1',
         label: 'Before',
         description: 'Kitchen deep clean',
-        background: '#DCE9E6',
+        background: '#E5DDF3',
     },
     {
         id: '2',
         label: 'After',
         description: 'Kitchen deep clean',
-        background: '#E4F0EC',
+        background: '#EEE8FA',
     },
     {
         id: '3',
         label: 'After',
         description: 'Bathroom tiles and fittings',
-        background: '#DCEAE7',
+        background: '#DDD0F0',
     },
     {
         id: '4',
         label: 'After',
         description: 'Move-in cleaning, 2 BHK',
-        background: '#E3EEEB',
+        background: '#F0EAF8',
     },
 ];
 
@@ -284,7 +277,7 @@ export default function HelperProfileScreen() {
                             <Ionicons
                                 name="chevron-back"
                                 size={22}
-                                color="#172024"
+                                color="#392276"
                             />
                         </Pressable>
 
@@ -564,7 +557,7 @@ export default function HelperProfileScreen() {
                             <Ionicons
                                 name="images-outline"
                                 size={31}
-                                color="#8BA8A1"
+                                color="#6D4DB3"
                             />
 
                             <Text style={styles.emptyGalleryTitle}>
@@ -648,7 +641,7 @@ export default function HelperProfileScreen() {
                             <Ionicons
                                 name="chatbubbles-outline"
                                 size={26}
-                                color="#8BA8A1"
+                                color="#6D4DB3"
                             />
 
                             <Text style={styles.emptyReviewTitle}>
@@ -684,376 +677,3 @@ export default function HelperProfileScreen() {
         </SafeAreaView>
     );
 }
-
-const styles = StyleSheet.create({
-    safeArea: {
-        flex: 1,
-        backgroundColor: '#F8F8F6',
-    },
-
-    scrollView: {
-        flex: 1,
-    },
-
-    content: {
-        width: '100%',
-        maxWidth: 600,
-        alignSelf: 'center',
-        paddingHorizontal: 18,
-        paddingTop: 13,
-        paddingBottom: 24,
-        gap: 10,
-    },
-
-    // Navigation
-    navigation: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 9,
-        marginBottom: 5,
-    },
-
-    backButton: {
-        width: 27,
-        height: 28,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-
-    pageHeading: {
-        fontSize: 15,
-        fontWeight: FONT_WEIGHT.bold,
-        color: '#141B20',
-    },
-
-    // Profile header
-    profileHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        paddingVertical: 5,
-        paddingHorizontal: 2,
-    },
-
-    avatar: {
-        width: 64,
-        height: 64,
-        borderRadius: 32,
-        backgroundColor: '#D2E6E3',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-
-    avatarText: {
-        fontSize: 20,
-        fontWeight: FONT_WEIGHT.bold,
-    },
-
-    profileDetails: {
-        flex: 1,
-        minWidth: 0,
-    },
-
-    helperName: {
-        fontSize: 19,
-        fontWeight: FONT_WEIGHT.bold,
-        color: '#141B20',
-        marginBottom: 3,
-    },
-
-    profileSubtitle: {
-        fontSize: 11,
-        lineHeight: 16,
-        color: '#64748B',
-        marginBottom: 7,
-    },
-
-    verificationRow: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: 7,
-    },
-
-    verifiedBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        backgroundColor: '#DCFCE7',
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 15,
-    },
-
-    verifiedText: {
-        color: '#166534',
-        fontSize: 10,
-        fontWeight: FONT_WEIGHT.semibold,
-    },
-
-    addressVerified: {
-        backgroundColor: '#E6F0ED',
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 15,
-    },
-
-    addressVerifiedText: {
-        color: '#22675C',
-        fontSize: 10,
-        fontWeight: FONT_WEIGHT.medium,
-    },
-
-    // Statistics
-    statsCard: {
-        flexDirection: 'row',
-        backgroundColor: '#FFFFFF',
-        borderWidth: 1,
-        borderColor: '#E2E5E2',
-        borderRadius: 15,
-        paddingVertical: 15,
-        paddingHorizontal: 4,
-    },
-
-    statItem: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 4,
-    },
-
-    statValue: {
-        fontSize: 16,
-        fontWeight: FONT_WEIGHT.bold,
-        color: '#141B20',
-    },
-
-    statLabel: {
-        fontSize: 11,
-        color: '#64748B',
-        textAlign: 'center',
-    },
-
-    // Shared cards
-    card: {
-        backgroundColor: '#FFFFFF',
-        borderWidth: 1,
-        borderColor: '#E2E5E2',
-        borderRadius: 15,
-        padding: 14,
-    },
-
-    sectionTitle: {
-        fontSize: 14,
-        fontWeight: FONT_WEIGHT.bold,
-        color: '#141B20',
-        marginBottom: 7,
-    },
-
-    bodyText: {
-        fontSize: 12,
-        lineHeight: 18,
-        color: '#374151',
-    },
-
-    emptyInformation: {
-        fontSize: 12,
-        lineHeight: 18,
-        color: '#64748B',
-    },
-
-    chipRow: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 6,
-    },
-
-    chip: {
-        backgroundColor: '#E5F2EE',
-        borderRadius: 12,
-        paddingHorizontal: 9,
-        paddingVertical: 5,
-    },
-
-    chipText: {
-        fontSize: 11,
-        fontWeight: FONT_WEIGHT.medium,
-        color: '#176D64',
-    },
-
-    sectionDivider: {
-        height: 1,
-        backgroundColor: '#EEF0EE',
-        marginVertical: 12,
-    },
-
-    sectionHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 10,
-        marginBottom: 5,
-    },
-
-    secondaryText: {
-        fontSize: 10,
-        color: '#64748B',
-    },
-
-    // Work gallery
-    workGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 9,
-    },
-
-    workItem: {
-        width: '48%',
-        flexGrow: 1,
-    },
-
-    workImage: {
-        height: 115,
-        borderRadius: 10,
-        justifyContent: 'flex-end',
-        padding: 7,
-    },
-
-    workLabel: {
-        alignSelf: 'flex-start',
-        backgroundColor: '#D5EAE4',
-        borderRadius: 5,
-        paddingHorizontal: 6,
-        paddingVertical: 3,
-    },
-
-    workLabelText: {
-        fontSize: 10,
-        fontWeight: FONT_WEIGHT.semibold,
-        color: '#115E59',
-    },
-
-    workDescription: {
-        fontSize: 10,
-        lineHeight: 14,
-        color: '#64748B',
-        marginTop: 5,
-    },
-
-    emptyGallery: {
-        minHeight: 260,
-        backgroundColor: '#E6F0ED',
-        borderRadius: 10,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingHorizontal: 24,
-        gap: 8,
-    },
-
-    emptyGalleryTitle: {
-        fontSize: 13,
-        fontWeight: FONT_WEIGHT.semibold,
-        color: '#315A53',
-        textAlign: 'center',
-    },
-
-    emptyGalleryDescription: {
-        fontSize: 11,
-        lineHeight: 17,
-        color: '#64748B',
-        textAlign: 'center',
-    },
-
-    photoDisclaimer: {
-        fontSize: 10,
-        lineHeight: 15,
-        color: '#64748B',
-        marginTop: 10,
-    },
-
-    // Reviews
-    reviewItem: {
-        marginBottom: 11,
-    },
-
-    reviewHeading: {
-        fontSize: 12,
-        fontWeight: FONT_WEIGHT.semibold,
-        color: '#141B20',
-        marginBottom: 3,
-    },
-
-    reviewBody: {
-        fontSize: 12,
-        lineHeight: 18,
-        color: '#374151',
-    },
-
-    reviewReply: {
-        fontSize: 11,
-        lineHeight: 16,
-        color: '#64748B',
-        marginTop: 5,
-    },
-
-    replyAuthor: {
-        fontWeight: FONT_WEIGHT.bold,
-        color: '#374151',
-    },
-
-    seeReviewsButton: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 8,
-    },
-
-    seeReviewsText: {
-        fontSize: 12,
-        fontWeight: FONT_WEIGHT.semibold,
-        color: COLORS.primary,
-    },
-
-    emptyReviews: {
-        minHeight: 105,
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 7,
-        paddingHorizontal: 16,
-    },
-
-    emptyReviewTitle: {
-        fontSize: 12,
-        fontWeight: FONT_WEIGHT.semibold,
-        color: '#315A53',
-        textAlign: 'center',
-    },
-
-    emptyReviewDescription: {
-        fontSize: 11,
-        lineHeight: 17,
-        color: '#64748B',
-        textAlign: 'center',
-    },
-
-    // Rate card
-    rateCard: {
-        backgroundColor: '#F4FAF8',
-        borderWidth: 1,
-        borderColor: '#DCE8E4',
-        borderRadius: 15,
-        padding: 14,
-    },
-
-    rateTitle: {
-        fontSize: 13,
-        fontWeight: FONT_WEIGHT.bold,
-        color: '#141B20',
-        marginBottom: 5,
-    },
-
-    rateDescription: {
-        fontSize: 11,
-        lineHeight: 17,
-        color: '#64748B',
-    },
-});

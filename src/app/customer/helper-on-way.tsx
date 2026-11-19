@@ -1,10 +1,8 @@
 
 import React from 'react';
-
 import {
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
   useWindowDimensions,
@@ -21,13 +19,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { platformAlert } from '../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
-
-import {
-  COLORS,
-  SPACING,
-  BORDER_RADIUS,
-  FONT_WEIGHT,
-} from '../../constants/theme';
+import { COLORS } from '../../constants/theme';
+import { styles } from '../../styles/customer/customerHelperOnWay.styles';
 
 type BookingParams = {
   service?: string;
@@ -314,7 +307,7 @@ export default function HelperOnWayScreen() {
               <Ionicons
                 name="information-circle-outline"
                 size={15}
-                color={COLORS.primary}
+                color="#E5A000"
               />
 
               <Text style={styles.demoNoticeText}>
@@ -336,7 +329,7 @@ export default function HelperOnWayScreen() {
               <Ionicons
                 name="play-circle-outline"
                 size={19}
-                color={COLORS.primary}
+                color="#392276"
               />
 
               <Text style={styles.previewJobButtonText}>
@@ -346,7 +339,7 @@ export default function HelperOnWayScreen() {
               <Ionicons
                 name="arrow-forward"
                 size={17}
-                color={COLORS.primary}
+                color="#392276"
               />
             </Pressable>
 
@@ -379,387 +372,3 @@ export default function HelperOnWayScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#E7ECE7',
-  },
-
-  screen: {
-    flex: 1,
-    backgroundColor: '#E7ECE7',
-  },
-
-  // MAP
-
-  mapArea: {
-    width: '100%',
-    position: 'relative',
-    overflow: 'hidden',
-    backgroundColor: '#E7ECE7',
-  },
-
-  verticalGridLine: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: 1,
-    backgroundColor: '#D5DDD5',
-  },
-
-  horizontalGridLine: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    height: 1,
-    backgroundColor: '#D5DDD5',
-  },
-
-  routeVertical: {
-    position: 'absolute',
-    left: '24%',
-    top: '67%',
-    height: '20%',
-    width: 3,
-    backgroundColor: '#777E80',
-  },
-
-  routeCorner: {
-    position: 'absolute',
-    left: '24%',
-    top: '63%',
-    width: 17,
-    height: 17,
-    borderTopWidth: 3,
-    borderLeftWidth: 3,
-    borderTopLeftRadius: 17,
-    borderColor: '#777E80',
-  },
-
-  routeHorizontal: {
-    position: 'absolute',
-    left: '28%',
-    top: '63%',
-    width: '35%',
-    height: 3,
-    backgroundColor: '#777E80',
-  },
-
-  helperMarkerOuter: {
-    position: 'absolute',
-    top: '59%',
-    left: '60%',
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 3,
-  },
-
-  helperMarker: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: COLORS.primary,
-  },
-
-  customerMarkerOuter: {
-    position: 'absolute',
-    top: '82%',
-    left: '21%',
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 3,
-  },
-
-  customerMarker: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: '#17191D',
-  },
-
-  // BOTTOM PANEL
-
-  bottomPanel: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    overflow: 'hidden',
-    marginTop: -8,
-    width: '100%',
-    maxWidth: 600,
-    alignSelf: 'center',
-  },
-
-  panelScroll: {
-    flex: 1,
-    minHeight: 0,
-  },
-
-  panelContent: {
-    paddingHorizontal: SPACING.md,
-    paddingTop: SPACING.lg,
-    paddingBottom: SPACING.md,
-  },
-
-  headingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: SPACING.sm,
-    marginBottom: SPACING.md,
-  },
-
-  title: {
-    flex: 1,
-    fontSize: 20,
-    fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.text,
-  },
-
-  etaBadge: {
-    backgroundColor: COLORS.primaryLight,
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-    borderRadius: BORDER_RADIUS.full,
-  },
-
-  etaText: {
-    fontSize: 11,
-    fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.primary,
-  },
-
-  // STATUS TRACKER
-
-  statusTracker: {
-    flexDirection: 'row',
-    gap: SPACING.xs,
-    marginBottom: SPACING.md,
-  },
-
-  statusItem: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 9,
-  },
-
-  statusBar: {
-    height: 5,
-    width: '100%',
-    borderRadius: BORDER_RADIUS.full,
-    backgroundColor: '#E1E5E1',
-  },
-
-  statusBarActive: {
-    backgroundColor: COLORS.primary,
-  },
-
-  statusLabel: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-  },
-
-  // HELPER CARD
-
-  helperCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.md,
-    marginBottom: SPACING.md,
-    gap: SPACING.sm,
-  },
-
-  avatar: {
-    width: 43,
-    height: 43,
-    borderRadius: 22,
-    backgroundColor: '#D2E8E4',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  avatarText: {
-    fontSize: 14,
-    fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.primary,
-  },
-
-  helperInfo: {
-    flex: 1,
-    minWidth: 0,
-  },
-
-  helperName: {
-    fontSize: 14,
-    fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.text,
-    marginBottom: 3,
-  },
-
-  helperMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 3,
-  },
-
-  helperMetaText: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-  },
-
-  profileLink: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-    textDecorationLine: 'underline',
-  },
-
-  // SAMPLE START OTP
-
-  otpCard: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.md,
-    marginBottom: SPACING.md,
-  },
-
-  otpTitle: {
-    fontSize: 14,
-    fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.text,
-    marginBottom: SPACING.md,
-  },
-
-  otpRow: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-    marginBottom: SPACING.md,
-  },
-
-  otpBox: {
-    width: 49,
-    height: 54,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.md,
-    backgroundColor: COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  otpDigit: {
-    fontSize: 25,
-    fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.text,
-  },
-
-  otpDescription: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: COLORS.textSecondary,
-  },
-
-  // DEMO NOTICE
-
-  demoNotice: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: SPACING.sm,
-    paddingHorizontal: SPACING.xs,
-  },
-
-  demoNoticeText: {
-    flex: 1,
-    fontSize: 11,
-    lineHeight: 16,
-    color: COLORS.textSecondary,
-  },
-
-  // FIXED BOTTOM ACTIONS
-
-  footer: {
-    gap: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-    paddingTop: SPACING.sm,
-    paddingBottom: SPACING.sm,
-    backgroundColor: COLORS.background,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-  },
-
-  previewJobButton: {
-    minHeight: 46,
-    paddingHorizontal: SPACING.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.sm,
-    backgroundColor: COLORS.primaryLight,
-    borderWidth: 1,
-    borderColor: COLORS.primary,
-    borderRadius: BORDER_RADIUS.md,
-  },
-
-  previewJobButtonText: {
-    fontSize: 13,
-    fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.primary,
-    textAlign: 'center',
-  },
-
-  footerActionsRow: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-  },
-
-  callButton: {
-    flex: 1,
-    minHeight: 43,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.md,
-    backgroundColor: COLORS.surface,
-  },
-
-  callButtonText: {
-    fontSize: 14,
-    fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.text,
-  },
-
-  cancelButton: {
-    flex: 1,
-    minHeight: 43,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.md,
-    backgroundColor: COLORS.surface,
-  },
-
-  cancelButtonText: {
-    fontSize: 14,
-    fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.error,
-  },
-});

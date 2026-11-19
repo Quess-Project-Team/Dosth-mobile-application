@@ -8,12 +8,14 @@ interface AnimatedAuthHeaderProps {
   title: string;
   subtitle?: string;
   showHelperBadge?: boolean;
+  showCustomerBadge?: boolean;
 }
 
 export default function AnimatedAuthHeader({
   title,
   subtitle,
   showHelperBadge = false,
+  showCustomerBadge = false,
 }: AnimatedAuthHeaderProps) {
   const movement = useRef(new Animated.Value(0)).current;
 
@@ -68,6 +70,12 @@ export default function AnimatedAuthHeader({
         {showHelperBadge && (
           <View style={styles.helperBadge}>
             <Text style={styles.helperBadgeText}>HELPER</Text>
+          </View>
+        )}
+
+        {showCustomerBadge && (
+          <View style={styles.helperBadge}>
+            <Text style={styles.helperBadgeText}>CUSTOMER</Text>
           </View>
         )}
 
