@@ -4,6 +4,7 @@ import {
   COLORS,
   FONT_SIZE,
   SPACING,
+  SHADOWS,
 } from '../../../constants/theme';
 
 export interface DailyEarning {
@@ -32,15 +33,18 @@ export default function EarningsChart({
         {data.map((item) => {
           const barHeight =
             item.amount > 0
-              ? (item.amount / maxAmount) * CHART_HEIGHT
-              : 2;
+              ? Math.max((item.amount / maxAmount) * CHART_HEIGHT, 4)
+              : 3;
 
           const isSelected = selectedDay === item.day;
 
           return (
             <Pressable
               key={item.day}
-              style={styles.dayColumn}
+              style={({ pressed }) => [
+                styles.dayColumn,
+                pressed && styles.pressed,
+              ]}
               onPress={() => onDayPress(item.day)}
               accessibilityRole="button"
               accessibilityLabel={`${item.day}, ₹${item.amount}`}
@@ -58,6 +62,7 @@ export default function EarningsChart({
                           ? COLORS.primary
                           : COLORS.primaryMuted,
                     },
+                    isSelected && styles.selectedBar,
                   ]}
                 />
               </View>
@@ -70,6 +75,8 @@ export default function EarningsChart({
               >
                 {item.day}
               </Text>
+
+              {isSelected && <View style={styles.selectionDot} />}
             </Pressable>
           );
         })}
@@ -87,9 +94,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    height: CHART_HEIGHT + 36,
+    height: CHART_HEIGHT + 38,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: COLORS.divider,
   },
 
   dayColumn: {
@@ -97,18 +104,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     height: '100%',
+    borderRadius: 8,
+  },
+
+  pressed: {
+    opacity: 0.7,
   },
 
   barContainer: {
-    width: '75%',
+    width: '65%',
     height: CHART_HEIGHT,
     justifyContent: 'flex-end',
+    alignItems: 'center',
   },
 
   bar: {
     width: '100%',
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 6,
+    borderTopLeftRadius: 7,
+    borderTopRightRadius: 7,
+  },
+
+  selectedBar: {
+    width: '85%',
+    borderTopLeftRadius: 9,
+    borderTopRightRadius: 9,
+    ...SHADOWS.small,
   },
 
   dayLabel: {
@@ -119,7 +139,15 @@ const styles = StyleSheet.create({
   },
 
   selectedDayLabel: {
-    color: COLORS.primaryDark,
+    color: COLORS.primary,
     fontWeight: '700',
+  },
+
+  selectionDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: COLORS.primary,
+    marginBottom: 2,
   },
 });
