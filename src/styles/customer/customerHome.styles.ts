@@ -14,7 +14,7 @@ export const styles = StyleSheet.create({
 
     scrollView: {
         flex: 1,
-        backgroundColor: '#392276',
+        backgroundColor: '#F8F6FC',
     },
 
     scrollContent: {
