@@ -220,7 +220,7 @@ export const styles = StyleSheet.create({
     minHeight: 67,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#CBBBEA',
     borderRadius: 15,
     paddingHorizontal: 13,
     paddingVertical: 10,
@@ -230,7 +230,7 @@ export const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#D1E6E2',
+    backgroundColor: '#EEE8FA',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -238,7 +238,7 @@ export const styles = StyleSheet.create({
   avatarText: {
     fontSize: 13,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.primary,
+    color: '#392276',
   },
 
   helperDetails: {
@@ -249,7 +249,7 @@ export const styles = StyleSheet.create({
   helperName: {
     fontSize: 13,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.text,
+    color: 	'#392276',
     marginBottom: 3,
   },
 
@@ -276,13 +276,13 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 19,
     paddingTop: SPACING.sm,
     paddingBottom: SPACING.sm,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#F8F6FC',
   },
 
   previewButton: {
     height: 46,
     borderRadius: 11,
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#392276',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
@@ -297,7 +297,7 @@ export const styles = StyleSheet.create({
   reportButton: {
     height: 43,
     borderWidth: 1,
-    borderColor: '#C9D0CC',
+    borderColor: '#CBBBEA',
     borderRadius: 11,
     backgroundColor: COLORS.surface,
     alignItems: 'center',
