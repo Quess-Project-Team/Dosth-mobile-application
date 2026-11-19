@@ -31,38 +31,38 @@ export const styles = StyleSheet.create({
   },
 
   profileCard: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.lg,
-    alignItems: 'center',
-    marginBottom: SPACING.xl,
-  },
+  backgroundColor: '#FFFFFF',
+  borderWidth: 1,
+  borderColor: '#CBBBEA',
+  borderRadius: BORDER_RADIUS.lg,
+  padding: SPACING.lg,
+  alignItems: 'center',
+  marginBottom: SPACING.xl,
+},
 
   avatar: {
     width: 72,
     height: 72,
     borderRadius: BORDER_RADIUS.full,
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: '#EEE8FA',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.md,
   },
 
-  customerName: {
-    fontSize: FONT_SIZE.lg,
-    fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.text,
-    textAlign: 'center',
-  },
+ customerName: {
+  fontSize: FONT_SIZE.lg,
+  fontWeight: FONT_WEIGHT.bold,
+  color: '#392276',
+  textAlign: 'center',
+},
 
   customerPhone: {
-    fontSize: FONT_SIZE.sm,
-    color: COLORS.textSecondary,
-    marginTop: SPACING.xs,
-    textAlign: 'center',
-  },
+  fontSize: FONT_SIZE.sm,
+  color: '#6D4DB3',
+  marginTop: SPACING.xs,
+  textAlign: 'center',
+},
 
   sectionTitle: {
     fontSize: 17,
@@ -72,13 +72,13 @@ export const styles = StyleSheet.create({
   },
 
   detailsCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: BORDER_RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingHorizontal: SPACING.md,
-    marginBottom: SPACING.lg,
-  },
+  backgroundColor: '#FFFFFF',
+  borderRadius: BORDER_RADIUS.lg,
+  borderWidth: 1.5,
+  borderColor: '#CBBBEA',
+  paddingHorizontal: SPACING.md,
+  marginBottom: SPACING.lg,
+},
 
   detailRow: {
     flexDirection: 'row',
@@ -87,14 +87,14 @@ export const styles = StyleSheet.create({
   },
 
   detailIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: BORDER_RADIUS.md,
-    backgroundColor: COLORS.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: SPACING.md,
-  },
+  width: 40,
+  height: 40,
+  borderRadius: BORDER_RADIUS.md,
+  backgroundColor: '#EEE8FA',
+  alignItems: 'center',
+  justifyContent: 'center',
+  marginRight: SPACING.md,
+},
 
   detailContent: {
     flex: 1,
