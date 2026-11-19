@@ -77,6 +77,7 @@ export default function ForgotPasswordScreen() {
                         subtitle={`Enter the mobile number registered with your ${selectedRole === 'HELPER' ? 'helper' : 'customer'
                             } account.`}
                     />
+                    <View style={styles.headerExtension} />
                     <View style={styles.formPanel}>
                         <View style={styles.form}>
                             <AppTextInput
