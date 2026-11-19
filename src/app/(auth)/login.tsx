@@ -123,6 +123,8 @@ export default function LoginScreen() {
             showHelperBadge={!isCustomer}
             showCustomerBadge={isCustomer}
           />
+          <View style={styles.headerExtension} />
+          <View style={styles.formPanel}></View>
           {/* Login form */}
           <View style={styles.formPanel}>
             <View style={styles.formContent}>
