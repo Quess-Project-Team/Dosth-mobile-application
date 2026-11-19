@@ -28,6 +28,7 @@ continueButton: {
   paddingHorizontal: 20,
   paddingTop: 24,
   paddingBottom: 24,
+  justifyContent: 'center',
 },
   safeArea: {
   flex: 1,
