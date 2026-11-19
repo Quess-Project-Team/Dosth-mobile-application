@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  Animated,
+  Easing,
   Pressable,
   StyleSheet,
   Text,
@@ -14,6 +16,7 @@ import {
   FONT_SIZE,
   FONT_WEIGHT,
   BORDER_RADIUS,
+  SHADOWS,
 } from '../../../constants/theme';
 
 interface StartJobCodeProps {
@@ -28,7 +31,7 @@ export default function StartJobCode({
   onBack,
   onStartJob,
 }: StartJobCodeProps) {
-  const { height, width } = useWindowDimensions();
+  const { height } = useWindowDimensions();
 
   const [otp, setOtp] = useState('');
   const [attemptsLeft, setAttemptsLeft] = useState(MAX_ATTEMPTS);
@@ -36,6 +39,35 @@ export default function StartJobCode({
 
   const compact = height < 750;
   const keyHeight = Math.min(59, Math.max(46, height * 0.075));
+
+  // Animations
+  const screenOpacity = useRef(new Animated.Value(0)).current;
+  const contentTranslate = useRef(new Animated.Value(24)).current;
+  const otpScale = useRef(new Animated.Value(0.92)).current;
+  const buttonScale = useRef(new Animated.Value(1)).current;
+  const errorAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(screenOpacity, {
+        toValue: 1,
+        duration: 350,
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentTranslate, {
+        toValue: 0,
+        duration: 450,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.spring(otpScale, {
+        toValue: 1,
+        friction: 7,
+        tension: 65,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
 
   const handleNumberPress = (number: string) => {
     if (otp.length >= 4 || attemptsLeft <= 0) return;
@@ -58,10 +90,50 @@ export default function StartJobCode({
     setError('');
   };
 
+  const triggerErrorAnimation = () => {
+    errorAnim.setValue(0);
+
+    Animated.sequence([
+      Animated.timing(errorAnim, {
+        toValue: 1,
+        duration: 70,
+        useNativeDriver: true,
+      }),
+      Animated.timing(errorAnim, {
+        toValue: -1,
+        duration: 70,
+        useNativeDriver: true,
+      }),
+      Animated.timing(errorAnim, {
+        toValue: 1,
+        duration: 70,
+        useNativeDriver: true,
+      }),
+      Animated.timing(errorAnim, {
+        toValue: 0,
+        duration: 70,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
   const handleStartJob = () => {
     if (otp.length !== 4 || attemptsLeft <= 0) return;
 
     if (otp === MOCK_START_OTP) {
+      Animated.sequence([
+        Animated.timing(buttonScale, {
+          toValue: 0.96,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        Animated.spring(buttonScale, {
+          toValue: 1,
+          friction: 4,
+          useNativeDriver: true,
+        }),
+      ]).start();
+
       onStartJob();
       return;
     }
@@ -76,12 +148,19 @@ export default function StartJobCode({
         ? 'Incorrect code. Please try again.'
         : 'All attempts used. Please contact support.',
     );
+
+    triggerErrorAnimation();
   };
 
   const renderNumber = (number: string) => (
     <Pressable
       key={number}
-      style={[styles.key, { height: keyHeight }]}
+      style={({ pressed }) => [
+        styles.key,
+        { height: keyHeight },
+        pressed && styles.keyPressed,
+        (otp.length >= 4 || attemptsLeft <= 0) && styles.keyDisabled,
+      ]}
       onPress={() => handleNumberPress(number)}
       disabled={otp.length >= 4 || attemptsLeft <= 0}
       accessibilityRole="button"
@@ -94,7 +173,15 @@ export default function StartJobCode({
   const canStartJob = otp.length === 4 && attemptsLeft > 0;
 
   return (
-    <View style={styles.screen}>
+    <Animated.View
+      style={[
+        styles.screen,
+        {
+          opacity: screenOpacity,
+          transform: [{ translateY: contentTranslate }],
+        },
+      ]}
+    >
       {/* Back button */}
       <Pressable
         style={[
@@ -104,29 +191,42 @@ export default function StartJobCode({
         onPress={onBack}
         accessibilityRole="button"
       >
-        <Ionicons
-          name="chevron-back"
-          size={28}
-          color={COLORS.text}
-        />
+        <View style={styles.backIconContainer}>
+          <Ionicons
+            name="chevron-back"
+            size={22}
+            color={COLORS.primary}
+          />
+        </View>
       </Pressable>
 
-      {/* Instructions */}
+      {/* Heading */}
       <View style={styles.headingSection}>
+        <View style={styles.headingAccent}>
+          <View style={styles.headingAccentInner} />
+        </View>
+
         <Text style={styles.heading}>
           Ask Asha for{' \n'}the start code
         </Text>
 
         <Text style={styles.subtitle}>
-          Timing and billing begin only when the correct
-          code is entered.
+          Timing and billing begin only when the correct code is entered.
         </Text>
       </View>
 
       {/* OTP boxes */}
-      <View style={styles.otpContainer}>
+      <Animated.View
+        style={[
+          styles.otpContainer,
+          {
+            transform: [{ scale: otpScale }],
+          },
+        ]}
+      >
         {[0, 1, 2, 3].map((index) => {
           const isActive = otp.length === index && attemptsLeft > 0;
+          const isFilled = otp.length > index;
 
           return (
             <View
@@ -135,35 +235,81 @@ export default function StartJobCode({
                 styles.otpBox,
                 { height: compact ? 62 : 74 },
                 isActive && styles.otpBoxActive,
+                isFilled && styles.otpBoxFilled,
                 error !== '' && styles.otpBoxError,
               ]}
             >
-              <Text style={styles.otpDigit}>
-                {otp[index] || ''}
-              </Text>
+              {isFilled ? (
+                <Animated.Text style={styles.otpDigit}>
+                  {otp[index]}
+                </Animated.Text>
+              ) : (
+                <View
+                  style={[
+                    styles.otpPlaceholder,
+                    isActive && styles.otpPlaceholderActive,
+                  ]}
+                />
+              )}
             </View>
           );
         })}
-      </View>
+      </Animated.View>
 
       {/* Attempts remaining */}
-      <View style={styles.attemptBadge}>
-        <Text style={styles.attemptText}>
+      <View
+        style={[
+          styles.attemptBadge,
+          attemptsLeft <= 1 && styles.attemptBadgeWarning,
+        ]}
+      >
+        <Ionicons
+          name="shield-checkmark-outline"
+          size={14}
+          color={attemptsLeft <= 1 ? COLORS.error : COLORS.primary}
+        />
+        <Text
+          style={[
+            styles.attemptText,
+            attemptsLeft <= 1 && styles.attemptTextWarning,
+          ]}
+        >
           {attemptsLeft} attempts left
         </Text>
       </View>
 
+      {/* Error feedback */}
       {error !== '' && (
-        <Text style={styles.errorText}>{error}</Text>
+        <Animated.View
+          style={[
+            styles.errorContainer,
+            {
+              opacity: errorAnim.interpolate({
+                inputRange: [-1, 0, 1],
+                outputRange: [0.65, 1, 0.65],
+              }),
+              transform: [
+                {
+                  translateX: errorAnim.interpolate({
+                    inputRange: [-1, 0, 1],
+                    outputRange: [-8, 0, 8],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
+          <Ionicons
+            name="alert-circle"
+            size={16}
+            color={COLORS.error}
+          />
+          <Text style={styles.errorText}>{error}</Text>
+        </Animated.View>
       )}
 
-      {/* Numeric keypad */}
-      <View
-        style={[
-          styles.keypad,
-          { marginTop: 'auto' },
-        ]}
-      >
+      {/* Keypad */}
+      <View style={styles.keypad}>
         <View style={styles.keyRow}>
           {['1', '2', '3'].map(renderNumber)}
         </View>
@@ -177,8 +323,15 @@ export default function StartJobCode({
         </View>
 
         <View style={styles.keyRow}>
+          {/* Clear */}
           <Pressable
-            style={[styles.key, { height: keyHeight }]}
+            style={({ pressed }) => [
+              styles.key,
+              styles.utilityKey,
+              { height: keyHeight },
+              pressed && styles.keyPressed,
+              attemptsLeft <= 0 && styles.keyDisabled,
+            ]}
             onPress={handleClear}
             disabled={attemptsLeft <= 0}
             accessibilityRole="button"
@@ -188,8 +341,15 @@ export default function StartJobCode({
 
           {renderNumber('0')}
 
+          {/* Backspace */}
           <Pressable
-            style={[styles.key, { height: keyHeight }]}
+            style={({ pressed }) => [
+              styles.key,
+              styles.utilityKey,
+              { height: keyHeight },
+              pressed && styles.keyPressed,
+              attemptsLeft <= 0 && styles.keyDisabled,
+            ]}
             onPress={handleBackspace}
             disabled={attemptsLeft <= 0}
             accessibilityRole="button"
@@ -197,48 +357,85 @@ export default function StartJobCode({
           >
             <Ionicons
               name="backspace-outline"
-              size={24}
-              color={COLORS.text}
+              size={23}
+              color={COLORS.primary}
             />
           </Pressable>
         </View>
       </View>
 
-      {/* Start job button - always below keypad */}
-      <Pressable
-        style={[
-          styles.startButton,
-          !canStartJob && styles.startButtonDisabled,
-        ]}
-        onPress={handleStartJob}
-        disabled={!canStartJob}
-        accessibilityRole="button"
+      {/* Start job */}
+      <Animated.View
+        style={{
+          transform: [{ scale: buttonScale }],
+        }}
       >
-        <Text style={styles.startButtonText}>
-          Start job
-        </Text>
-      </Pressable>
-    </View>
+        <Pressable
+          style={({ pressed }) => [
+            styles.startButton,
+            !canStartJob && styles.startButtonDisabled,
+            pressed && canStartJob && styles.startButtonPressed,
+          ]}
+          onPress={handleStartJob}
+          disabled={!canStartJob}
+          accessibilityRole="button"
+        >
+          <Text style={styles.startButtonText}>Start job</Text>
+
+          <View style={styles.startButtonIcon}>
+            <Ionicons
+              name="arrow-forward"
+              size={19}
+              color={COLORS.surface}
+            />
+          </View>
+        </Pressable>
+      </Animated.View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#F7F7F5',
+    backgroundColor: COLORS.background,
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.md,
     paddingBottom: SPACING.md,
   },
 
   backButton: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
+    justifyContent: 'center',
+  },
+
+  backIconContainer: {
+    width: 38,
+    height: 38,
+    borderRadius: BORDER_RADIUS.lg,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
     justifyContent: 'center',
   },
 
   headingSection: {
     marginBottom: SPACING.lg,
+  },
+
+  headingAccent: {
+    width: 34,
+    height: 5,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: COLORS.primaryMuted,
+    marginBottom: SPACING.md,
+  },
+
+  headingAccentInner: {
+    width: 20,
+    height: 5,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: COLORS.primary,
   },
 
   heading: {
@@ -265,8 +462,8 @@ const styles = StyleSheet.create({
     flex: 1,
     maxWidth: 68,
     borderRadius: BORDER_RADIUS.lg,
-    borderWidth: 1.3,
-    borderColor: '#D0D2CE',
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
     backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -275,42 +472,81 @@ const styles = StyleSheet.create({
   otpBoxActive: {
     borderWidth: 2,
     borderColor: COLORS.primary,
+    backgroundColor: COLORS.primaryLight,
+  },
+
+  otpBoxFilled: {
+    borderColor: COLORS.primaryMuted,
+    backgroundColor: COLORS.surface,
   },
 
   otpBoxError: {
     borderColor: COLORS.error,
+    backgroundColor: COLORS.errorLight,
   },
 
   otpDigit: {
-    fontSize: 30,
+    fontSize: 29,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.text,
+    color: COLORS.primary,
+  },
+
+  otpPlaceholder: {
+    width: 8,
+    height: 8,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: COLORS.border,
+  },
+
+  otpPlaceholderActive: {
+    width: 10,
+    height: 10,
+    backgroundColor: COLORS.primary,
   },
 
   attemptBadge: {
     alignSelf: 'center',
-    backgroundColor: '#FFF1C7',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: COLORS.primaryLight,
     borderRadius: BORDER_RADIUS.full,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     marginTop: SPACING.md,
   },
 
+  attemptBadgeWarning: {
+    backgroundColor: COLORS.errorLight,
+  },
+
   attemptText: {
     fontSize: FONT_SIZE.xs,
     fontWeight: FONT_WEIGHT.semibold,
-    color: '#A64B00',
+    color: COLORS.primary,
+  },
+
+  attemptTextWarning: {
+    color: COLORS.error,
+  },
+
+  errorContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: SPACING.sm,
   },
 
   errorText: {
     textAlign: 'center',
     color: COLORS.error,
     fontSize: FONT_SIZE.xs,
-    marginTop: SPACING.sm,
   },
 
   keypad: {
     gap: SPACING.sm,
+    marginTop: 'auto',
   },
 
   keyRow: {
@@ -322,10 +558,20 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#DADCD8',
+    borderColor: COLORS.border,
     borderRadius: BORDER_RADIUS.lg,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+
+  keyPressed: {
+    backgroundColor: COLORS.primaryLight,
+    borderColor: COLORS.primaryMuted,
+    transform: [{ scale: 0.96 }],
+  },
+
+  keyDisabled: {
+    opacity: 0.45,
   },
 
   keyText: {
@@ -334,10 +580,15 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
 
+  utilityKey: {
+    backgroundColor: COLORS.surfaceSecondary,
+    borderColor: COLORS.divider,
+  },
+
   keyActionText: {
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.medium,
-    color: COLORS.text,
+    color: COLORS.primary,
   },
 
   startButton: {
@@ -347,16 +598,36 @@ const styles = StyleSheet.create({
     borderRadius: BORDER_RADIUS.lg,
     alignItems: 'center',
     justifyContent: 'center',
+    flexDirection: 'row',
     marginTop: SPACING.md,
+    position: 'relative',
+    ...SHADOWS.small,
   },
 
   startButtonDisabled: {
-    opacity: 0.55,
+    opacity: 0.45,
+    elevation: 0,
+    shadowOpacity: 0,
+  },
+
+  startButtonPressed: {
+    backgroundColor: COLORS.primaryDark,
   },
 
   startButtonText: {
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.surface,
+    color: COLORS.textInverse,
+  },
+
+  startButtonIcon: {
+    position: 'absolute',
+    right: 16,
+    width: 30,
+    height: 30,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

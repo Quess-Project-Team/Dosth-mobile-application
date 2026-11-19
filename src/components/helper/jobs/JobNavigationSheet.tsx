@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
+  Easing,
   Linking,
   Modal,
   Pressable,
@@ -16,6 +18,7 @@ import {
   FONT_SIZE,
   FONT_WEIGHT,
   BORDER_RADIUS,
+  SHADOWS,
 } from '../../../constants/theme';
 
 interface JobNavigationSheetProps {
@@ -39,6 +42,54 @@ export default function JobNavigationSheet({
   const { height } = useWindowDimensions();
 
   const [cancelModalVisible, setCancelModalVisible] = useState(false);
+
+  // Entrance animations
+  const sheetAnim = useRef(new Animated.Value(60)).current;
+  const opacityAnim = useRef(new Animated.Value(0)).current;
+  const contentAnim = useRef(new Animated.Value(0)).current;
+
+  // Navigation pulse
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(sheetAnim, {
+        toValue: 0,
+        duration: 450,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(opacityAnim, {
+        toValue: 1,
+        duration: 350,
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentAnim, {
+        toValue: 1,
+        duration: 550,
+        delay: 150,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1.12,
+          duration: 1000,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 1000,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    ).start();
+  }, []);
 
   const handleCall = async () => {
     const phoneUrl = `tel:${JOB_DETAILS.phone}`;
@@ -78,99 +129,222 @@ export default function JobNavigationSheet({
 
   return (
     <>
-      <View style={[styles.sheet, { height: height * 0.63 }]}>
+      <Animated.View
+        style={[
+          styles.sheet,
+          {
+            height: height * 0.63,
+            transform: [{ translateY: sheetAnim }],
+            opacity: opacityAnim,
+          },
+        ]}
+      >
         {/* Drag handle */}
         <View style={styles.handle} />
 
-        {/* Heading and distance */}
-        <View style={styles.headingRow}>
-          <Text style={styles.heading}>
-            Head to {JOB_DETAILS.customerName}
-          </Text>
+        {/* Header */}
+        <Animated.View
+          style={[
+            styles.headingRow,
+            {
+              opacity: contentAnim,
+              transform: [
+                {
+                  translateY: contentAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [12, 0],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
+          <View style={styles.headingContainer}>
+            <View style={styles.navigationIndicator}>
+              <Animated.View
+                style={[
+                  styles.navigationDot,
+                  { transform: [{ scale: pulseAnim }] },
+                ]}
+              />
+            </View>
+
+            <View style={styles.headingTextContainer}>
+              <Text style={styles.eyebrow}>CURRENT JOB</Text>
+              <Text style={styles.heading}>
+                Head to {JOB_DETAILS.customerName}
+              </Text>
+            </View>
+          </View>
 
           <View style={styles.distanceBadge}>
             <Text style={styles.distanceText}>
-              {JOB_DETAILS.distance} · {JOB_DETAILS.duration}
+              {JOB_DETAILS.distance}
+            </Text>
+            <View style={styles.badgeDivider} />
+            <Text style={styles.distanceText}>
+              {JOB_DETAILS.duration}
             </Text>
           </View>
-        </View>
+        </Animated.View>
 
         {/* Route progress */}
-        <View style={styles.progressRow}>
+        <Animated.View
+          style={[
+            styles.progressRow,
+            {
+              opacity: contentAnim,
+            },
+          ]}
+        >
           <View style={styles.progressActive} />
           <View style={styles.progressActive} />
           <View style={styles.progressInactive} />
           <View style={styles.progressInactive} />
-        </View>
+        </Animated.View>
 
-        {/* Customer address */}
-        <View style={styles.addressCard}>
-          <Text style={styles.addressLabel}>Address</Text>
+        {/* Address */}
+        <Animated.View
+          style={[
+            styles.addressCard,
+            {
+              opacity: contentAnim,
+              transform: [
+                {
+                  translateY: contentAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [18, 0],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
+          <View style={styles.addressTopRow}>
+            <View style={styles.locationIconContainer}>
+              <Text style={styles.locationIcon}>⌖</Text>
+            </View>
 
-          <Text style={styles.address}>
-            {JOB_DETAILS.address}
-          </Text>
+            <View style={styles.addressInfo}>
+              <Text style={styles.addressLabel}>CUSTOMER LOCATION</Text>
+              <Text style={styles.address}>
+                {JOB_DETAILS.address}
+              </Text>
+              <Text style={styles.addressArea}>
+                {JOB_DETAILS.area}
+              </Text>
+            </View>
+          </View>
 
-          <Text style={styles.addressArea}>
-            {JOB_DETAILS.area}
-          </Text>
-        </View>
+          <View style={styles.addressDivider} />
+
+          <View style={styles.routeInfoRow}>
+            <View style={styles.routeInfoItem}>
+              <Text style={styles.routeInfoValue}>
+                {JOB_DETAILS.distance}
+              </Text>
+              <Text style={styles.routeInfoLabel}>Distance</Text>
+            </View>
+
+            <View style={styles.routeInfoDivider} />
+
+            <View style={styles.routeInfoItem}>
+              <Text style={styles.routeInfoValue}>
+                {JOB_DETAILS.duration}
+              </Text>
+              <Text style={styles.routeInfoLabel}>Travel time</Text>
+            </View>
+
+            <View style={styles.routeInfoDivider} />
+
+            <View style={styles.routeInfoItem}>
+              <Text style={styles.routeInfoValue}>2 hrs</Text>
+              <Text style={styles.routeInfoLabel}>Job duration</Text>
+            </View>
+          </View>
+        </Animated.View>
 
         {/* Customer actions */}
-        <View style={styles.actionsRow}>
+        <Animated.View
+          style={[
+            styles.actionsRow,
+            {
+              opacity: contentAnim,
+              transform: [
+                {
+                  translateY: contentAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [15, 0],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
           <Pressable
-            style={styles.secondaryButton}
+            style={({ pressed }) => [
+              styles.secondaryButton,
+              pressed && styles.buttonPressed,
+            ]}
             onPress={handleCall}
             accessibilityRole="button"
           >
-            <Text style={styles.secondaryButtonText}>
-              Call Asha
-            </Text>
+            <View style={styles.actionIcon}>
+              <Text style={styles.actionIconText}>☎</Text>
+            </View>
+            <Text style={styles.secondaryButtonText}>Call Asha</Text>
           </Pressable>
 
           <Pressable
-            style={styles.secondaryButton}
+            style={({ pressed }) => [
+              styles.secondaryButton,
+              pressed && styles.buttonPressed,
+            ]}
             onPress={handleOpenMaps}
             accessibilityRole="button"
           >
-            <Text style={styles.secondaryButtonText}>
-              Open in Maps
-            </Text>
+            <View style={styles.actionIcon}>
+              <Text style={styles.actionIconText}>↗</Text>
+            </View>
+            <Text style={styles.secondaryButtonText}>Open Maps</Text>
           </Pressable>
-        </View>
+        </Animated.View>
 
-        {/* Push primary action towards the bottom */}
+        {/* Flexible spacer */}
         <View style={styles.spacer} />
 
         {/* Arrival action */}
         <Pressable
-          style={styles.arrivedButton}
+          style={({ pressed }) => [
+            styles.arrivedButton,
+            pressed && styles.arrivedButtonPressed,
+          ]}
           onPress={onArrived}
           accessibilityRole="button"
         >
           <Text style={styles.arrivedButtonText}>
             I have arrived
           </Text>
+          <View style={styles.arrivedArrow}>
+            <Text style={styles.arrivedArrowText}>→</Text>
+          </View>
         </Pressable>
 
         {/* Cancellation */}
         <View style={styles.cancelRow}>
-          <Text style={styles.cancelLabel}>
-            Need to cancel?
-          </Text>
+          <Text style={styles.cancelLabel}>Need to cancel?</Text>
 
           <Pressable
             onPress={handleCancel}
             accessibilityRole="button"
+            hitSlop={8}
           >
-            <Text style={styles.cancelButtonText}>
-              Cancel this job
-            </Text>
+            <Text style={styles.cancelButtonText}>Cancel this job</Text>
           </Pressable>
         </View>
-      </View>
+      </Animated.View>
 
-      {/* Cross-platform cancellation confirmation */}
+      {/* Cancellation confirmation */}
       <Modal
         visible={cancelModalVisible}
         transparent
@@ -178,10 +352,12 @@ export default function JobNavigationSheet({
         onRequestClose={() => setCancelModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>
-              Cancel this job?
-            </Text>
+          <Animated.View style={styles.modalCard}>
+            <View style={styles.modalIconContainer}>
+              <Text style={styles.modalIcon}>!</Text>
+            </View>
+
+            <Text style={styles.modalTitle}>Cancel this job?</Text>
 
             <Text style={styles.modalDescription}>
               Are you sure you want to cancel this accepted job?
@@ -189,26 +365,28 @@ export default function JobNavigationSheet({
 
             <View style={styles.modalActions}>
               <Pressable
-                style={styles.keepButton}
+                style={({ pressed }) => [
+                  styles.keepButton,
+                  pressed && styles.buttonPressed,
+                ]}
                 onPress={() => setCancelModalVisible(false)}
                 accessibilityRole="button"
               >
-                <Text style={styles.keepButtonText}>
-                  Keep job
-                </Text>
+                <Text style={styles.keepButtonText}>Keep job</Text>
               </Pressable>
 
               <Pressable
-                style={styles.confirmCancelButton}
+                style={({ pressed }) => [
+                  styles.confirmCancelButton,
+                  pressed && styles.confirmCancelPressed,
+                ]}
                 onPress={confirmCancel}
                 accessibilityRole="button"
               >
-                <Text style={styles.confirmCancelText}>
-                  Cancel job
-                </Text>
+                <Text style={styles.confirmCancelText}>Cancel job</Text>
               </Pressable>
             </View>
-          </View>
+          </Animated.View>
         </View>
       </Modal>
     </>
@@ -218,20 +396,24 @@ export default function JobNavigationSheet({
 const styles = StyleSheet.create({
   sheet: {
     width: '100%',
-    backgroundColor: '#F7F7F5',
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.md,
     paddingBottom: SPACING.xl,
-    elevation: 15,
+    elevation: 18,
+    shadowColor: COLORS.primaryDark,
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
   },
 
   handle: {
     width: 40,
     height: 4,
     borderRadius: BORDER_RADIUS.full,
-    backgroundColor: '#D8D8D5',
+    backgroundColor: COLORS.primaryMuted,
     alignSelf: 'center',
     marginBottom: SPACING.lg,
   },
@@ -243,15 +425,52 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
 
-  heading: {
+  headingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
     flex: 1,
-    fontSize: FONT_SIZE.xl,
+    gap: SPACING.sm,
+  },
+
+  navigationIndicator: {
+    width: 38,
+    height: 38,
+    borderRadius: BORDER_RADIUS.lg,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  navigationDot: {
+    width: 10,
+    height: 10,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: COLORS.primary,
+  },
+
+  headingTextContainer: {
+    flex: 1,
+  },
+
+  eyebrow: {
+    fontSize: 10,
+    letterSpacing: 1.3,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.primary,
+    marginBottom: 3,
+  },
+
+  heading: {
+    fontSize: FONT_SIZE.lg,
     fontWeight: FONT_WEIGHT.bold,
     color: COLORS.text,
   },
 
   distanceBadge: {
-    backgroundColor: '#DFF0ED',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    backgroundColor: COLORS.primaryLight,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     borderRadius: BORDER_RADIUS.full,
@@ -259,8 +478,14 @@ const styles = StyleSheet.create({
 
   distanceText: {
     fontSize: FONT_SIZE.xs,
-    fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.primaryDark,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.primary,
+  },
+
+  badgeDivider: {
+    width: 1,
+    height: 12,
+    backgroundColor: COLORS.primaryMuted,
   },
 
   progressRow: {
@@ -272,15 +497,15 @@ const styles = StyleSheet.create({
 
   progressActive: {
     flex: 1,
-    height: 6,
+    height: 5,
     backgroundColor: COLORS.primary,
     borderRadius: BORDER_RADIUS.full,
   },
 
   progressInactive: {
     flex: 1,
-    height: 6,
-    backgroundColor: '#E2E3DF',
+    height: 5,
+    backgroundColor: COLORS.divider,
     borderRadius: BORDER_RADIUS.full,
   },
 
@@ -288,13 +513,40 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.lg,
+    borderRadius: BORDER_RADIUS.xl,
     padding: SPACING.md,
+    ...SHADOWS.small,
+  },
+
+  addressTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.md,
+  },
+
+  locationIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: BORDER_RADIUS.lg,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  locationIcon: {
+    fontSize: 24,
+    color: COLORS.primary,
+  },
+
+  addressInfo: {
+    flex: 1,
   },
 
   addressLabel: {
-    fontSize: FONT_SIZE.sm,
-    color: COLORS.textSecondary,
+    fontSize: 10,
+    letterSpacing: 1.1,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.primary,
     marginBottom: SPACING.xs,
   },
 
@@ -308,6 +560,42 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.sm,
     color: COLORS.textSecondary,
     marginTop: SPACING.xs,
+    lineHeight: 19,
+  },
+
+  addressDivider: {
+    height: 1,
+    backgroundColor: COLORS.divider,
+    marginVertical: SPACING.md,
+  },
+
+  routeInfoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+  },
+
+  routeInfoItem: {
+    alignItems: 'center',
+    flex: 1,
+  },
+
+  routeInfoValue: {
+    fontSize: FONT_SIZE.md,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.primary,
+  },
+
+  routeInfoLabel: {
+    fontSize: 10,
+    color: COLORS.textSecondary,
+    marginTop: 3,
+  },
+
+  routeInfoDivider: {
+    width: 1,
+    height: 26,
+    backgroundColor: COLORS.divider,
   },
 
   actionsRow: {
@@ -321,43 +609,89 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: BORDER_RADIUS.lg,
     borderWidth: 1,
-    borderColor: '#CFCFCB',
+    borderColor: COLORS.border,
     backgroundColor: COLORS.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.sm,
+  },
+
+  buttonPressed: {
+    backgroundColor: COLORS.primaryLight,
+    transform: [{ scale: 0.97 }],
+  },
+
+  actionIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
+  actionIconText: {
+    fontSize: 14,
+    color: COLORS.primary,
+    fontWeight: FONT_WEIGHT.bold,
+  },
+
   secondaryButtonText: {
-    fontSize: FONT_SIZE.md,
+    fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.semibold,
     color: COLORS.text,
   },
 
   spacer: {
     flex: 1,
-    minHeight: SPACING.xl,
+    minHeight: SPACING.lg,
   },
 
   arrivedButton: {
-    height: 54,
+    height: 56,
     width: '100%',
     backgroundColor: COLORS.primary,
     borderRadius: BORDER_RADIUS.lg,
     alignItems: 'center',
     justifyContent: 'center',
+    flexDirection: 'row',
+    position: 'relative',
+  },
+
+  arrivedButtonPressed: {
+    backgroundColor: COLORS.primaryDark,
+    transform: [{ scale: 0.98 }],
   },
 
   arrivedButtonText: {
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.surface,
+    color: COLORS.textInverse,
+  },
+
+  arrivedArrow: {
+    position: 'absolute',
+    right: 16,
+    width: 28,
+    height: 28,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  arrivedArrowText: {
+    color: COLORS.textInverse,
+    fontSize: 17,
+    fontWeight: FONT_WEIGHT.bold,
   },
 
   cancelRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
     marginTop: SPACING.md,
   },
 
@@ -375,7 +709,7 @@ const styles = StyleSheet.create({
   // Cancellation modal
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: COLORS.overlay,
     justifyContent: 'center',
     alignItems: 'center',
     padding: SPACING.lg,
@@ -387,6 +721,23 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderRadius: BORDER_RADIUS.xl,
     padding: SPACING.lg,
+    ...SHADOWS.medium,
+  },
+
+  modalIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: BORDER_RADIUS.lg,
+    backgroundColor: COLORS.errorLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: SPACING.md,
+  },
+
+  modalIcon: {
+    fontSize: 22,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.error,
   },
 
   modalTitle: {
@@ -432,8 +783,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
+  confirmCancelPressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.97 }],
+  },
+
   confirmCancelText: {
-    color: COLORS.surface,
+    color: COLORS.textInverse,
     fontWeight: FONT_WEIGHT.semibold,
   },
 });

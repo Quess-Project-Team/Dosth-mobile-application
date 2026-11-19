@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
+  Easing,
   Pressable,
   StyleSheet,
   Text,
@@ -13,6 +15,7 @@ import {
   FONT_SIZE,
   FONT_WEIGHT,
   BORDER_RADIUS,
+  SHADOWS,
 } from '../../../constants/theme';
 
 import AppButton from '../../common/AppButton';
@@ -34,7 +37,44 @@ export default function JobTimer({ onComplete }: JobTimerProps) {
   const [startedAt] = useState(() => new Date());
   const [extensionRequested, setExtensionRequested] = useState(false);
 
-  // Update elapsed service time every second.
+  // Animation values
+  const screenAnim = useRef(new Animated.Value(0)).current;
+  const timerPulse = useRef(new Animated.Value(1)).current;
+  const timerGlow = useRef(new Animated.Value(0)).current;
+  const earningAnim = useRef(new Animated.Value(0)).current;
+  const extensionAnim = useRef(new Animated.Value(0)).current;
+
+  // Entrance animation
+  useEffect(() => {
+    Animated.timing(screenAnim, {
+      toValue: 1,
+      duration: 500,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, []);
+
+  // Timer pulse
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(timerPulse, {
+          toValue: 1.015,
+          duration: 1500,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(timerPulse, {
+          toValue: 1,
+          duration: 1500,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    ).start();
+  }, []);
+
+  // Live timer
   useEffect(() => {
     const interval = setInterval(() => {
       setElapsedSeconds((previous) => previous + 1);
@@ -43,7 +83,16 @@ export default function JobTimer({ onComplete }: JobTimerProps) {
     return () => clearInterval(interval);
   }, []);
 
-  // Format elapsed time as HH:MM:SS.
+  // Animate earnings indicator
+  useEffect(() => {
+    Animated.timing(earningAnim, {
+      toValue: 1,
+      duration: 400,
+      useNativeDriver: true,
+    }).start();
+  }, []);
+
+  // Format elapsed time
   const hours = Math.floor(elapsedSeconds / 3600);
   const minutes = Math.floor((elapsedSeconds % 3600) / 60);
   const seconds = elapsedSeconds % 60;
@@ -53,7 +102,7 @@ export default function JobTimer({ onComplete }: JobTimerProps) {
 
   const elapsedTime = `${formatTime(hours)}:${formatTime(minutes)}:${formatTime(seconds)}`;
 
-  // Calculate earnings using the mock hourly rate.
+  // Calculate earnings
   const earnedAmount = Math.floor(
     (elapsedSeconds / 3600) * JOB_DETAILS.hourlyRate,
   );
@@ -68,7 +117,7 @@ export default function JobTimer({ onComplete }: JobTimerProps) {
   const isPastEstimate =
     elapsedSeconds >= JOB_DETAILS.estimatedMinutes * 60;
 
-  // Request 30 additional minutes.
+  // Extension request
   const handleExtensionRequest = () => {
     setExtensionRequested(true);
 
@@ -78,7 +127,7 @@ export default function JobTimer({ onComplete }: JobTimerProps) {
     );
   };
 
-  // Report a problem with the job.
+  // Report problem
   const handleReport = () => {
     Alert.alert(
       'Report a problem',
@@ -102,10 +151,33 @@ export default function JobTimer({ onComplete }: JobTimerProps) {
   };
 
   return (
-    <View style={styles.screen}>
+    <Animated.View
+      style={[
+        styles.screen,
+        {
+          opacity: screenAnim,
+          transform: [
+            {
+              translateY: screenAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [22, 0],
+              }),
+            },
+          ],
+        },
+      ]}
+    >
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.heading}>Job in progress</Text>
+        <View style={styles.headerTitleContainer}>
+          <View style={styles.headerAccent} />
+          <View>
+            <Text style={styles.heading}>Job in progress</Text>
+            <Text style={styles.headerSubtitle}>
+              Your work session is active
+            </Text>
+          </View>
+        </View>
 
         <AppBadge
           label={`Started ${startedTime}`}
@@ -113,54 +185,148 @@ export default function JobTimer({ onComplete }: JobTimerProps) {
         />
       </View>
 
-      {/* Timer card */}
-      <View style={styles.timerCard}>
-        <Text style={styles.sectionLabel}>Time worked</Text>
+      {/* Live Timer */}
+      <Animated.View
+        style={[
+          styles.timerCard,
+          {
+            transform: [{ scale: timerPulse }],
+          },
+        ]}
+      >
+        <View style={styles.timerCardHeader}>
+          <View style={styles.liveIndicator}>
+            <Animated.View
+              style={[
+                styles.liveDot,
+                {
+                  opacity: timerPulse.interpolate({
+                    inputRange: [1, 1.015],
+                    outputRange: [0.65, 1],
+                  }),
+                },
+              ]}
+            />
+            <Text style={styles.liveText}>LIVE TRACKING</Text>
+          </View>
+
+          <View style={styles.timerIconContainer}>
+            <Animated.View
+              style={[
+                styles.timerIconGlow,
+                {
+                  opacity: timerGlow,
+                },
+              ]}
+            />
+          </View>
+        </View>
+
+        <Text style={styles.sectionLabel}>TIME WORKED</Text>
 
         <Text style={styles.timerValue}>
           {elapsedTime}
         </Text>
 
+        <View style={styles.timerUnderline}>
+          <View style={styles.timerUnderlineActive} />
+        </View>
+
         <Text style={styles.timerDescription}>
-          Recorded by Dosth servers. Neither phone can
-          change it.
+          Recorded by Dosth servers. Neither phone can change it.
         </Text>
-      </View>
+      </Animated.View>
 
       {/* Job information */}
       <View style={styles.detailsCard}>
-        <View style={styles.detailRow}>
-          <Text style={styles.detailLabel}>Customer</Text>
-
-          <Text style={styles.detailValue}>
-            {JOB_DETAILS.customerName} · {JOB_DETAILS.address}
-          </Text>
+        <View style={styles.detailsHeader}>
+          <Text style={styles.detailsTitle}>Job details</Text>
+          <View style={styles.detailsHeaderDot} />
         </View>
 
         <View style={styles.detailRow}>
-          <Text style={styles.detailLabel}>Estimate</Text>
+          <View style={styles.detailIconContainer}>
+            <Text style={styles.detailIcon}>♙</Text>
+          </View>
 
-          <Text style={styles.detailValue}>
-            {estimatedHours} hours
-          </Text>
+          <View style={styles.detailContent}>
+            <Text style={styles.detailLabel}>Customer</Text>
+            <Text style={styles.detailValue}>
+              {JOB_DETAILS.customerName}
+            </Text>
+          </View>
         </View>
 
         <View style={styles.detailRow}>
-          <Text style={styles.detailLabel}>Earned so far</Text>
+          <View style={styles.detailIconContainer}>
+            <Text style={styles.detailIcon}>⌖</Text>
+          </View>
+
+          <View style={styles.detailContent}>
+            <Text style={styles.detailLabel}>Location</Text>
+            <Text style={styles.detailValue}>
+              {JOB_DETAILS.address}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.detailRow}>
+          <View style={styles.detailIconContainer}>
+            <Text style={styles.detailIcon}>◷</Text>
+          </View>
+
+          <View style={styles.detailContent}>
+            <Text style={styles.detailLabel}>Estimated duration</Text>
+            <Text style={styles.detailValue}>
+              {estimatedHours} hours
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.detailDivider} />
+
+        {/* Earnings */}
+        <Animated.View
+          style={[
+            styles.earningRow,
+            {
+              opacity: earningAnim,
+              transform: [
+                {
+                  translateY: earningAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [8, 0],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
+          <View>
+            <Text style={styles.earningLabel}>Earned so far</Text>
+            <Text style={styles.earningCaption}>
+              Based on time worked
+            </Text>
+          </View>
 
           <Text style={styles.earnedValue}>
             ₹{earnedAmount.toLocaleString('en-IN')}
           </Text>
-        </View>
+        </Animated.View>
       </View>
 
-      {/* Additional time request */}
+      {/* Additional time */}
       {isPastEstimate && (
         <View style={styles.extensionCard}>
           <View style={styles.extensionHeader}>
-            <Text style={styles.extensionTitle}>
-              Running past the estimate?
-            </Text>
+            <View style={styles.extensionTitleRow}>
+              <View style={styles.extensionIconContainer}>
+                <Text style={styles.extensionIcon}>◷</Text>
+              </View>
+              <Text style={styles.extensionTitle}>
+                Running past the estimate?
+              </Text>
+            </View>
 
             <AppBadge
               label="Needs approval"
@@ -169,8 +335,7 @@ export default function JobTimer({ onComplete }: JobTimerProps) {
           </View>
 
           <Text style={styles.extensionDescription}>
-            Ask the customer for more time. Work beyond
-            the estimate is paid only if they approve.
+            Ask the customer for more time. Work beyond the estimate is paid only if they approve.
           </Text>
 
           <AppButton
@@ -206,21 +371,29 @@ export default function JobTimer({ onComplete }: JobTimerProps) {
           <Pressable
             onPress={handleReport}
             accessibilityRole="button"
+            hitSlop={8}
           >
-            <Text style={styles.reportButtonText}>
-              Report it
-            </Text>
+            {({ pressed }) => (
+              <Text
+                style={[
+                  styles.reportButtonText,
+                  pressed && styles.reportPressed,
+                ]}
+              >
+                Report it
+              </Text>
+            )}
           </Pressable>
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#F7F7F5',
+    backgroundColor: COLORS.background,
     padding: SPACING.lg,
   },
 
@@ -232,80 +405,224 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.lg,
   },
 
+  headerTitleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+
+  headerAccent: {
+    width: 4,
+    height: 36,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: COLORS.primary,
+  },
+
   heading: {
     fontSize: FONT_SIZE.xl,
     fontWeight: FONT_WEIGHT.bold,
     color: COLORS.text,
   },
 
+  headerSubtitle: {
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+
+  // Timer
   timerCard: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.lg,
+    backgroundColor: COLORS.primary,
+    borderRadius: BORDER_RADIUS.xl,
     padding: SPACING.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 188,
+    minHeight: 205,
+    overflow: 'hidden',
+    ...SHADOWS.medium,
+  },
+
+  timerCardHeader: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.md,
+  },
+
+  liveIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderRadius: BORDER_RADIUS.full,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 6,
+  },
+
+  liveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: '#86EFAC',
+  },
+
+  liveText: {
+    fontSize: 10,
+    letterSpacing: 1,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.textInverse,
+  },
+
+  timerIconContainer: {
+    width: 28,
+    height: 28,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
+
+  timerIconGlow: {
+    flex: 1,
   },
 
   sectionLabel: {
     fontSize: FONT_SIZE.sm,
-    color: COLORS.textSecondary,
+    fontWeight: FONT_WEIGHT.medium,
+    letterSpacing: 1.2,
+    color: 'rgba(255,255,255,0.7)',
   },
 
   timerValue: {
-    fontSize: 52,
+    fontSize: 48,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.text,
+    color: COLORS.textInverse,
     marginVertical: SPACING.xs,
     fontVariant: ['tabular-nums'],
+    letterSpacing: 1,
+  },
+
+  timerUnderline: {
+    width: 65,
+    height: 3,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderRadius: BORDER_RADIUS.full,
+    marginBottom: SPACING.sm,
+    overflow: 'hidden',
+  },
+
+  timerUnderlineActive: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: COLORS.primaryMuted,
   },
 
   timerDescription: {
-    fontSize: FONT_SIZE.sm,
-    lineHeight: 21,
+    fontSize: FONT_SIZE.xs,
+    lineHeight: 19,
     textAlign: 'center',
-    color: COLORS.textSecondary,
+    color: 'rgba(255,255,255,0.72)',
   },
 
+  // Details
   detailsCard: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.lg,
+    borderRadius: BORDER_RADIUS.xl,
     padding: SPACING.md,
     marginTop: SPACING.md,
     gap: SPACING.md,
+    ...SHADOWS.small,
   },
 
-  detailRow: {
+  detailsHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: SPACING.sm,
+    justifyContent: 'space-between',
+    marginBottom: SPACING.xs,
   },
 
-  detailLabel: {
-    fontSize: FONT_SIZE.sm,
-    color: COLORS.textSecondary,
-  },
-
-  detailValue: {
-    fontSize: FONT_SIZE.sm,
-    color: COLORS.text,
-    textAlign: 'right',
-    flexShrink: 1,
-  },
-
-  earnedValue: {
+  detailsTitle: {
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.bold,
     color: COLORS.text,
   },
 
+  detailsHeaderDot: {
+    width: 6,
+    height: 6,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: COLORS.primary,
+  },
+
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+  },
+
+  detailIconContainer: {
+    width: 34,
+    height: 34,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  detailIcon: {
+    fontSize: 17,
+    color: COLORS.primary,
+  },
+
+  detailContent: {
+    flex: 1,
+  },
+
+  detailLabel: {
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.textSecondary,
+  },
+
+  detailValue: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.semibold,
+    color: COLORS.text,
+    marginTop: 2,
+  },
+
+  detailDivider: {
+    height: 1,
+    backgroundColor: COLORS.divider,
+  },
+
+  earningRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  earningLabel: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.semibold,
+    color: COLORS.text,
+  },
+
+  earningCaption: {
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+
+  earnedValue: {
+    fontSize: FONT_SIZE.xl,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.primary,
+  },
+
+  // Extension
   extensionCard: {
-    backgroundColor: '#FFFBEB',
+    backgroundColor: COLORS.warningLight,
     borderWidth: 1,
     borderColor: '#F5D78E',
     borderRadius: BORDER_RADIUS.lg,
@@ -318,6 +635,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: SPACING.sm,
+  },
+
+  extensionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    flex: 1,
+  },
+
+  extensionIconContainer: {
+    width: 30,
+    height: 30,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: '#FFF1C7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  extensionIcon: {
+    color: COLORS.warning,
+    fontSize: 18,
   },
 
   extensionTitle: {
@@ -338,6 +676,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.md,
   },
 
+  // Bottom
   bottomActions: {
     marginTop: 'auto',
     paddingTop: SPACING.lg,
@@ -364,5 +703,9 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.sm,
     color: COLORS.error,
     fontWeight: FONT_WEIGHT.semibold,
+  },
+
+  reportPressed: {
+    opacity: 0.65,
   },
 });
