@@ -176,7 +176,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: 8,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#F8F6FC',
   },
 
   paymentNote: {
@@ -190,7 +190,7 @@ export const styles = StyleSheet.create({
   payButton: {
     height: 48,
     borderRadius: 11,
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#392276',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -209,12 +209,13 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 8,
     borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderColor: '#6D4DB3',
+    backgroundColor: '#FFFFFF',
     borderRadius: 10,
   },
 
   previewRatingText: {
-    color: COLORS.primary,
+    color: 	'#392276',
     fontSize: 13,
     fontWeight: FONT_WEIGHT.semibold,
   },
@@ -231,7 +232,7 @@ export const styles = StyleSheet.create({
   },
 
   disputeLink: {
-    color: COLORS.primary,
+    color: '#6D4DB3',
     fontWeight: FONT_WEIGHT.bold,
   },
 
