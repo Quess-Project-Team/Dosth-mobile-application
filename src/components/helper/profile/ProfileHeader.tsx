@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import AppBadge from '../../common/AppBadge';
 
@@ -7,31 +8,49 @@ import {
   FONT_SIZE,
   FONT_WEIGHT,
   SPACING,
+  BORDER_RADIUS,
 } from '../../../constants/theme';
 
 export default function ProfileHeader() {
   return (
     <View style={styles.container}>
+      {/* Header */}
       <View style={styles.headingRow}>
-        <Text style={styles.title}>My profile</Text>
+        <View style={styles.titleContainer}>
+          <Text style={styles.title}>My profile</Text>
+          <Text style={styles.subtitle}>
+            Your professional profile
+          </Text>
+        </View>
 
-        <AppBadge
-          label="Profile live"
-          variant="success"
-        />
+        <View style={styles.liveBadge}>
+          <View style={styles.liveDot} />
+          <Text style={styles.liveText}>Live</Text>
+        </View>
       </View>
 
-      <Text style={styles.description}>
-        This is what customers see when they browse helpers.
-        A complete profile gets more requests.
-      </Text>
+      {/* Description */}
+      <View style={styles.descriptionContainer}>
+        <View style={styles.descriptionIcon}>
+          <Ionicons
+            name="person-outline"
+            size={17}
+            color={COLORS.primary}
+          />
+        </View>
+
+        <Text style={styles.description}>
+          This is how customers see you when browsing helpers.
+          A complete profile helps build trust and get more service requests.
+        </Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.lg,
   },
 
   headingRow: {
@@ -40,16 +59,63 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
+  titleContainer: {
+    flex: 1,
+  },
+
   title: {
     color: COLORS.text,
     fontSize: FONT_SIZE.xxl,
     fontWeight: FONT_WEIGHT.bold,
   },
 
-  description: {
+  subtitle: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.xs,
-    lineHeight: 18,
+    marginTop: 3,
+  },
+
+  liveBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: COLORS.successLight,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
+    borderRadius: BORDER_RADIUS.full ?? 20,
+  },
+
+  liveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: COLORS.success,
+  },
+
+  liveText: {
+    color: COLORS.success,
+    fontSize: FONT_SIZE.xs,
+    fontWeight: FONT_WEIGHT.semibold,
+  },
+
+  descriptionContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     marginTop: SPACING.md,
+    padding: SPACING.md,
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: BORDER_RADIUS.md,
+  },
+
+  descriptionIcon: {
+    marginRight: SPACING.sm,
+    marginTop: 1,
+  },
+
+  description: {
+    flex: 1,
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.xs,
+    lineHeight: 19,
   },
 });

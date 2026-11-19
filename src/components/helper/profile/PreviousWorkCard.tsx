@@ -8,9 +8,9 @@ import {
 } from 'react-native';
 
 import * as DocumentPicker from 'expo-document-picker';
+import { Ionicons } from '@expo/vector-icons';
 
 import AppCard from '../../common/AppCard';
-import AppBadge from '../../common/AppBadge';
 import AppButton from '../../common/AppButton';
 import SectionHeader from '../../common/SectionHeader';
 
@@ -61,9 +61,7 @@ export default function PreviousWorkCard() {
         copyToCacheDirectory: true,
       });
 
-      if (result.canceled) {
-        return;
-      }
+      if (result.canceled) return;
 
       const selectedFiles = result.assets.slice(0, remainingSlots);
 
@@ -94,14 +92,40 @@ export default function PreviousWorkCard() {
     }
   };
 
-  const getBadgeVariant = (status: WorkPhoto['status']) => {
+  const approvedCount = photos.filter(
+    (photo) => photo.status === 'Approved',
+  ).length;
+
+  const reviewCount = photos.filter(
+    (photo) => photo.status === 'In review',
+  ).length;
+
+  const rejectedCount = photos.filter(
+    (photo) => photo.status === 'Rejected',
+  ).length;
+
+  const getStatusConfig = (status: WorkPhoto['status']) => {
     switch (status) {
       case 'Approved':
-        return 'success' as const;
+        return {
+          icon: 'checkmark-circle' as const,
+          background: COLORS.successLight,
+          foreground: COLORS.success,
+        };
+
       case 'In review':
-        return 'warning' as const;
+        return {
+          icon: 'time-outline' as const,
+          background: COLORS.warningLight,
+          foreground: COLORS.warning,
+        };
+
       case 'Rejected':
-        return 'error' as const;
+        return {
+          icon: 'close-circle' as const,
+          background: COLORS.errorLight,
+          foreground: COLORS.error,
+        };
     }
   };
 
@@ -109,41 +133,128 @@ export default function PreviousWorkCard() {
     <AppCard>
       <SectionHeader
         title="Previous work"
-        subtitle={`${photos.length} of 12 photos`}
+        subtitle="Show customers what you can do"
       />
 
-      <View style={styles.photoGrid}>
-        {photos.map((photo) => (
-          <View key={photo.id} style={styles.photoItem}>
-            <View style={styles.photoContainer}>
-              {photo.uri ? (
-                <Image
-                  source={{ uri: photo.uri }}
-                  style={styles.photoImage}
-                  resizeMode="cover"
-                />
-              ) : (
-                <View style={styles.photoPlaceholder}>
-                  <Text style={styles.photoIcon}>▧</Text>
-                  <Text style={styles.photoTitle}>
-                    {photo.title}
-                  </Text>
-                  <Text style={styles.photoCaption}>After</Text>
-                </View>
-              )}
-            </View>
+      {/* Portfolio Summary */}
+      <View style={styles.summaryContainer}>
+        <View style={styles.summaryIconContainer}>
+          <Ionicons
+            name="images-outline"
+            size={22}
+            color={COLORS.primary}
+          />
+        </View>
 
-            <AppBadge
-              label={photo.status}
-              variant={getBadgeVariant(photo.status)}
-              style={styles.badge}
-            />
-          </View>
-        ))}
+        <View style={styles.summaryContent}>
+          <Text style={styles.summaryTitle}>
+            Your work portfolio
+          </Text>
+          <Text style={styles.summarySubtitle}>
+            {photos.length} of 12 photos uploaded
+          </Text>
+        </View>
+
+        <Text style={styles.counter}>
+          {photos.length}/12
+        </Text>
       </View>
 
+      {/* Status Overview */}
+      <View style={styles.statusOverview}>
+        <View style={styles.statusItem}>
+          <View style={[styles.statusDot, styles.approvedDot]} />
+          <Text style={styles.statusCount}>{approvedCount}</Text>
+          <Text style={styles.statusLabel}>Approved</Text>
+        </View>
+
+        <View style={styles.statusDivider} />
+
+        <View style={styles.statusItem}>
+          <View style={[styles.statusDot, styles.reviewDot]} />
+          <Text style={styles.statusCount}>{reviewCount}</Text>
+          <Text style={styles.statusLabel}>In review</Text>
+        </View>
+
+        <View style={styles.statusDivider} />
+
+        <View style={styles.statusItem}>
+          <View style={[styles.statusDot, styles.rejectedDot]} />
+          <Text style={styles.statusCount}>{rejectedCount}</Text>
+          <Text style={styles.statusLabel}>Rejected</Text>
+        </View>
+      </View>
+
+      {/* Photo Grid */}
+      <View style={styles.photoGrid}>
+        {photos.map((photo) => {
+          const statusConfig = getStatusConfig(photo.status);
+
+          return (
+            <View key={photo.id} style={styles.photoItem}>
+              <View style={styles.photoContainer}>
+                {/* Image / Placeholder */}
+                <View style={styles.photoVisual}>
+                  {photo.uri ? (
+                    <Image
+                      source={{ uri: photo.uri }}
+                      style={styles.photoImage}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View style={styles.photoPlaceholder}>
+                      <View style={styles.placeholderIconContainer}>
+                        <Ionicons
+                          name="image-outline"
+                          size={26}
+                          color={COLORS.primary}
+                        />
+                      </View>
+
+                      <Text style={styles.photoTitle}>
+                        {photo.title}
+                      </Text>
+
+                      <Text style={styles.photoCaption}>
+                        Sample portfolio
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                {/* Status Badge - Below photo content */}
+                <View style={styles.photoStatusRow}>
+                  <View
+                    style={[
+                      styles.photoStatusBadge,
+                      { backgroundColor: statusConfig.background },
+                    ]}
+                  >
+                    <Ionicons
+                      name={statusConfig.icon}
+                      size={12}
+                      color={statusConfig.foreground}
+                    />
+
+                    <Text
+                      style={[
+                        styles.photoStatusText,
+                        { color: statusConfig.foreground },
+                      ]}
+                    >
+                      {photo.status}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+
+      {/* Add Photo Button */}
       <AppButton
-        title="+ Add photo"
+        title="Add photos to portfolio"
         variant="outline"
         fullWidth
         loading={isPicking}
@@ -152,23 +263,60 @@ export default function PreviousWorkCard() {
         style={styles.addButton}
       />
 
+      {/* Photo Guidelines */}
       <View style={styles.guidance}>
-        <Text style={styles.guidanceTitle}>
-          Photo guidelines
-        </Text>
+        <View style={styles.guidanceHeader}>
+          <View style={styles.guidanceIcon}>
+            <Ionicons
+              name="bulb-outline"
+              size={18}
+              color={COLORS.primary}
+            />
+          </View>
+
+          <Text style={styles.guidanceTitle}>
+            Photo guidelines
+          </Text>
+        </View>
 
         <Text style={styles.guidanceText}>
           New photos are checked by Dosth before customers see them.
-          Do not include faces, number plates or the customer's belongings.
+          Use clear, well-lit photos of your completed work.
         </Text>
+
+        <View style={styles.guidanceDivider} />
+
+        <View style={styles.guidanceWarning}>
+          <Ionicons
+            name="shield-checkmark-outline"
+            size={16}
+            color={COLORS.textSecondary}
+          />
+
+          <Text style={styles.guidanceWarningText}>
+            Avoid faces, number plates, or customers' personal belongings.
+          </Text>
+        </View>
       </View>
 
+      {/* Rejection Notice */}
       {photos.some((photo) => photo.status === 'Rejected') && (
         <View style={styles.rejectionNotice}>
-          <AppBadge label="Rejected" variant="error" />
+          <View style={styles.rejectionHeader}>
+            <Ionicons
+              name="alert-circle"
+              size={18}
+              color={COLORS.error}
+            />
+
+            <Text style={styles.rejectionTitle}>
+              Action required
+            </Text>
+          </View>
 
           <Text style={styles.rejectionText}>
-            The rejected photo was too dark: retake it in daylight.
+            One of your photos was rejected because it was too dark.
+            Retake it in daylight for a clearer result.
           </Text>
         </View>
       )}
@@ -177,6 +325,99 @@ export default function PreviousWorkCard() {
 }
 
 const styles = StyleSheet.create({
+  summaryContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: SPACING.md,
+    padding: SPACING.md,
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: BORDER_RADIUS.lg,
+  },
+
+  summaryIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  summaryContent: {
+    flex: 1,
+    marginLeft: SPACING.md,
+  },
+
+  summaryTitle: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.semibold,
+    color: COLORS.text,
+  },
+
+  summarySubtitle: {
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.textSecondary,
+    marginTop: 3,
+  },
+
+  counter: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.primary,
+  },
+
+  statusOverview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingVertical: SPACING.md,
+    marginTop: SPACING.md,
+    backgroundColor: COLORS.surfaceSecondary,
+    borderRadius: BORDER_RADIUS.md,
+  },
+
+  statusItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 3,
+  },
+
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginBottom: 2,
+  },
+
+  approvedDot: {
+    backgroundColor: COLORS.success,
+  },
+
+  reviewDot: {
+    backgroundColor: COLORS.warning,
+  },
+
+  rejectedDot: {
+    backgroundColor: COLORS.error,
+  },
+
+  statusCount: {
+    fontSize: FONT_SIZE.md,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.text,
+  },
+
+  statusLabel: {
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.textSecondary,
+  },
+
+  statusDivider: {
+    width: 1,
+    height: 32,
+    backgroundColor: COLORS.border,
+  },
+
   photoGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -189,12 +430,15 @@ const styles = StyleSheet.create({
   },
 
   photoContainer: {
-    height: 110,
-    borderRadius: BORDER_RADIUS.md,
+    borderRadius: BORDER_RADIUS.lg,
     overflow: 'hidden',
     backgroundColor: COLORS.surfaceSecondary,
     borderWidth: 1,
     borderColor: COLORS.border,
+  },
+
+  photoVisual: {
+    height: 125,
   },
 
   photoImage: {
@@ -206,27 +450,55 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    padding: SPACING.sm,
   },
 
-  photoIcon: {
-    fontSize: 28,
-    color: COLORS.textTertiary,
+  placeholderIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: SPACING.xs,
   },
 
   photoTitle: {
     fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.semibold,
     color: COLORS.text,
-    marginTop: SPACING.xs,
+    textAlign: 'center',
   },
 
   photoCaption: {
     fontSize: FONT_SIZE.xs,
     color: COLORS.textSecondary,
+    marginTop: 3,
+    textAlign: 'center',
   },
 
-  badge: {
-    marginTop: SPACING.xs,
+  photoStatusRow: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.xs,
+    backgroundColor: COLORS.surface,
+  },
+
+  photoStatusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+    alignSelf: 'center',
+  },
+
+  photoStatusText: {
+    fontSize: 10,
+    fontWeight: FONT_WEIGHT.semibold,
   },
 
   addButton: {
@@ -237,17 +509,51 @@ const styles = StyleSheet.create({
     marginTop: SPACING.lg,
     padding: SPACING.md,
     backgroundColor: COLORS.surfaceSecondary,
+    borderRadius: BORDER_RADIUS.lg,
+  },
+
+  guidanceHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: SPACING.sm,
+  },
+
+  guidanceIcon: {
+    width: 32,
+    height: 32,
     borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: SPACING.sm,
   },
 
   guidanceTitle: {
     fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.semibold,
     color: COLORS.text,
-    marginBottom: SPACING.xs,
   },
 
   guidanceText: {
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.textSecondary,
+    lineHeight: 19,
+  },
+
+  guidanceDivider: {
+    height: 1,
+    backgroundColor: COLORS.border,
+    marginVertical: SPACING.md,
+  },
+
+  guidanceWarning: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.sm,
+  },
+
+  guidanceWarningText: {
+    flex: 1,
     fontSize: FONT_SIZE.xs,
     color: COLORS.textSecondary,
     lineHeight: 18,
@@ -258,7 +564,19 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     backgroundColor: COLORS.errorLight,
     borderRadius: BORDER_RADIUS.md,
+  },
+
+  rejectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: SPACING.sm,
+    marginBottom: SPACING.xs,
+  },
+
+  rejectionTitle: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.semibold,
+    color: COLORS.error,
   },
 
   rejectionText: {

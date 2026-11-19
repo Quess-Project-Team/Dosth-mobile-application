@@ -5,6 +5,8 @@ import {
   View,
 } from 'react-native';
 
+import { Ionicons } from '@expo/vector-icons';
+
 import { useAuth } from '../../../context/authContext';
 
 import ProfileHeader from '../../../components/helper/profile/ProfileHeader';
@@ -15,7 +17,7 @@ import ReviewsCard from '../../../components/helper/profile/ReviewsCard';
 
 import AppButton from '../../../components/common/AppButton';
 
-import { COLORS, SPACING } from '../../../constants/theme';
+import { COLORS, SPACING, BORDER_RADIUS } from '../../../constants/theme';
 
 export default function HelperProfileScreen() {
   const { logout } = useAuth();
@@ -29,51 +31,102 @@ export default function HelperProfileScreen() {
   };
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
-      <ProfileHeader />
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Profile heading */}
+        <ProfileHeader />
 
-      <AboutYouCard />
+        {/* Personal information */}
+        <AboutYouCard />
 
-      <SkillsLanguagesCard />
+        {/* Services & communication */}
+        <SkillsLanguagesCard />
 
-      <PreviousWorkCard />
+        {/* Portfolio */}
+        <PreviousWorkCard />
 
-      <ReviewsCard />
+        {/* Customer feedback */}
+        <ReviewsCard />
 
-      <View style={styles.logoutButton}>
-        <AppButton
-          title="Logout"
-          variant="outline"
-          fullWidth
-          onPress={handleLogout}
-          style={styles.logoutButtonStyle}
-        />
-      </View>
-    </ScrollView>
+        {/* Account actions */}
+        <View style={styles.accountSection}>
+          <View style={styles.accountDivider} />
+
+          <View style={styles.logoutContainer}>
+            <AppButton
+              title="Logout"
+              variant="outline"
+              fullWidth
+              onPress={handleLogout}
+              style={styles.logoutButton}
+            />
+          </View>
+
+          <View style={styles.footer}>
+            <Ionicons
+              name="shield-checkmark-outline"
+              size={14}
+              color={COLORS.textTertiary}
+            />
+            <View style={styles.footerText}>
+              {/* Footer is intentionally subtle */}
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
     backgroundColor: COLORS.background,
   },
 
+  container: {
+    flex: 1,
+  },
+
   content: {
-    padding: SPACING.md,
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.md,
     paddingBottom: SPACING.xxl,
     gap: SPACING.md,
   },
 
-  logoutButton: {
+  accountSection: {
     marginTop: SPACING.sm,
   },
 
-  logoutButtonStyle: {
+  accountDivider: {
+    height: 1,
+    backgroundColor: COLORS.divider,
+    marginBottom: SPACING.lg,
+  },
+
+  logoutContainer: {
+    padding: SPACING.xs,
+    borderRadius: BORDER_RADIUS.lg,
+  },
+
+  logoutButton: {
     borderColor: COLORS.error,
+  },
+
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: SPACING.lg,
+    gap: SPACING.xs,
+  },
+
+  footerText: {
+    flex: 1,
   },
 });
