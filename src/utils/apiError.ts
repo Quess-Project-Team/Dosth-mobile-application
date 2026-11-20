@@ -82,10 +82,21 @@ export function isSafeUserMessage(message?: unknown): message is string {
 }
 
 /**
- * Type guard to check if an unknown error is an Axios error.
+ * Type guard to check if an unknown error is an Axios error or HTTP response error.
  */
 export function isAxiosError(error: unknown): error is AxiosError<BackendApiError> {
-  return axios.isAxiosError(error);
+  return (
+    axios.isAxiosError(error) ||
+    Boolean(
+      error &&
+        typeof error === 'object' &&
+        ('isAxiosError' in error ||
+          ('response' in error &&
+            typeof (error as any).response === 'object' &&
+            (error as any).response !== null &&
+            'status' in (error as any).response))
+    )
+  );
 }
 
 /**
@@ -117,6 +128,40 @@ export function parseApiError(error: unknown): ParsedApiError {
     isServerError: false,
   };
 
+  // Handle request timeout (AxiosError, Node Error, or generic timeout with ECONNABORTED / ETIMEDOUT)
+  const isTimeout =
+    Boolean(
+      (error && typeof error === 'object' && 'code' in error && (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT')) ||
+      (error instanceof Error && (error.name === 'TimeoutError' || error.message?.toLowerCase().includes('timeout')))
+    );
+
+  if (isTimeout) {
+    result.isTimeout = true;
+    result.isNetworkError = true;
+    result.userMessage = 'Request timed out. Please check your connection and try again.';
+    if (error instanceof Error) {
+      result.rawMessage = error.message;
+    }
+    return result;
+  }
+
+  // Handle generic network failure without HTTP response across shapes
+  const isNetworkFailure =
+    Boolean(
+      (error && typeof error === 'object' && 'code' in error && (error.code === 'ERR_NETWORK' || error.code === 'ENOTFOUND' || error.code === 'ECONNREFUSED')) ||
+      (error instanceof Error && error.message?.toLowerCase().includes('network error'))
+    );
+
+  if (isNetworkFailure) {
+    result.isNetworkError = true;
+    result.userMessage =
+      'Unable to connect to the server. Please check your internet connection and try again.';
+    if (error instanceof Error) {
+      result.rawMessage = error.message;
+    }
+    return result;
+  }
+
   // Handle non-Axios runtime errors (JS exceptions) safely
   if (!isAxiosError(error)) {
     if (error instanceof Error) {
@@ -125,14 +170,6 @@ export function parseApiError(error: unknown): ParsedApiError {
         ? error.message
         : 'An unexpected application error occurred. Please try again.';
     }
-    return result;
-  }
-
-  // Handle request timeout
-  if (error.code === 'ECONNABORTED' || error.message?.toLowerCase().includes('timeout')) {
-    result.isTimeout = true;
-    result.isNetworkError = true;
-    result.userMessage = 'Request timed out. Please check your connection and try again.';
     return result;
   }
 
