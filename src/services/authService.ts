@@ -1,27 +1,16 @@
 import api from './api';
-import type {
-  AuthResponse,
-  BackendUserSummaryResponse,
-  CustomerRegisterRequest,
-  HelperRegisterRequest,
-  UserRole,
+import {
+  mapBackendAuthResponseToAuthResponse,
+  type AuthResponse,
+  type BackendUserAuthResponse,
+  type BackendUserSummaryResponse,
+  type CustomerRegisterRequest,
+  type HelperRegisterRequest,
+  type UserLoginRequest,
+  type UserRole,
 } from '../types/auth';
 
 const MOCK_OTP = '123456';
-
-const MOCK_USERS = {
-  CUSTOMER: {
-    username: 'Customer123',
-    password: 'Customer@123',
-    name: 'Test Customer',
-  },
-  HELPER: {
-    username: 'Helper123',
-    password: 'Helper@123',
-    name: 'Test Helper',
-  },
-} as const;
-
 
 export const authService = {
   /**
@@ -56,6 +45,36 @@ export const authService = {
     return response.data;
   },
 
+  /**
+   * Authenticates a Customer or Helper with username and password.
+   * Endpoints:
+   * - CUSTOMER: POST /api/v1/auth/customer/login
+   * - HELPER: POST /api/v1/auth/helper/login
+   */
+  async loginWithPassword(
+    username: string,
+    password: string,
+    role: UserRole
+  ): Promise<AuthResponse> {
+    const normalizedUsername = username.trim().toLowerCase();
+    const payload: UserLoginRequest = {
+      username: normalizedUsername,
+      password,
+    };
+
+    const endpoint =
+      role === 'CUSTOMER'
+        ? '/auth/customer/login'
+        : '/auth/helper/login';
+
+    const response = await api.post<BackendUserAuthResponse>(
+      endpoint,
+      payload
+    );
+
+    return mapBackendAuthResponseToAuthResponse(response.data);
+  },
+
   async requestOtp(phoneNumber: string): Promise<void> {
     // Simulates an OTP request.
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -87,41 +106,4 @@ export const authService = {
       },
     };
   },
-
-  async loginWithPassword(
-    username: string,
-    password: string,
-    role: UserRole,
-  ): Promise<AuthResponse> {
-    if (!__DEV__) {
-      throw new Error('Mock login is only available in development.');
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    const mockUser = MOCK_USERS[role];
-
-    if (
-      username.trim() !== mockUser.username ||
-      password !== mockUser.password
-    ) {
-      throw new Error('Invalid username or password.');
-    }
-
-    return {
-      user: {
-        id: role === 'CUSTOMER'
-          ? 'mock-customer-001'
-          : 'mock-helper-001',
-        phoneNumber: '',
-        role,
-        name: mockUser.name,
-      },
-      tokens: {
-        accessToken: `mock-${role.toLowerCase()}-access-token`,
-        refreshToken: `mock-${role.toLowerCase()}-refresh-token`,
-      },
-    };
-  },
-
 };

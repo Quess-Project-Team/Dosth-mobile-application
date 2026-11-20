@@ -21,13 +21,11 @@ interface AuthContextType {
     role: UserRole,
   ) => Promise<void>;
   logout: () => Promise<void>;
-
   loginWithPassword: (
     username: string,
     password: string,
     role: UserRole,
-  ) => Promise<void>;
-
+  ) => Promise<User>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -73,12 +71,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const response = await authService.verifyOtp(phoneNumber, otp, role);
 
-      await tokenStorage.saveTokens(
+      await tokenStorage.saveAuthSession(
         response.tokens.accessToken,
         response.tokens.refreshToken,
+        response.user,
       );
-
-      await tokenStorage.saveUser(response.user);
 
       setUser(response.user);
     } finally {
@@ -86,28 +83,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-
   const loginWithPassword = async (
     username: string,
     password: string,
     role: UserRole,
-  ) => {
+  ): Promise<User> => {
     setIsLoading(true);
 
     try {
+      // 1. Authenticate with backend API (pure network call; storage untouched)
       const response = await authService.loginWithPassword(
         username,
         password,
         role,
       );
 
-      await tokenStorage.saveTokens(
+      // 2. Persist tokens and user profile atomically
+      // saveAuthSession cleans up partial keys if any write fails and rethrows if cleanup fails
+      await tokenStorage.saveAuthSession(
         response.tokens.accessToken,
         response.tokens.refreshToken,
+        response.user,
       );
 
-      await tokenStorage.saveUser(response.user);
+      // 3. Only update React state after storage has fully succeeded
       setUser(response.user);
+      return response.user;
     } finally {
       setIsLoading(false);
     }
