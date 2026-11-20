@@ -3,6 +3,7 @@ import type {
   AuthResponse,
   BackendUserSummaryResponse,
   CustomerRegisterRequest,
+  HelperRegisterRequest,
   UserRole,
 } from '../types/auth';
 
@@ -34,6 +35,22 @@ export const authService = {
   ): Promise<BackendUserSummaryResponse> {
     const response = await api.post<BackendUserSummaryResponse>(
       '/auth/customer/register',
+      payload
+    );
+    return response.data;
+  },
+
+  /**
+   * Registers a new Helper account with the backend API.
+   * Endpoint: POST /api/v1/auth/helper/register
+   * Note: Successful registration returns HTTP 201 with UserSummaryResponse (approvalStatus: 'PENDING_APPROVAL').
+   * It does not return tokens; the user must log in after registering.
+   */
+  async registerHelper(
+    payload: HelperRegisterRequest
+  ): Promise<BackendUserSummaryResponse> {
+    const response = await api.post<BackendUserSummaryResponse>(
+      '/auth/helper/register',
       payload
     );
     return response.data;
