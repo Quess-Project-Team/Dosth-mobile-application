@@ -1,4 +1,10 @@
-import type { AuthResponse, UserRole } from '../types/auth';
+import api from './api';
+import type {
+  AuthResponse,
+  BackendUserSummaryResponse,
+  CustomerRegisterRequest,
+  UserRole,
+} from '../types/auth';
 
 const MOCK_OTP = '123456';
 
@@ -17,6 +23,22 @@ const MOCK_USERS = {
 
 
 export const authService = {
+  /**
+   * Registers a new Customer account with the backend API.
+   * Endpoint: POST /api/v1/auth/customer/register
+   * Note: Successful registration returns HTTP 201 with UserSummaryResponse.
+   * It does not return tokens; the user must log in after registering.
+   */
+  async registerCustomer(
+    payload: CustomerRegisterRequest
+  ): Promise<BackendUserSummaryResponse> {
+    const response = await api.post<BackendUserSummaryResponse>(
+      '/auth/customer/register',
+      payload
+    );
+    return response.data;
+  },
+
   async requestOtp(phoneNumber: string): Promise<void> {
     // Simulates an OTP request.
     await new Promise((resolve) => setTimeout(resolve, 500));
