@@ -1,4 +1,3 @@
-
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 
@@ -56,10 +55,84 @@ export const tokenStorage = {
     accessToken: string,
     refreshToken: string
   ): Promise<void> {
-    await Promise.all([
-      storage.setItem(ACCESS_TOKEN_KEY, accessToken),
-      storage.setItem(REFRESH_TOKEN_KEY, refreshToken),
-    ]);
+    // Preserve the previous token pair for rollback.
+    const previousAccessToken = await storage.getItem(ACCESS_TOKEN_KEY);
+    const previousRefreshToken = await storage.getItem(REFRESH_TOKEN_KEY);
+
+    try {
+      // Sequential writes prevent unfinished writes from racing with rollback.
+      await storage.setItem(ACCESS_TOKEN_KEY, accessToken);
+      await storage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+    } catch {
+      try {
+        if (previousAccessToken !== null) {
+          await storage.setItem(ACCESS_TOKEN_KEY, previousAccessToken);
+        } else {
+          await storage.removeItem(ACCESS_TOKEN_KEY);
+        }
+
+        if (previousRefreshToken !== null) {
+          await storage.setItem(REFRESH_TOKEN_KEY, previousRefreshToken);
+        } else {
+          await storage.removeItem(REFRESH_TOKEN_KEY);
+        }
+      } catch {
+        throw new Error(
+          'Token storage failed and the previous tokens could not be fully restored.'
+        );
+      }
+
+      throw new Error('Unable to save authentication tokens.');
+    }
+  },
+
+  /**
+   * Saves the authenticated user and tokens using sequential writes.
+   *
+   * Individual SecureStore/sessionStorage writes are not transactional.
+   * If saving fails, this method attempts to restore the prior session.
+   */
+  async saveAuthSession(
+    accessToken: string,
+    refreshToken: string,
+    user: User
+  ): Promise<void> {
+    // Read the existing session before making any changes.
+    const previousAccessToken = await storage.getItem(ACCESS_TOKEN_KEY);
+    const previousRefreshToken = await storage.getItem(REFRESH_TOKEN_KEY);
+    const previousUser = await storage.getItem(USER_KEY);
+
+    try {
+      await storage.setItem(ACCESS_TOKEN_KEY, accessToken);
+      await storage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+      await storage.setItem(USER_KEY, JSON.stringify(user));
+    } catch {
+      try {
+        if (previousAccessToken !== null) {
+          await storage.setItem(ACCESS_TOKEN_KEY, previousAccessToken);
+        } else {
+          await storage.removeItem(ACCESS_TOKEN_KEY);
+        }
+
+        if (previousRefreshToken !== null) {
+          await storage.setItem(REFRESH_TOKEN_KEY, previousRefreshToken);
+        } else {
+          await storage.removeItem(REFRESH_TOKEN_KEY);
+        }
+
+        if (previousUser !== null) {
+          await storage.setItem(USER_KEY, previousUser);
+        } else {
+          await storage.removeItem(USER_KEY);
+        }
+      } catch {
+        throw new Error(
+          'Authentication storage failed and the previous session could not be fully restored.'
+        );
+      }
+
+      throw new Error('Unable to save authentication session.');
+    }
   },
 
   async getAccessToken(): Promise<string | null> {
@@ -71,10 +144,7 @@ export const tokenStorage = {
   },
 
   async saveUser(user: User): Promise<void> {
-    await storage.setItem(
-      USER_KEY,
-      JSON.stringify(user)
-    );
+    await storage.setItem(USER_KEY, JSON.stringify(user));
   },
 
   async getUser(): Promise<User | null> {
@@ -92,10 +162,17 @@ export const tokenStorage = {
   },
 
   async clearTokens(): Promise<void> {
-    await Promise.all([
+    // Attempt every removal, even if one fails.
+    const results = await Promise.allSettled([
       storage.removeItem(ACCESS_TOKEN_KEY),
       storage.removeItem(REFRESH_TOKEN_KEY),
       storage.removeItem(USER_KEY),
     ]);
+
+    if (results.some((result) => result.status === 'rejected')) {
+      throw new Error(
+        'Unable to completely clear authentication credentials.'
+      );
+    }
   },
 };

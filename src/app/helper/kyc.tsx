@@ -1,6 +1,9 @@
 import { useState } from 'react';
 
+import { Redirect } from 'expo-router';
+
 import {
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
@@ -67,7 +70,7 @@ const WORK_CATEGORIES = [
 ];
 
 export default function HelperKycScreen() {
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
 
   const [currentStep, setCurrentStep] = useState(1);
 
@@ -143,6 +146,38 @@ export default function HelperKycScreen() {
   const handleCheckStatus = () => {
     // TODO: Connect to the backend KYC status API.
   };
+
+  // Wait until authentication state is restored.
+  if (isLoading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator
+          size="large"
+          color={COLORS.primary}
+        />
+      </View>
+    );
+  }
+
+  // Prevent unauthenticated users from accessing KYC.
+  if (!user) {
+    return <Redirect href="/(auth)/login" />;
+  }
+
+  // Redirect Customers to Customer tabs.
+  if (user.role === 'CUSTOMER') {
+    return <Redirect href="/customer/(tabs)" />;
+  }
+
+  // Redirect approved helpers directly to helper tabs.
+  if (user.approvalStatus === 'APPROVED') {
+    return <Redirect href="/helper/(tabs)" />;
+  }
+
+  // Block rejected, suspended, or unsupported statuses from KYC.
+  if (user.approvalStatus !== 'PENDING_APPROVAL') {
+    return <Redirect href="/(auth)/login" />;
+  }
 
   return (
     <View style={styles.screen}>
@@ -385,6 +420,13 @@ export default function HelperKycScreen() {
 }
 
 const styles = StyleSheet.create({
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.background,
+  },
+
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,

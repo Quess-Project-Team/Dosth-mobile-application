@@ -29,7 +29,13 @@ export default function CustomerTabLayout() {
 
   // Allow only Customer accounts to access Customer tabs.
   if (user.role !== 'CUSTOMER') {
-    return <Redirect href="/helper/(tabs)" />;
+    if (user.approvalStatus === 'APPROVED') {
+      return <Redirect href="/helper/(tabs)" />;
+    }
+    if (user.approvalStatus === 'PENDING_APPROVAL') {
+      return <Redirect href="/helper/kyc" />;
+    }
+    return <Redirect href="/(auth)/login" />;
   }
 
   return (

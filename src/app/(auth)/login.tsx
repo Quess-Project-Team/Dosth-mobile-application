@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -18,21 +17,22 @@ import AppButton from '../../components/common/AppButton';
 import AppTextInput from '../../components/common/AppTextInput';
 import { useAuth } from '../../context/authContext';
 import { platformAlert } from '../../utils/platformAlert';
+import { parseApiError } from '../../utils/apiError';
 import { COLORS } from '../../constants/theme';
 import { styles } from '../../styles/auth/login.styles';
-
-type UserRole = 'CUSTOMER' | 'HELPER';
+import type { UserRole } from '../../types/auth';
 
 export default function LoginScreen() {
-  const { role: selectedRole } = useLocalSearchParams<{
+  const { role: paramRole, username: paramUsername } = useLocalSearchParams<{
     role?: string;
+    username?: string;
   }>();
 
   const [role, setRole] = useState<UserRole>(
-    selectedRole === 'HELPER' ? 'HELPER' : 'CUSTOMER'
+    paramRole === 'HELPER' ? 'HELPER' : 'CUSTOMER'
   );
 
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState(paramUsername || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -45,11 +45,18 @@ export default function LoginScreen() {
   const { loginWithPassword } = useAuth();
   const isCustomer = role === 'CUSTOMER';
 
+  const handleRoleChange = (newRole: UserRole) => {
+    if (isSubmitting) return;
+    setRole(newRole);
+    setErrors({ username: '', password: '' });
+  };
+
   const handleLogin = async () => {
     if (isSubmitting) return;
 
+    const trimmedUsername = username.trim();
     const newErrors = {
-      username: username.trim() ? '' : 'Enter your username',
+      username: trimmedUsername ? '' : 'Enter your username',
       password: password ? '' : 'Enter your password',
     };
 
@@ -62,15 +69,66 @@ export default function LoginScreen() {
     setIsSubmitting(true);
 
     try {
-      await loginWithPassword(username, password, role);
-      router.replace('/');
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Login failed. Please try again.';
+      const loggedInUser = await loginWithPassword(trimmedUsername, password, role);
 
-      platformAlert.show('Login failed', message);
+      // Route based on role and helper approval status
+      if (loggedInUser.role === 'CUSTOMER') {
+        router.replace('/customer/(tabs)');
+      } else if (loggedInUser.role === 'HELPER') {
+        switch (loggedInUser.approvalStatus) {
+          case 'APPROVED':
+            router.replace('/helper/(tabs)');
+            break;
+          case 'PENDING_APPROVAL':
+            router.replace('/helper/kyc');
+            break;
+          case 'REJECTED':
+            platformAlert.show(
+              'Application Rejected',
+              'Your helper application has been rejected. Please contact support for more information.'
+            );
+            break;
+          case 'SUSPENDED':
+            platformAlert.show(
+              'Account Suspended',
+              'Your helper account has been suspended. Please contact support.'
+            );
+            break;
+          default:
+            platformAlert.show(
+              'Access Restricted',
+              'Your helper account approval status could not be verified. Please contact support.'
+            );
+            break;
+        }
+      }
+    } catch (error) {
+      const parsed = parseApiError(error);
+
+      // If credentials failed, set inline password error
+      if (
+        parsed.code === 'AUTHENTICATION_FAILED' ||
+        parsed.code === 'INVALID_CREDENTIALS' ||
+        parsed.status === 401
+      ) {
+        setErrors((prev) => ({
+          ...prev,
+          password: 'Invalid username or password',
+        }));
+      }
+
+      let alertTitle = 'Login Failed';
+      if (parsed.isRateLimited) {
+        alertTitle = 'Too Many Attempts';
+      } else if (parsed.isForbidden) {
+        alertTitle = 'Access Denied';
+      } else if (parsed.isNetworkError) {
+        alertTitle = 'Connection Error';
+      } else if (parsed.isServerError) {
+        alertTitle = 'Server Error';
+      }
+
+      platformAlert.show(alertTitle, parsed.userMessage);
     } finally {
       setIsSubmitting(false);
     }
@@ -124,25 +182,22 @@ export default function LoginScreen() {
             showCustomerBadge={isCustomer}
           />
           <View style={styles.headerExtension} />
-          <View style={styles.formPanel} pointerEvents="none"></View>
+          <View style={styles.formPanel} pointerEvents="none" />
+
           {/* Login form */}
           <View style={styles.formPanel}>
             <View style={styles.formContent}>
               {/* Customer / Helper selector */}
-              {/*
-                The reference shows separate Login screens.
-                We retain the role selector to preserve
-                the existing shared Login functionality.
-              */}
               <View style={styles.roleContainer}>
                 <Pressable
                   style={[
                     styles.roleButton,
                     isCustomer && styles.selectedRole,
                   ]}
-                  onPress={() => setRole('CUSTOMER')}
+                  onPress={() => handleRoleChange('CUSTOMER')}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: isCustomer }}
+                  disabled={isSubmitting}
                 >
                   <Text
                     style={[
@@ -159,9 +214,10 @@ export default function LoginScreen() {
                     styles.roleButton,
                     !isCustomer && styles.selectedRole,
                   ]}
-                  onPress={() => setRole('HELPER')}
+                  onPress={() => handleRoleChange('HELPER')}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: !isCustomer }}
+                  disabled={isSubmitting}
                 >
                   <Text
                     style={[
@@ -193,6 +249,7 @@ export default function LoginScreen() {
                   autoComplete="username"
                   error={errors.username}
                   returnKeyType="next"
+                  editable={!isSubmitting}
                 />
               </View>
 
@@ -224,6 +281,7 @@ export default function LoginScreen() {
                       styles.passwordInput,
                     ]}
                     accessibilityLabel="Password"
+                    editable={!isSubmitting}
                   />
 
                   <Pressable
@@ -267,6 +325,7 @@ export default function LoginScreen() {
                 size="medium"
                 fullWidth
                 loading={isSubmitting}
+                disabled={isSubmitting}
                 style={styles.loginButton}
               />
 
@@ -274,6 +333,7 @@ export default function LoginScreen() {
                 onPress={handleCreateAccount}
                 style={styles.createAccountButton}
                 accessibilityRole="button"
+                disabled={isSubmitting}
               >
                 <Text style={styles.createAccountText}>
                   {isCustomer
@@ -286,6 +346,7 @@ export default function LoginScreen() {
                 onPress={handleForgotPassword}
                 style={styles.forgotPassword}
                 accessibilityRole="link"
+                disabled={isSubmitting}
               >
                 <Text style={styles.linkText}>
                   Forgot password?
