@@ -1,26 +1,32 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
+import { router } from 'expo-router';
 
 import type { User, UserRole } from '../types/auth';
 import { authService } from '../services/authService';
 import { tokenStorage } from '../services/tokenStorage';
+import { parseApiError } from '../utils/apiError';
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isNetworkOffline: boolean;
+  restoreSession: () => Promise<void>;
   requestOtp: (phoneNumber: string) => Promise<void>;
   login: (
     phoneNumber: string,
     otp: string,
     role: UserRole,
   ) => Promise<void>;
-  logout: () => Promise<void>;
+  logout: () => Promise<{ backendRevoked: boolean }>;
   loginWithPassword: (
     username: string,
     password: string,
@@ -33,29 +39,96 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isNetworkOffline, setIsNetworkOffline] = useState(false);
 
-  // Restore the previous session when the app starts.
-  useEffect(() => {
-    const restoreSession = async () => {
-      try {
-        const [accessToken, storedUser] = await Promise.all([
-          tokenStorage.getAccessToken(),
-          tokenStorage.getUser(),
-        ]);
+  // Monotonically increasing sequence to guard against in-flight race conditions
+  const sessionSequenceRef = useRef(0);
 
-        if (accessToken && storedUser) {
-          setUser(storedUser);
+  /**
+   * Verifies stored authentication against GET /api/v1/auth/me on app cold-start.
+   * If tokens are invalid or expired, clears them.
+   * If network is temporarily offline, retains credentials without granting unverified access.
+   */
+  const restoreSession = useCallback(async () => {
+    const currentSeq = ++sessionSequenceRef.current;
+    setIsLoading(true);
+
+    try {
+      const [accessToken, refreshToken] = await Promise.all([
+        tokenStorage.getAccessToken(),
+        tokenStorage.getRefreshToken(),
+      ]);
+
+      // Missing or incomplete session credentials
+      if (!accessToken || !refreshToken) {
+        try {
+          await tokenStorage.clearTokens();
+        } catch {
+          // ignore cleanup failures
         }
-      } catch (error) {
-        console.error('Session restoration failed:', error);
-        await tokenStorage.clearTokens();
-      } finally {
+        if (currentSeq === sessionSequenceRef.current) {
+          setUser(null);
+          setIsNetworkOffline(false);
+        }
+        return;
+      }
+
+      // Verify the session against the backend /auth/me endpoint
+      try {
+        const verifiedUser = await authService.getCurrentUser();
+
+        if (currentSeq !== sessionSequenceRef.current) return;
+
+        // Persist verified user profile update
+        await tokenStorage.saveUser(verifiedUser);
+        setUser(verifiedUser);
+        setIsNetworkOffline(false);
+      } catch (verifyError) {
+        if (currentSeq !== sessionSequenceRef.current) return;
+
+        const parsed = parseApiError(verifyError);
+
+        if (parsed.isNetworkError || parsed.isTimeout) {
+          // Network is temporarily unreachable; retain stored credentials but deny unverified access
+          console.warn('Network offline during session restoration; credentials preserved.');
+          setUser(null);
+          setIsNetworkOffline(true);
+        } else if (parsed.isAuthError || parsed.isForbidden || parsed.status === 401 || parsed.status === 403) {
+          // Definitively invalid, expired, revoked, or forbidden credentials
+          console.warn('Stored session invalid or revoked; clearing credentials.');
+          try {
+            await tokenStorage.clearTokens();
+          } catch {
+            // ignore cleanup failures
+          }
+          setUser(null);
+          setIsNetworkOffline(false);
+        } else {
+          // For other unexpected failures (500 server error, gateway error),
+          // avoid automatically treating every error as revoked credentials!
+          // Retain stored credentials, deny unverified access, and let user retry.
+          console.warn('Unexpected error during session restoration; credentials preserved:', parsed.userMessage);
+          setUser(null);
+          setIsNetworkOffline(true);
+        }
+      }
+    } catch (unexpectedError) {
+      if (currentSeq === sessionSequenceRef.current) {
+        console.error('Unexpected error during session restoration:', unexpectedError);
+        // Avoid purging valid tokens on an unexpected JS/storage error
+        setUser(null);
+        setIsNetworkOffline(true);
+      }
+    } finally {
+      if (currentSeq === sessionSequenceRef.current) {
         setIsLoading(false);
       }
-    };
-
-    restoreSession();
+    }
   }, []);
+
+  useEffect(() => {
+    restoreSession();
+  }, [restoreSession]);
 
   const requestOtp = async (phoneNumber: string) => {
     await authService.requestOtp(phoneNumber);
@@ -78,6 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
 
       setUser(response.user);
+      setIsNetworkOffline(false);
     } finally {
       setIsLoading(false);
     }
@@ -88,6 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     password: string,
     role: UserRole,
   ): Promise<User> => {
+    const currentSeq = ++sessionSequenceRef.current;
     setIsLoading(true);
 
     try {
@@ -98,6 +173,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role,
       );
 
+      if (currentSeq !== sessionSequenceRef.current) {
+        throw new Error('Login cancelled by subsequent user action');
+      }
+
       // 2. Persist tokens and user profile atomically
       // saveAuthSession cleans up partial keys if any write fails and rethrows if cleanup fails
       await tokenStorage.saveAuthSession(
@@ -106,17 +185,74 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         response.user,
       );
 
+      // Guard: if logout or another action occurred while saving, immediately revoke stored tokens!
+      if (currentSeq !== sessionSequenceRef.current) {
+        try {
+          await tokenStorage.clearTokens();
+        } catch {}
+        throw new Error('Login cancelled by subsequent user action');
+      }
+
       // 3. Only update React state after storage has fully succeeded
-      setUser(response.user);
+      if (currentSeq === sessionSequenceRef.current) {
+        setUser(response.user);
+        setIsNetworkOffline(false);
+      }
+
       return response.user;
     } finally {
-      setIsLoading(false);
+      if (currentSeq === sessionSequenceRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
-  const logout = async () => {
-    await tokenStorage.clearTokens();
-    setUser(null);
+  const logout = async (): Promise<{ backendRevoked: boolean }> => {
+    const currentSeq = ++sessionSequenceRef.current;
+    let backendRevoked = false;
+    let storageCleanupError: unknown = null;
+
+    try {
+      const refreshToken = await tokenStorage.getRefreshToken();
+      if (refreshToken) {
+        try {
+          await authService.logout(refreshToken);
+          backendRevoked = true;
+        } catch (backendError) {
+          console.warn('Backend logout failed or unreachable:', backendError);
+          backendRevoked = false;
+        }
+      }
+    } finally {
+      // Secure local storage cleanup is always performed
+      try {
+        await tokenStorage.clearTokens();
+      } catch (storageError) {
+        storageCleanupError = storageError;
+        console.warn('Failed to clear stored tokens completely:', storageError);
+      }
+
+      if (currentSeq === sessionSequenceRef.current) {
+        setUser(null);
+        setIsNetworkOffline(false);
+      }
+
+      // Navigate to welcome screen and reset navigation history to prevent back navigation
+      try {
+        router.replace('/(auth)/welcome');
+      } catch (routerError) {
+        console.warn('Navigation during logout failed:', routerError);
+      }
+
+      // Do not silently report secure local cleanup as successful if token deletion fails
+      if (storageCleanupError) {
+        throw storageCleanupError instanceof Error
+          ? storageCleanupError
+          : new Error('Unable to completely clear authentication credentials.');
+      }
+    }
+
+    return { backendRevoked };
   };
 
   return (
@@ -125,6 +261,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         isAuthenticated: !!user,
         isLoading,
+        isNetworkOffline,
+        restoreSession,
         requestOtp,
         login,
         loginWithPassword,

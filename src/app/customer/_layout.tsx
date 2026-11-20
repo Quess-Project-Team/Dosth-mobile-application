@@ -33,9 +33,15 @@ export default function CustomerLayout() {
     return <Redirect href="/(auth)/login" />;
   }
 
-  // Redirect Helper accounts to their own dashboard.
+  // Redirect non-Customer accounts to their appropriate route.
   if (user.role !== 'CUSTOMER') {
-    return <Redirect href="/helper/(tabs)" />;
+    if (user.approvalStatus === 'APPROVED') {
+      return <Redirect href="/helper/(tabs)" />;
+    }
+    if (user.approvalStatus === 'PENDING_APPROVAL') {
+      return <Redirect href="/helper/kyc" />;
+    }
+    return <Redirect href="/(auth)/login" />;
   }
 
   return (

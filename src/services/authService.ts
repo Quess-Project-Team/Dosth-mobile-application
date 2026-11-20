@@ -1,11 +1,13 @@
 import api from './api';
 import {
   mapBackendAuthResponseToAuthResponse,
+  mapBackendUserToFrontendUser,
   type AuthResponse,
   type BackendUserAuthResponse,
   type BackendUserSummaryResponse,
   type CustomerRegisterRequest,
   type HelperRegisterRequest,
+  type User,
   type UserLoginRequest,
   type UserRole,
 } from '../types/auth';
@@ -73,6 +75,26 @@ export const authService = {
     );
 
     return mapBackendAuthResponseToAuthResponse(response.data);
+  },
+
+  /**
+   * Retrieves the current authenticated user's profile from the backend.
+   * Endpoint: GET /api/v1/auth/me
+   * Requires Authorization: Bearer <accessToken> (handled by Axios interceptor).
+   */
+  async getCurrentUser(): Promise<User> {
+    const response = await api.get<BackendUserSummaryResponse>('/auth/me');
+    return mapBackendUserToFrontendUser(response.data);
+  },
+
+  /**
+   * Logs out the current session by revoking the refresh token on the backend.
+   * Endpoint: POST /api/v1/auth/logout
+   * Request: { refreshToken: string }
+   * Response: HTTP 204 No Content
+   */
+  async logout(refreshToken: string): Promise<void> {
+    await api.post<void>('/auth/logout', { refreshToken });
   },
 
   async requestOtp(phoneNumber: string): Promise<void> {

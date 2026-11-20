@@ -49,6 +49,15 @@ export default function HelperTabLayout() {
     return <Redirect href="/customer/(tabs)" />;
   }
 
+  // Allow only APPROVED helpers to access tabs; PENDING helpers must complete KYC.
+  if (user.approvalStatus === 'PENDING_APPROVAL') {
+    return <Redirect href="/helper/kyc" />;
+  }
+
+  if (user.approvalStatus !== 'APPROVED') {
+    return <Redirect href="/(auth)/login" />;
+  }
+
   // Define Helper navigation items.
   const navigationItems = [
     {
