@@ -1,7 +1,20 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import WeeklyEarningsCard from '../../../components/helper/earnings/WeeklyEarningsCard';
 import RecentJobCard from '../../../components/helper/earnings/RecentJobCard';
+import type { DailyEarning } from '../../../components/helper/earnings/EarningsChart';
+
+import { helperService } from '../../../services/helperService';
+import type { HelperEarningsResponse } from '../../../types/helper';
+import { parseApiError } from '../../../utils/apiError';
 
 import {
   COLORS,
@@ -10,88 +23,161 @@ import {
   SPACING,
 } from '../../../constants/theme';
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const ORDERED_WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+
 export default function HelperEarningsScreen() {
+  const [earnings, setEarnings] = useState<HelperEarningsResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const loadEarnings = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMessage('');
+    try {
+      const response = await helperService.getEarnings({
+        page: 0,
+        size: 20,
+        period: 'ALL',
+      });
+      setEarnings(response);
+    } catch (error) {
+      setErrorMessage(parseApiError(error).userMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadEarnings();
+  }, [loadEarnings]);
+
+  const dailyData: DailyEarning[] = useMemo(() => {
+    const totals: Record<string, number> = {
+      Mon: 0,
+      Tue: 0,
+      Wed: 0,
+      Thu: 0,
+      Fri: 0,
+      Sat: 0,
+      Sun: 0,
+    };
+
+    for (const entry of earnings?.entries || []) {
+      const date = new Date(entry.createdAt);
+      if (!Number.isNaN(date.getTime())) {
+        const day = WEEKDAYS[date.getUTCDay()];
+        totals[day] = (totals[day] || 0) + Number(entry.amount || 0);
+      }
+    }
+
+    return ORDERED_WEEKDAYS.map((day) => ({
+      day,
+      amount: totals[day] || 0,
+    }));
+  }, [earnings?.entries]);
+
+  const entries = earnings?.entries || [];
+
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Header */}
       <View style={styles.header}>
         <View>
           <Text style={styles.eyebrow}>FINANCIAL OVERVIEW</Text>
           <Text style={styles.title}>Earnings</Text>
           <Text style={styles.subtitle}>
-            Track your work and weekly income.
+            Track your completed jobs and payouts.
           </Text>
         </View>
 
-        <View style={styles.headerBadge}>
+        <Pressable onPress={() => void loadEarnings()} style={styles.headerBadge}>
           <Text style={styles.headerBadgeText}>₹</Text>
-        </View>
+        </Pressable>
       </View>
 
-      {/* Weekly earnings */}
-      <WeeklyEarningsCard />
+      {isLoading ? (
+        <View style={styles.stateBox}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text style={styles.stateText}>Loading earnings...</Text>
+        </View>
+      ) : errorMessage ? (
+        <View style={styles.stateBox}>
+          <Text style={styles.errorText}>{errorMessage}</Text>
+          <Pressable onPress={() => void loadEarnings()} style={styles.retryBtn}>
+            <Text style={styles.retryText}>Retry</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <>
+          <WeeklyEarningsCard
+            totalEarned={Number(earnings?.totalEarned ?? 0)}
+            dailyData={dailyData}
+            periodLabel={`${earnings?.totalJobs ?? 0} jobs`}
+          />
 
-      {/* Recent jobs */}
-      <View style={styles.section}>
-        <View style={styles.recentJobsHeader}>
-          <View>
-            <Text style={styles.sectionTitle}>Recent jobs</Text>
-            <Text style={styles.sectionSubtitle}>
-              Your latest completed work
-            </Text>
+          <View style={styles.section}>
+            <View style={styles.recentJobsHeader}>
+              <View>
+                <Text style={styles.sectionTitle}>Ledger entries</Text>
+                <Text style={styles.sectionSubtitle}>
+                  Your recorded helper earnings
+                </Text>
+              </View>
+
+              <View style={styles.payoutBadge}>
+                <View style={styles.payoutDot} />
+                <Text style={styles.payoutBadgeText}>
+                  {earnings?.payoutStatus || 'LEDGER'}
+                </Text>
+              </View>
+            </View>
+
+            {entries.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <Text style={styles.stateText}>
+                  No ledger earnings recorded yet. Complete paid jobs to see entries here.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.jobsList}>
+                {entries.map((entry) => (
+                  <RecentJobCard
+                    key={entry.id}
+                    service={`Booking #${entry.bookingId}`}
+                    date={new Date(entry.createdAt).toLocaleDateString()}
+                    amount={Number(entry.amount || 0)}
+                    duration={entry.entryType || 'HELPER_EARNING'}
+                    paymentStatus={
+                      entry.paymentStatus === 'SUCCESS' || entry.paymentStatus === 'PAID'
+                        ? 'Paid'
+                        : 'Awaiting payment'
+                    }
+                  />
+                ))}
+              </View>
+            )}
           </View>
 
-          <View style={styles.payoutBadge}>
-            <View style={styles.payoutDot} />
-            <Text style={styles.payoutBadgeText}>Weekly payout</Text>
+          <View style={styles.payoutInfoCard}>
+            <View style={styles.payoutInfoIcon}>
+              <Text style={styles.payoutInfoIconText}>↗</Text>
+            </View>
+
+            <View style={styles.payoutInfoContent}>
+              <Text style={styles.payoutInfoTitle}>Earnings breakdown</Text>
+              <Text style={styles.payoutInfoDescription}>
+                Gross: ₹{Number(earnings?.grossAmount ?? 0)} · Commission: ₹
+                {Number(earnings?.commissionAmount ?? 0)} · Net: ₹
+                {Number(earnings?.totalEarned ?? 0)}
+              </Text>
+            </View>
           </View>
-        </View>
-
-        <View style={styles.jobsList}>
-          <RecentJobCard
-            service="Cleaning"
-            date="Today"
-            amount={360}
-            duration="90 min"
-            paymentStatus="Awaiting payment"
-          />
-
-          <RecentJobCard
-            service="Errands"
-            date="Fri"
-            amount={400}
-            duration="120 min"
-            paymentStatus="Paid"
-          />
-
-          <RecentJobCard
-            service="Cleaning"
-            date="Fri"
-            amount={480}
-            duration="120 min"
-            paymentStatus="Paid"
-          />
-        </View>
-      </View>
-
-      {/* Payout information */}
-      <View style={styles.payoutInfoCard}>
-        <View style={styles.payoutInfoIcon}>
-          <Text style={styles.payoutInfoIconText}>↗</Text>
-        </View>
-
-        <View style={styles.payoutInfoContent}>
-          <Text style={styles.payoutInfoTitle}>How payouts work</Text>
-          <Text style={styles.payoutInfoDescription}>
-            Your earnings are processed weekly by Dosth. Completed jobs
-            are included in your upcoming payout cycle.
-          </Text>
-        </View>
-      </View>
+        </>
+      )}
     </ScrollView>
   );
 }
@@ -101,20 +187,17 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-
   content: {
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.lg,
     paddingBottom: SPACING.xxl,
   },
-
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: SPACING.xl,
   },
-
   eyebrow: {
     color: COLORS.primary,
     fontSize: FONT_SIZE.xs,
@@ -122,19 +205,16 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     marginBottom: SPACING.xs,
   },
-
   title: {
     color: COLORS.text,
     fontSize: FONT_SIZE.xxl,
     fontWeight: FONT_WEIGHT.bold,
   },
-
   subtitle: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.sm,
     marginTop: SPACING.xs,
   },
-
   headerBadge: {
     width: 48,
     height: 48,
@@ -143,36 +223,62 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-
   headerBadgeText: {
     color: COLORS.primary,
     fontSize: FONT_SIZE.xl,
     fontWeight: FONT_WEIGHT.bold,
   },
-
+  stateBox: {
+    paddingVertical: SPACING.xxl,
+    alignItems: 'center',
+    gap: SPACING.md,
+  },
+  stateText: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.sm,
+    textAlign: 'center',
+  },
+  errorText: {
+    color: COLORS.error,
+    fontSize: FONT_SIZE.sm,
+    textAlign: 'center',
+  },
+  retryBtn: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 8,
+  },
+  retryText: {
+    color: COLORS.primary,
+    fontWeight: FONT_WEIGHT.semibold,
+  },
+  emptyCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    padding: SPACING.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
   section: {
     marginTop: SPACING.xl,
   },
-
   recentJobsHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: SPACING.md,
   },
-
   sectionTitle: {
     color: COLORS.text,
     fontSize: FONT_SIZE.lg,
     fontWeight: FONT_WEIGHT.bold,
   },
-
   sectionSubtitle: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.sm,
     marginTop: SPACING.xs,
   },
-
   payoutBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -182,24 +288,20 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     gap: 6,
   },
-
   payoutDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
     backgroundColor: COLORS.success,
   },
-
   payoutBadgeText: {
     color: COLORS.success,
     fontSize: FONT_SIZE.xs,
     fontWeight: FONT_WEIGHT.semibold,
   },
-
   jobsList: {
     gap: SPACING.md,
   },
-
   payoutInfoCard: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -210,7 +312,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-
   payoutInfoIcon: {
     width: 36,
     height: 36,
@@ -220,24 +321,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: SPACING.md,
   },
-
   payoutInfoIconText: {
     color: COLORS.primary,
     fontSize: FONT_SIZE.lg,
     fontWeight: FONT_WEIGHT.bold,
   },
-
   payoutInfoContent: {
     flex: 1,
   },
-
   payoutInfoTitle: {
     color: COLORS.primaryDark,
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.bold,
     marginBottom: SPACING.xs,
   },
-
   payoutInfoDescription: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.sm,

@@ -22,20 +22,24 @@ import {
 interface StartJobCodeProps {
   onBack: () => void;
   onStartJob: () => void;
+  onVerifyCode?: (code: string) => Promise<void>;
+  codeLength?: number;
 }
 
-const MOCK_START_OTP = '4826';
-const MAX_ATTEMPTS = 4;
+const MAX_ATTEMPTS = 5;
 
 export default function StartJobCode({
   onBack,
   onStartJob,
+  onVerifyCode,
+  codeLength = 6,
 }: StartJobCodeProps) {
   const { height } = useWindowDimensions();
 
   const [otp, setOtp] = useState('');
   const [attemptsLeft, setAttemptsLeft] = useState(MAX_ATTEMPTS);
   const [error, setError] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
 
   const compact = height < 750;
   const keyHeight = Math.min(59, Math.max(46, height * 0.075));
@@ -70,7 +74,7 @@ export default function StartJobCode({
   }, []);
 
   const handleNumberPress = (number: string) => {
-    if (otp.length >= 4 || attemptsLeft <= 0) return;
+    if (otp.length >= codeLength || attemptsLeft <= 0 || isVerifying) return;
 
     setError('');
     setOtp((previous) => previous + number);
@@ -117,38 +121,29 @@ export default function StartJobCode({
     ]).start();
   };
 
-  const handleStartJob = () => {
-    if (otp.length !== 4 || attemptsLeft <= 0) return;
+  const handleStartJob = async () => {
+    if (otp.length !== codeLength || attemptsLeft <= 0 || isVerifying) return;
 
-    if (otp === MOCK_START_OTP) {
-      Animated.sequence([
-        Animated.timing(buttonScale, {
-          toValue: 0.96,
-          duration: 100,
-          useNativeDriver: true,
-        }),
-        Animated.spring(buttonScale, {
-          toValue: 1,
-          friction: 4,
-          useNativeDriver: true,
-        }),
-      ]).start();
-
-      onStartJob();
+    if (onVerifyCode) {
+      setIsVerifying(true);
+      try {
+        await onVerifyCode(otp);
+        onStartJob();
+      } catch (err) {
+        const remaining = attemptsLeft - 1;
+        setAttemptsLeft(remaining);
+        setOtp('');
+        setError(
+          err instanceof Error ? err.message : 'Incorrect code. Please try again.'
+        );
+        triggerErrorAnimation();
+      } finally {
+        setIsVerifying(false);
+      }
       return;
     }
 
-    const remaining = attemptsLeft - 1;
-
-    setAttemptsLeft(remaining);
-    setOtp('');
-
-    setError(
-      remaining > 0
-        ? 'Incorrect code. Please try again.'
-        : 'All attempts used. Please contact support.',
-    );
-
+    setError('Job verification service is unavailable.');
     triggerErrorAnimation();
   };
 
@@ -159,10 +154,10 @@ export default function StartJobCode({
         styles.key,
         { height: keyHeight },
         pressed && styles.keyPressed,
-        (otp.length >= 4 || attemptsLeft <= 0) && styles.keyDisabled,
+        (otp.length >= codeLength || attemptsLeft <= 0 || isVerifying) && styles.keyDisabled,
       ]}
       onPress={() => handleNumberPress(number)}
-      disabled={otp.length >= 4 || attemptsLeft <= 0}
+      disabled={otp.length >= codeLength || attemptsLeft <= 0 || isVerifying}
       accessibilityRole="button"
       accessibilityLabel={`Enter ${number}`}
     >
@@ -170,7 +165,7 @@ export default function StartJobCode({
     </Pressable>
   );
 
-  const canStartJob = otp.length === 4 && attemptsLeft > 0;
+  const canStartJob = otp.length === codeLength && attemptsLeft > 0 && !isVerifying;
 
   return (
     <Animated.View
@@ -207,7 +202,7 @@ export default function StartJobCode({
         </View>
 
         <Text style={styles.heading}>
-          Ask Asha for{' \n'}the start code
+          Ask customer for{' \n'}the start code
         </Text>
 
         <Text style={styles.subtitle}>
@@ -224,7 +219,7 @@ export default function StartJobCode({
           },
         ]}
       >
-        {[0, 1, 2, 3].map((index) => {
+        {Array.from({ length: codeLength }, (_, idx) => idx).map((index) => {
           const isActive = otp.length === index && attemptsLeft > 0;
           const isFilled = otp.length > index;
 

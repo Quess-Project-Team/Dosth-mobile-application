@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
@@ -9,6 +10,14 @@ import {
 } from 'react-native';
 
 import { useAuth } from '../../../context/authContext';
+import { helperService } from '../../../services/helperService';
+import type {
+  HelperDashboard,
+  HelperJobOffer,
+  HelperWorkflowBooking,
+} from '../../../types/helper';
+import { parseApiError } from '../../../utils/apiError';
+import { platformAlert } from '../../../utils/platformAlert';
 
 import {
   COLORS,
@@ -26,9 +35,6 @@ import ServicesOffered from '../../../components/helper/dashboard/ServicesOffere
 import LocationPreview from '../../../components/helper/dashboard/LocationPreview';
 import WaitingForJob from '../../../components/helper/dashboard/WaitingForJob';
 
-import { useRouter } from 'expo-router';
-
-import AppButton from '../../../components/common/AppButton';
 import JobRequestSheet from '../../../components/helper/jobs/JobRequestSheet';
 import JobNavigationSheet from '../../../components/helper/jobs/JobNavigationSheet';
 import StartJobCode from '../../../components/helper/jobs/StartJobCode';
@@ -40,92 +46,308 @@ type JobStage = 'navigation' | 'otp' | 'active' | 'completed';
 export default function HelperHomeScreen() {
   const { user } = useAuth();
 
-  const [isOnline, setIsOnline] = useState(false);
-  const [requestVisible, setRequestVisible] = useState(false);
-  const [jobAccepted, setJobAccepted] = useState(false);
+  const [dashboard, setDashboard] = useState<HelperDashboard | null>(null);
+  const [isLoadingDashboard, setIsLoadingDashboard] = useState(true);
+  const [dashboardError, setDashboardError] = useState('');
+  const [isTogglingAvailability, setIsTogglingAvailability] = useState(false);
+
+  const [currentOffer, setCurrentOffer] = useState<HelperJobOffer | null>(null);
+  const [activeBooking, setActiveBooking] = useState<HelperWorkflowBooking | null>(null);
   const [jobStage, setJobStage] = useState<JobStage>('navigation');
-  const [hasShownRequest, setHasShownRequest] = useState(false);
   const [countdownSeconds, setCountdownSeconds] = useState(30);
+  const [isSubmittingJobAction, setIsSubmittingJobAction] = useState(false);
+  const [workflowsDisabled, setWorkflowsDisabled] = useState(false);
 
-  const router = useRouter();
+  const isOnline = dashboard?.availability?.status === 'ONLINE';
 
-  // Show a mock job request 3 seconds after going online.
+  const loadDashboard = useCallback(async () => {
+    setDashboardError('');
+    try {
+      const data = await helperService.getDashboard();
+      setDashboard(data);
+
+      // Resume an active booking if helper already has one assigned
+      if (data.active_bookings && data.active_bookings.length > 0 && !activeBooking) {
+        const firstActive = data.active_bookings[0];
+        try {
+          const fullBooking = await helperService.getBookingDetails(firstActive.booking_id);
+          setActiveBooking(fullBooking);
+          if (fullBooking.status === 'STARTED') {
+            setJobStage('active');
+          } else {
+            setJobStage('navigation');
+          }
+        } catch {
+          // HelperWorkflowController may be disabled on backend
+        }
+      }
+    } catch (error) {
+      setDashboardError(parseApiError(error).userMessage);
+    } finally {
+      setIsLoadingDashboard(false);
+    }
+  }, [activeBooking]);
+
   useEffect(() => {
-    if (!isOnline) {
-      setRequestVisible(false);
-      setHasShownRequest(false);
+    void loadDashboard();
+  }, [loadDashboard]);
+
+  const sendCurrentLocation = useCallback(async () => {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            void helperService
+              .updateLocation({
+                latitude: pos.coords.latitude,
+                longitude: pos.coords.longitude,
+                accuracy_meters: Math.min(10000, Math.max(1, pos.coords.accuracy || 25)),
+                captured_at: new Date().toISOString(),
+              })
+              .catch(() => {});
+          },
+          () => {}
+        );
+      }
+    } catch {
+      // Geolocation optional
+    }
+  }, []);
+
+  const handleToggleAvailability = async (nextOnline: boolean) => {
+    if (isTogglingAvailability) return;
+    setIsTogglingAvailability(true);
+
+    try {
+      const availability = await helperService.setAvailability(nextOnline);
+      setDashboard((prev) => (prev ? { ...prev, availability } : prev));
+      if (nextOnline) {
+        setWorkflowsDisabled(false);
+        void sendCurrentLocation();
+      } else {
+        setCurrentOffer(null);
+      }
+    } catch (error) {
+      platformAlert.show('Availability Error', parseApiError(error).userMessage);
+    } finally {
+      setIsTogglingAvailability(false);
+    }
+  };
+
+  // Poll incoming job requests when helper is ONLINE
+  useEffect(() => {
+    if (!isOnline || activeBooking || workflowsDisabled) {
       return;
     }
 
-    if (hasShownRequest || jobAccepted) return;
+    const pollOffers = async () => {
+      try {
+        const page = await helperService.getJobRequests(0, 5);
+        const pendingOffer = page.content.find(
+          (o) => o.status === 'PENDING' || o.status === 'OFFERED'
+        );
+        if (pendingOffer) {
+          setCurrentOffer(pendingOffer);
+          setCountdownSeconds(Math.max(1, Math.round(pendingOffer.expires_in_seconds || 30)));
+        } else {
+          setCurrentOffer(null);
+        }
+      } catch (error) {
+        const parsed = parseApiError(error);
+        if (parsed.status === 404) {
+          // HelperWorkflowController is conditional on helper.workflows.enabled=true
+          setWorkflowsDisabled(true);
+        }
+      }
+    };
 
-    const timeout = setTimeout(() => {
-      setCountdownSeconds(30);
-      setRequestVisible(true);
-      setHasShownRequest(true);
-    }, 3000);
+    void pollOffers();
+    const interval = setInterval(() => {
+      void pollOffers();
+    }, 6000);
 
-    return () => clearTimeout(timeout);
-  }, [isOnline, hasShownRequest, jobAccepted]);
+    return () => clearInterval(interval);
+  }, [isOnline, activeBooking, workflowsDisabled]);
 
-  // Incoming request countdown.
+  // Countdown tick when offer is visible
   useEffect(() => {
-    if (!requestVisible) return;
+    if (!currentOffer) return;
 
     const interval = setInterval(() => {
-      setCountdownSeconds((seconds) => seconds - 1);
+      setCountdownSeconds((seconds) => (seconds > 0 ? seconds - 1 : 0));
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [requestVisible]);
+  }, [currentOffer]);
 
-  // Automatically dismiss expired requests.
   useEffect(() => {
-    if (requestVisible && countdownSeconds <= 0) {
-      setRequestVisible(false);
+    if (currentOffer && countdownSeconds <= 0) {
+      setCurrentOffer(null);
     }
-  }, [requestVisible, countdownSeconds]);
+  }, [currentOffer, countdownSeconds]);
 
-  const handleReject = () => {
-    setRequestVisible(false);
+  const handleReject = async () => {
+    if (!currentOffer || isSubmittingJobAction) return;
+    setIsSubmittingJobAction(true);
+    try {
+      await helperService.rejectBooking(currentOffer.booking_id);
+      setCurrentOffer(null);
+    } catch (error) {
+      platformAlert.show('Reject Failed', parseApiError(error).userMessage);
+    } finally {
+      setIsSubmittingJobAction(false);
+    }
   };
 
-  // Accept incoming job.
-  const handleAccept = () => {
-    setRequestVisible(false);
-    setJobAccepted(true);
-    setJobStage('navigation');
+  const handleAccept = async () => {
+    if (!currentOffer || isSubmittingJobAction) return;
+    setIsSubmittingJobAction(true);
+    try {
+      const booking = await helperService.acceptBooking(currentOffer.booking_id);
+      setCurrentOffer(null);
+      setActiveBooking(booking);
+      setJobStage('navigation');
+      void loadDashboard();
+    } catch (error) {
+      platformAlert.show('Accept Failed', parseApiError(error).userMessage);
+    } finally {
+      setIsSubmittingJobAction(false);
+    }
   };
 
-  // Helper confirms arrival.
-  const handleArrived = () => {
-    setJobStage('otp');
+  const handleArrived = async () => {
+    if (!activeBooking || isSubmittingJobAction) return;
+    setIsSubmittingJobAction(true);
+    try {
+      if (activeBooking.status === 'ASSIGNED') {
+        await helperService.markEnRoute(activeBooking.id);
+      }
+      const updated = await helperService.markArrived(activeBooking.id);
+      setActiveBooking(updated);
+      setJobStage('otp');
+    } catch (error) {
+      platformAlert.show('Status Update Failed', parseApiError(error).userMessage);
+    } finally {
+      setIsSubmittingJobAction(false);
+    }
   };
 
-  // Return from OTP screen to navigation.
-  const handleOtpBack = () => {
-    setJobStage('navigation');
+  const handleVerifyStartCode = async (code: string) => {
+    if (!activeBooking) throw new Error('No active booking found.');
+    try {
+      const started = await helperService.startJob(activeBooking.id, code);
+      setActiveBooking(started);
+    } catch (error) {
+      throw new Error(parseApiError(error).userMessage);
+    }
   };
 
-  // Correct OTP: start the job.
   const handleStartJob = () => {
     setJobStage('active');
   };
 
-  // Cancel accepted job.
-  const handleCancelJob = () => {
-    setJobAccepted(false);
-    setRequestVisible(false);
-    setCountdownSeconds(30);
-    setHasShownRequest(false);
-    setIsOnline(true);
-    setJobStage('navigation');
+  const handleCancelJob = async () => {
+    if (!activeBooking || isSubmittingJobAction) return;
+    setIsSubmittingJobAction(true);
+    try {
+      await helperService.cancelBooking(activeBooking.id, 'Cancelled by helper');
+      setActiveBooking(null);
+      setJobStage('navigation');
+      void loadDashboard();
+    } catch (error) {
+      platformAlert.show('Cancel Failed', parseApiError(error).userMessage);
+    } finally {
+      setIsSubmittingJobAction(false);
+    }
   };
 
-  // Job completed.
-  const handleCompleteJob = () => {
-    setJobStage('completed');
+  const handleCompleteJob = async () => {
+    if (!activeBooking || isSubmittingJobAction) return;
+    setIsSubmittingJobAction(true);
+    try {
+      const completed = await helperService.completeJob(activeBooking.id);
+      setActiveBooking(completed);
+      setJobStage('completed');
+      void loadDashboard();
+    } catch (error) {
+      platformAlert.show('Completion Failed', parseApiError(error).userMessage);
+    } finally {
+      setIsSubmittingJobAction(false);
+    }
   };
+
+  const handleCompletionDone = () => {
+    setActiveBooking(null);
+    setJobStage('navigation');
+    void loadDashboard();
+  };
+
+  if (isLoadingDashboard) {
+    return (
+      <View style={styles.centerState}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+        <Text style={styles.stateText}>Loading helper dashboard...</Text>
+      </View>
+    );
+  }
+
+  if (dashboardError && !dashboard) {
+    return (
+      <View style={styles.centerState}>
+        <Text style={styles.errorText}>{dashboardError}</Text>
+        <Pressable onPress={() => void loadDashboard()} style={styles.retryBtn}>
+          <Text style={styles.retryText}>Retry</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  const profile = dashboard?.profile;
+  const todayEarned = Number(dashboard?.today_earnings?.totalEarned ?? 0);
+  const completedJobs = dashboard?.completed_jobs ?? 0;
+  const activeCount = dashboard?.active_booking_count ?? 0;
+  const rating = Number(profile?.rating_average ?? 0);
+  const acceptanceRate = Math.round(Number(profile?.acceptance_rate ?? 0));
+  const categoryNames = (profile?.categories || []).map((c) => c.name);
+
+  const completionActualMinutes =
+    activeBooking?.billing_summary?.actualMinutes ??
+    activeBooking?.recorded_bill?.actualMinutes ??
+    (activeBooking?.started_at && activeBooking?.ended_at
+      ? Math.max(
+          0,
+          Math.round(
+            (new Date(activeBooking.ended_at).getTime() -
+              new Date(activeBooking.started_at).getTime()) /
+              60000
+          )
+        )
+      : activeBooking?.elapsed_seconds != null
+      ? Math.round(activeBooking.elapsed_seconds / 60)
+      : undefined);
+
+  const completionTimeWorked =
+    completionActualMinutes != null
+      ? completionActualMinutes >= 60
+        ? `${Math.floor(completionActualMinutes / 60)} h ${completionActualMinutes % 60} min`
+        : `${completionActualMinutes} min`
+      : undefined;
+
+  const completionPaidMinutes =
+    activeBooking?.billing_summary?.billableMinutes ??
+    activeBooking?.recorded_bill?.billableMinutes ??
+    completionActualMinutes;
+
+  const completionEarning =
+    activeBooking?.posted_earnings?.totalEarned ??
+    activeBooking?.billing_summary?.split?.helperEarning ??
+    activeBooking?.recorded_bill?.totalAmount;
+
+  const completionPaymentStatus: 'Paid' | 'Pending' =
+    activeBooking?.status === 'PAID' ||
+    activeBooking?.earnings_state === 'POSTED_PAYMENT_LEDGER'
+      ? 'Paid'
+      : 'Pending';
 
   return (
     <View style={styles.screen}>
@@ -134,40 +356,46 @@ export default function HelperHomeScreen() {
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        <AppButton
-          title="Open Helper KYC"
-          onPress={() => router.push('/helper/kyc')}
-        />
-
         {isOnline ? (
           <>
-            <LocationPreview
-              mode={jobAccepted ? 'navigation' : 'online'}
-            />
+            <LocationPreview mode={activeBooking ? 'navigation' : 'online'} />
 
             <View style={[styles.content, styles.onlineContent]}>
-              {!jobAccepted && (
+              {!activeBooking && (
                 <AvailabilityCard
                   isOnline={isOnline}
-                  onToggle={setIsOnline}
+                  onToggle={(val) => void handleToggleAvailability(val)}
                 />
               )}
 
-              {!requestVisible && !jobAccepted && (
-                <WaitingForJob />
+              {!currentOffer && !activeBooking && (
+                <>
+                  <WaitingForJob />
+                  {workflowsDisabled ? (
+                    <Text style={styles.workflowNotice}>
+                      Presence is LIVE on server. Live job dispatch offers require backend property helper.workflows.enabled=true.
+                    </Text>
+                  ) : null}
+                </>
               )}
 
-              {!jobAccepted && (
+              {!activeBooking && (
                 <>
-                  <TodayStats showHeading={false} />
+                  <TodayStats
+                    earned={todayEarned}
+                    jobs={completedJobs}
+                    activeBookings={activeCount}
+                    showHeading={false}
+                  />
 
                   <Pressable
-                    onPress={() => setIsOnline(false)}
+                    onPress={() => void handleToggleAvailability(false)}
+                    disabled={isTogglingAvailability}
                     style={styles.offlineButton}
                     accessibilityRole="button"
                   >
                     <Text style={styles.offlineButtonText}>
-                      Go offline
+                      {isTogglingAvailability ? 'Updating...' : 'Go offline'}
                     </Text>
                   </Pressable>
                 </>
@@ -176,89 +404,114 @@ export default function HelperHomeScreen() {
           </>
         ) : (
           <View>
-            {/* Full-width Header */}
-            <HelperHeader name={user?.name} />
+            <HelperHeader name={profile?.full_name || user?.name} />
 
-            {/* Padded Dashboard Content */}
             <View style={styles.content}>
               <AvailabilityCard
                 isOnline={isOnline}
-                onToggle={setIsOnline}
+                onToggle={(val) => void handleToggleAvailability(val)}
               />
 
-              <TodayStats />
+              <TodayStats
+                earned={todayEarned}
+                jobs={completedJobs}
+                activeBookings={activeCount}
+              />
 
-              <HelperStanding />
+              <HelperStanding
+                rating={rating}
+                acceptanceRate={acceptanceRate}
+                jobsDone={completedJobs}
+              />
 
-              <ServicesOffered />
+              <ServicesOffered
+                services={categoryNames.length > 0 ? categoryNames : ['No active categories']}
+              />
             </View>
           </View>
         )}
       </ScrollView>
 
-      {/* Incoming request */}
-      {isOnline && requestVisible && !jobAccepted && (
+      {isOnline && currentOffer && !activeBooking && (
         <View style={styles.requestOverlay}>
           <JobRequestSheet
             countdownSeconds={countdownSeconds}
-            onAccept={handleAccept}
-            onReject={handleReject}
+            offer={currentOffer}
+            isSubmitting={isSubmittingJobAction}
+            onAccept={() => void handleAccept()}
+            onReject={() => void handleReject()}
           />
         </View>
       )}
 
-      {/* Navigation stage */}
-      {isOnline &&
-        jobAccepted &&
-        jobStage === 'navigation' && (
-          <View style={styles.navigationOverlay}>
-            <JobNavigationSheet
-              onArrived={handleArrived}
-              onCancel={handleCancelJob}
-            />
-          </View>
-        )}
+      {isOnline && activeBooking && jobStage === 'navigation' && (
+        <View style={styles.navigationOverlay}>
+          <JobNavigationSheet
+            booking={activeBooking}
+            onArrived={() => void handleArrived()}
+            onCancel={() => void handleCancelJob()}
+          />
+        </View>
+      )}
 
-      {/* Full-screen OTP verification */}
       <Modal
-        visible={isOnline && jobAccepted && jobStage === 'otp'}
+        visible={Boolean(activeBooking && jobStage === 'otp')}
         animationType="slide"
         presentationStyle="fullScreen"
-        onRequestClose={handleOtpBack}
+        onRequestClose={() => setJobStage('navigation')}
       >
         <View style={styles.otpModal}>
           <StartJobCode
-            onBack={handleOtpBack}
+            onBack={() => setJobStage('navigation')}
+            onVerifyCode={handleVerifyStartCode}
             onStartJob={handleStartJob}
+            codeLength={6}
           />
         </View>
       </Modal>
 
-      {/* Active job timer */}
       <Modal
-        visible={isOnline && jobAccepted && jobStage === 'active'}
+        visible={Boolean(activeBooking && jobStage === 'active')}
         animationType="slide"
         presentationStyle="fullScreen"
         onRequestClose={() => {}}
       >
-        <JobTimer onComplete={handleCompleteJob} />
+        <JobTimer
+          booking={activeBooking}
+          onComplete={() => void handleCompleteJob()}
+          onRequestOvertime={async (mins) => {
+            if (activeBooking) {
+              await helperService.requestOvertime(activeBooking.id, mins);
+            }
+          }}
+          onReportDispute={async (desc) => {
+            if (activeBooking) {
+              await helperService.raiseDispute(activeBooking.id, desc);
+            }
+          }}
+        />
       </Modal>
 
-      {/* Job completion */}
       <Modal
-        visible={
-          isOnline &&
-          jobAccepted &&
-          jobStage === 'completed'
-        }
+        visible={Boolean(activeBooking && jobStage === 'completed')}
         animationType="slide"
         presentationStyle="fullScreen"
         onRequestClose={() => {}}
       >
         <JobCompletionCard
-          onDone={handleCancelJob}
-          onRatingSubmit={(rating) => {
-            console.log('Customer rating:', rating);
+          serviceName={activeBooking?.category}
+          address={activeBooking?.address}
+          timeWorked={completionTimeWorked}
+          paidMinutes={completionPaidMinutes}
+          earning={completionEarning}
+          paymentStatus={completionPaymentStatus}
+          onDone={handleCompletionDone}
+          onRatingSubmit={(ratingVal) => {
+            if (activeBooking) {
+              void helperService
+                .rateCustomer(activeBooking.id, ratingVal)
+                .catch(() => {});
+            }
           }}
         />
       </Modal>
@@ -267,15 +520,40 @@ export default function HelperHomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  centerState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.background,
+    padding: SPACING.lg,
+    gap: SPACING.md,
+  },
+  stateText: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+  },
+  errorText: {
+    color: COLORS.error,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  retryBtn: {
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm,
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: BORDER_RADIUS.md,
+  },
+  retryText: {
+    color: COLORS.primary,
+    fontWeight: '700',
+  },
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,
   },
-
   scrollView: {
     flex: 1,
   },
-
   requestOverlay: {
     position: 'absolute',
     bottom: 0,
@@ -284,7 +562,6 @@ const styles = StyleSheet.create({
     zIndex: 10,
     elevation: 10,
   },
-
   navigationOverlay: {
     position: 'absolute',
     bottom: 0,
@@ -293,24 +570,26 @@ const styles = StyleSheet.create({
     zIndex: 10,
     elevation: 10,
   },
-
   container: {
     flexGrow: 1,
     paddingBottom: SPACING.xxl,
   },
-
-  // Padded content below the full-width header
   content: {
     padding: SPACING.lg,
   },
-
   onlineContent: {
     backgroundColor: COLORS.background,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     marginTop: -SPACING.lg,
   },
-
+  workflowNotice: {
+    marginTop: SPACING.sm,
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    paddingHorizontal: SPACING.md,
+  },
   offlineButton: {
     marginTop: SPACING.lg,
     minHeight: 52,
@@ -322,26 +601,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-
   offlineButtonText: {
     color: COLORS.text,
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.semibold,
   },
-
-  activeTitle: {
-    fontSize: FONT_SIZE.lg,
-    fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.primary,
-  },
-
-  activeDescription: {
-    fontSize: FONT_SIZE.sm,
-    color: COLORS.textSecondary,
-    marginTop: SPACING.sm,
-    lineHeight: 21,
-  },
-
   otpModal: {
     flex: 1,
     backgroundColor: '#F7F7F5',

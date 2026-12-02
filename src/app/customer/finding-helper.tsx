@@ -1,6 +1,6 @@
-
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   Text,
@@ -10,182 +10,176 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+
+import { customerBookingService } from '../../services/customerBookingService';
+import type { CustomerBookingDetail } from '../../types/customer';
+import { parseApiError } from '../../utils/apiError';
 import { platformAlert } from '../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import { styles } from '../../styles/customer/customerFindingHelper.styles';
+import { COLORS } from '../../constants/theme';
 
 type BookingParams = {
+  bookingId?: string;
   service?: string;
-  tasks?: string;
   bookingType?: string;
   address?: string;
   estimatedHours?: string;
   estimatedTotal?: string;
-  scheduledDate?: string;
-  scheduledTime?: string;
 };
 
 export default function FindingHelperScreen() {
   const { width, height } = useWindowDimensions();
-
-  // Receive all booking details from Page 4.
   const params = useLocalSearchParams<BookingParams>();
+  const bookingId = params.bookingId ? Number(params.bookingId) : NaN;
 
-  const {
-    service,
-    bookingType,
-    estimatedHours,
-    estimatedTotal,
-  } = params;
+  const [booking, setBooking] = useState<CustomerBookingDetail | null>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const hasNavigatedRef = useRef(false);
 
-  // Calculate responsive search-circle dimensions.
   const ringSize = Math.min(
     Math.max(width - 48, 180),
     310,
     Math.max(height * 0.45, 180)
   );
 
-  // Validate values used for display.
-  const duration = Number(estimatedHours);
-  const total = Number(estimatedTotal);
+  const checkStatus = useCallback(async () => {
+    if (!Number.isFinite(bookingId) || bookingId <= 0 || hasNavigatedRef.current) return;
 
-  const durationText =
-    estimatedHours &&
-    Number.isFinite(duration) &&
-    duration >= 1
-      ? `${duration} hour${duration === 1 ? '' : 's'}`
-      : 'Duration unavailable';
+    try {
+      const latest = await customerBookingService.getBookingDetails(bookingId);
+      setBooking(latest);
 
-  const totalText =
-    estimatedTotal &&
-    Number.isFinite(total) &&
-    total >= 0
-      ? `₹${total}`
-      : 'Estimate unavailable';
+      if (hasNavigatedRef.current) return;
 
-  const serviceName = service || 'Cleaning';
-
-  const bookingTime =
-    bookingType === 'SCHEDULE'
-      ? 'Scheduled'
-      : 'Now';
-
-  // Preserve booking details across demo screens.
-  const bookingParams = {
-    ...(params.service
-      ? { service: params.service }
-      : {}),
-    ...(params.tasks
-      ? { tasks: params.tasks }
-      : {}),
-    ...(params.bookingType
-      ? { bookingType: params.bookingType }
-      : {}),
-    ...(params.address
-      ? { address: params.address }
-      : {}),
-    ...(params.estimatedHours
-      ? { estimatedHours: params.estimatedHours }
-      : {}),
-    ...(params.estimatedTotal
-      ? { estimatedTotal: params.estimatedTotal }
-      : {}),
-    ...(params.scheduledDate
-      ? { scheduledDate: params.scheduledDate }
-      : {}),
-    ...(params.scheduledTime
-      ? { scheduledTime: params.scheduledTime }
-      : {}),
-  };
-
-  // Release focus before returning to booking.
-  const handleCancel = () => {
-    platformAlert.confirm(
-      'Cancel helper search?',
-      'Do you want to stop the helper-search preview and return to booking details?',
-      () => {
+      if (latest.status === 'ASSIGNED' || latest.status === 'EN_ROUTE') {
+        hasNavigatedRef.current = true;
         releaseNavigationFocus();
-        router.replace('/customer/booking');
+        router.replace({
+          pathname: '/customer/helper-on-way',
+          params: { bookingId: String(latest.id) },
+        });
+      } else if (latest.status === 'STARTED') {
+        hasNavigatedRef.current = true;
+        releaseNavigationFocus();
+        router.replace({
+          pathname: '/customer/active-job',
+          params: { bookingId: String(latest.id) },
+        });
+      } else if (latest.status === 'COMPLETED' || latest.status === 'PAID') {
+        hasNavigatedRef.current = true;
+        releaseNavigationFocus();
+        router.replace({
+          pathname: '/customer/bill',
+          params: { bookingId: String(latest.id) },
+        });
+      } else if (latest.status === 'NO_HELPER') {
+        hasNavigatedRef.current = true;
+        releaseNavigationFocus();
+        router.replace({
+          pathname: '/customer/no-helper',
+          params: {
+            bookingId: String(latest.id),
+            service: latest.categoryName,
+            address: latest.addressText,
+            estimatedHours: String(latest.estimatedHours),
+            estimatedTotal: String(latest.estimateAmount),
+          },
+        });
+      } else if (latest.status === 'CANCELLED') {
+        hasNavigatedRef.current = true;
+        platformAlert.show(
+          'Booking Cancelled',
+          `Booking #${latest.id} has been cancelled.`
+        );
+        releaseNavigationFocus();
+        router.replace('/customer/(tabs)/activity');
+      }
+    } catch {
+      // Keep polling silently on transient failures
+    }
+  }, [bookingId]);
+
+  useEffect(() => {
+    if (!Number.isFinite(bookingId) || bookingId <= 0) return;
+
+    void checkStatus();
+    const timer = setInterval(() => {
+      void checkStatus();
+    }, 5000);
+
+    return () => clearInterval(timer);
+  }, [bookingId, checkStatus]);
+
+  const handleCancel = () => {
+    if (isCancelling) return;
+
+    platformAlert.confirm(
+      'Cancel booking?',
+      'Do you want to cancel this booking request?',
+      () => {
+        void (async () => {
+          if (Number.isFinite(bookingId) && bookingId > 0) {
+            setIsCancelling(true);
+            try {
+              await customerBookingService.cancelBooking(
+                bookingId,
+                'Cancelled by customer while searching'
+              );
+              releaseNavigationFocus();
+              router.replace('/customer/(tabs)/activity');
+            } catch (error) {
+              platformAlert.show('Cancel Failed', parseApiError(error).userMessage);
+            } finally {
+              setIsCancelling(false);
+            }
+          } else {
+            releaseNavigationFocus();
+            router.replace('/customer/booking');
+          }
+        })();
       }
     );
   };
 
-  // Navigate to No Helper screen.
-  const handleNoHelperPreview = () => {
-    releaseNavigationFocus();
-
-    router.push({
-      pathname: '/customer/no-helper',
-      params: bookingParams,
-    });
-  };
-
-  // Navigate to Helper on the Way screen.
-  const handleHelperAcceptedPreview = () => {
-    releaseNavigationFocus();
-
-    router.push({
-      pathname: '/customer/helper-on-way',
-      params: bookingParams,
-    });
-  };
+  const serviceName = booking?.categoryName || params.service || 'Service';
+  const bookingTime =
+    (booking?.bookingType || params.bookingType) === 'SCHEDULED' ? 'Scheduled' : 'Now';
+  const hours = booking?.estimatedHours ?? Number(params.estimatedHours || 2);
+  const total = booking?.estimateAmount ?? Number(params.estimatedTotal || 0);
 
   return (
-    <SafeAreaView
-      style={styles.safeArea}
-      edges={['top', 'bottom']}
-    >
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <StatusBar style="dark" />
 
       <View style={styles.screen}>
-        {/* Map-style Background */}
         <View style={styles.mapArea}>
-          {/* Vertical Grid Lines */}
-          {Array.from({ length: 8 }).map(
-            (_, index) => (
-              <View
-                key={`vertical-${index}`}
-                style={[
-                  styles.verticalGridLine,
-                  {
-                    left: `${
-                      ((index + 1) / 9) * 100
-                    }%` as `${number}%`,
-                  },
-                ]}
-              />
-            )
-          )}
+          {Array.from({ length: 8 }).map((_, index) => (
+            <View
+              key={`vertical-${index}`}
+              style={[
+                styles.verticalGridLine,
+                { left: `${((index + 1) / 9) * 100}%` as `${number}%` },
+              ]}
+            />
+          ))}
 
-          {/* Horizontal Grid Lines */}
-          {Array.from({ length: 11 }).map(
-            (_, index) => (
-              <View
-                key={`horizontal-${index}`}
-                style={[
-                  styles.horizontalGridLine,
-                  {
-                    top: `${
-                      ((index + 1) / 12) * 100
-                    }%` as `${number}%`,
-                  },
-                ]}
-              />
-            )
-          )}
+          {Array.from({ length: 11 }).map((_, index) => (
+            <View
+              key={`horizontal-${index}`}
+              style={[
+                styles.horizontalGridLine,
+                { top: `${((index + 1) / 12) * 100}%` as `${number}%` },
+              ]}
+            />
+          ))}
 
-          {/* Radar-style Search Rings */}
           <View
             style={[
               styles.outerRing,
-              {
-                width: ringSize,
-                height: ringSize,
-                borderRadius: ringSize / 2,
-              },
+              { width: ringSize, height: ringSize, borderRadius: ringSize / 2 },
             ]}
           >
-            {/* Illustrative helper location dots */}
             <View style={styles.helperDotOne} />
             <View style={styles.helperDotTwo} />
             <View style={styles.helperDotThree} />
@@ -218,100 +212,54 @@ export default function FindingHelperScreen() {
           </View>
         </View>
 
-        {/* Rounded Bottom Information Panel */}
         <View style={styles.bottomPanel}>
           <ScrollView
             style={styles.panelScroll}
             contentContainerStyle={styles.panelContent}
             showsVerticalScrollIndicator={false}
           >
-            {/* Heading */}
-            <Text style={styles.title}>
-              Finding a helper near you
-            </Text>
+            <Text style={styles.title}>Finding a helper near you</Text>
 
             <Text style={styles.description}>
-              Preview of nearby helper matching.
-              No real request has been sent.
+              {Number.isFinite(bookingId)
+                ? `Booking #${bookingId} is searching for an available helper (${booking?.status || 'SEARCHING'}).`
+                : 'No active booking ID provided.'}
             </Text>
 
-            {/* Illustrative Progress Bar */}
             <View style={styles.progressTrack}>
               <View style={styles.progressFill} />
             </View>
 
-            {/* Search Information */}
             <View style={styles.searchInfoRow}>
-              <Text style={styles.searchInfoText}>
-                Example search area: 3 km
-              </Text>
-
-              <Text style={styles.searchInfoText}>
-                Demo preview
-              </Text>
+              <Text style={styles.searchInfoText}>Status: {booking?.status || 'SEARCHING'}</Text>
+              <ActivityIndicator size="small" color={COLORS.primary} />
             </View>
 
-            {/* Booking Summary */}
             <View style={styles.bookingCard}>
               <Text style={styles.bookingTitle}>
                 {serviceName} · {bookingTime}
               </Text>
-
               <Text style={styles.bookingSubtitle}>
-                {durationText} estimated · {totalText}
+                {hours} hr estimated · ₹{total}
               </Text>
             </View>
 
-            {/* Frontend Demo Outcome Controls */}
-            <View style={styles.demoActions}>
-              <Text style={styles.demoActionsTitle}>
-                Test matching outcome
-              </Text>
+            <Pressable
+              style={styles.demoOutcomeButton}
+              onPress={() => void checkStatus()}
+              accessibilityRole="button"
+            >
+              <Text style={styles.demoOutcomeText}>Refresh status now</Text>
+            </Pressable>
 
-              <Text style={styles.demoActionsDescription}>
-                Select a demonstration result to
-                preview the next customer screen.
-              </Text>
-
-              <View style={styles.demoActionsRow}>
-                {/* Navigate to No Helper */}
-                <Pressable
-                  style={styles.demoOutcomeButton}
-                  onPress={handleNoHelperPreview}
-                  accessibilityRole="button"
-                  accessibilityLabel="Preview no helper available"
-                >
-                  <Text style={styles.demoOutcomeText}>
-                    No helper
-                  </Text>
-                </Pressable>
-
-                {/* Navigate to Helper on the Way */}
-                <Pressable
-                  style={[
-                    styles.demoOutcomeButton,
-                    styles.demoAcceptedButton,
-                  ]}
-                  onPress={handleHelperAcceptedPreview}
-                  accessibilityRole="button"
-                  accessibilityLabel="Preview helper accepted"
-                >
-                  <Text style={styles.demoAcceptedText}>
-                    Helper accepted
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-
-            {/* Cancel Request */}
             <Pressable
               style={styles.cancelButton}
               onPress={handleCancel}
+              disabled={isCancelling}
               accessibilityRole="button"
-              accessibilityLabel="Cancel helper search preview"
             >
               <Text style={styles.cancelButtonText}>
-                Cancel request
+                {isCancelling ? 'Cancelling...' : 'Cancel request'}
               </Text>
             </Pressable>
           </ScrollView>

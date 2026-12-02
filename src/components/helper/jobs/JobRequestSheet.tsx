@@ -13,14 +13,20 @@ import {
 import AppCard from '../../common/AppCard';
 import AppButton from '../../common/AppButton';
 
+import type { HelperJobOffer } from '../../../types/helper';
+
 interface JobRequestSheetProps {
   countdownSeconds: number;
+  offer?: HelperJobOffer | null;
+  isSubmitting?: boolean;
   onAccept: () => void;
   onReject: () => void;
 }
 
 export default function JobRequestSheet({
   countdownSeconds,
+  offer,
+  isSubmitting = false,
   onAccept,
   onReject,
 }: JobRequestSheetProps) {
@@ -76,7 +82,9 @@ export default function JobRequestSheet({
           </View>
 
           <Text style={styles.label}>Service</Text>
-          <Text style={styles.value}>Cleaning · Now</Text>
+          <Text style={styles.value}>
+            {offer ? `${offer.category} · ${offer.booking_type}` : 'Cleaning · Now'}
+          </Text>
         </View>
 
         <View style={styles.detailRow}>
@@ -84,8 +92,10 @@ export default function JobRequestSheet({
             <Ionicons name="location-outline" size={16} color={COLORS.primary} />
           </View>
 
-          <Text style={styles.label}>Area</Text>
-          <Text style={styles.value}>Indiranagar, 1.4 km away</Text>
+          <Text style={styles.label}>Location</Text>
+          <Text style={styles.value}>
+            {offer?.location_visibility || 'Nearby customer'}
+          </Text>
         </View>
 
         <View style={styles.detailRow}>
@@ -94,7 +104,9 @@ export default function JobRequestSheet({
           </View>
 
           <Text style={styles.label}>Est. duration</Text>
-          <Text style={styles.value}>2 hours</Text>
+          <Text style={styles.value}>
+            {offer ? `${offer.estimated_hours} hours` : '2 hours'}
+          </Text>
         </View>
       </View>
 
@@ -115,7 +127,9 @@ export default function JobRequestSheet({
           </View>
         </View>
 
-        <Text style={styles.earningAmount}>₹480</Text>
+        <Text style={styles.earningAmount}>
+          ₹{offer ? offer.estimate_amount : 480}
+        </Text>
       </View>
 
       {/* Note */}
@@ -138,6 +152,7 @@ export default function JobRequestSheet({
           title="Reject"
           variant="outline"
           onPress={onReject}
+          disabled={isSubmitting}
           style={styles.actionButton}
         />
 
@@ -145,6 +160,8 @@ export default function JobRequestSheet({
           title="Accept job"
           variant="primary"
           onPress={onAccept}
+          loading={isSubmitting}
+          disabled={isSubmitting}
           style={styles.actionButton}
         />
       </View>

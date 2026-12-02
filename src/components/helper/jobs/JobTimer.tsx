@@ -21,20 +21,29 @@ import {
 import AppButton from '../../common/AppButton';
 import AppBadge from '../../common/AppBadge';
 
+import type { HelperWorkflowBooking } from '../../../types/helper';
+
 interface JobTimerProps {
+  booking?: HelperWorkflowBooking | null;
   onComplete: () => void;
+  onRequestOvertime?: (minutes: number) => Promise<void>;
+  onReportDispute?: (description: string) => Promise<void>;
 }
 
-const JOB_DETAILS = {
-  customerName: 'Asha',
-  address: '12 Sample Street',
-  estimatedMinutes: 120,
-  hourlyRate: 300,
-};
+export default function JobTimer({
+  booking,
+  onComplete,
+  onRequestOvertime,
+  onReportDispute,
+}: JobTimerProps) {
+  const hourlyRate = Number(booking?.hourly_rate ?? 300);
+  const estimatedHoursValue = Number(booking?.estimated_hours ?? 2);
+  const estimatedMinutes = Math.round(estimatedHoursValue * 60);
 
-export default function JobTimer({ onComplete }: JobTimerProps) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [startedAt] = useState(() => new Date());
+  const [startedAt] = useState(() =>
+    booking?.started_at ? new Date(booking.started_at) : new Date()
+  );
   const [extensionRequested, setExtensionRequested] = useState(false);
 
   // Animation values
@@ -104,7 +113,7 @@ export default function JobTimer({ onComplete }: JobTimerProps) {
 
   // Calculate earnings
   const earnedAmount = Math.floor(
-    (elapsedSeconds / 3600) * JOB_DETAILS.hourlyRate,
+    (elapsedSeconds / 3600) * hourlyRate,
   );
 
   const startedTime = startedAt.toLocaleTimeString([], {
@@ -112,18 +121,34 @@ export default function JobTimer({ onComplete }: JobTimerProps) {
     minute: '2-digit',
   });
 
-  const estimatedHours = JOB_DETAILS.estimatedMinutes / 60;
+  const estimatedHours = estimatedHoursValue;
 
   const isPastEstimate =
-    elapsedSeconds >= JOB_DETAILS.estimatedMinutes * 60;
+    elapsedSeconds >= estimatedMinutes * 60;
 
   // Extension request
-  const handleExtensionRequest = () => {
-    setExtensionRequested(true);
+  const handleExtensionRequest = async () => {
+    if (onRequestOvertime) {
+      try {
+        await onRequestOvertime(30);
+        setExtensionRequested(true);
+        Alert.alert(
+          'Request sent',
+          'Your request for 30 additional minutes has been sent to the customer.',
+        );
+      } catch (err) {
+        Alert.alert(
+          'Request failed',
+          err instanceof Error ? err.message : 'Unable to send overtime request.',
+        );
+      }
+      return;
+    }
 
+    setExtensionRequested(true);
     Alert.alert(
-      'Request sent',
-      'Your request for 30 additional minutes has been sent to Asha. Work beyond the estimate will only be paid if approved.',
+      'Request unavailable',
+      'Overtime workflow requires active backend workflow connection.',
     );
   };
 
@@ -140,10 +165,14 @@ export default function JobTimer({ onComplete }: JobTimerProps) {
         {
           text: 'Report',
           onPress: () => {
-            Alert.alert(
-              'Report received',
-              'Your issue has been recorded for this demo.',
-            );
+            if (onReportDispute) {
+              void onReportDispute('Issue reported by helper during job');
+            } else {
+              Alert.alert(
+                'Unavailable',
+                'Disputes can be submitted once the job is completed.',
+              );
+            }
           },
         },
       ],
@@ -250,9 +279,9 @@ export default function JobTimer({ onComplete }: JobTimerProps) {
           </View>
 
           <View style={styles.detailContent}>
-            <Text style={styles.detailLabel}>Customer</Text>
+            <Text style={styles.detailLabel}>Service</Text>
             <Text style={styles.detailValue}>
-              {JOB_DETAILS.customerName}
+              {booking?.category ?? 'Service'} (#{booking?.id ?? '-'})
             </Text>
           </View>
         </View>
@@ -265,7 +294,7 @@ export default function JobTimer({ onComplete }: JobTimerProps) {
           <View style={styles.detailContent}>
             <Text style={styles.detailLabel}>Location</Text>
             <Text style={styles.detailValue}>
-              {JOB_DETAILS.address}
+              {booking?.address ?? 'Customer location'}
             </Text>
           </View>
         </View>

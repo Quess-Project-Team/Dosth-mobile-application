@@ -1,10 +1,12 @@
-
-import React, { useState } from 'react';
-
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
+  Modal,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 
@@ -12,123 +14,185 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
+import AppButton from '../../components/common/AppButton';
+import { customerBookingService } from '../../services/customerBookingService';
+import type {
+  CustomerBookingDetail,
+  CustomerJobSession,
+  CustomerOvertimeResponse,
+} from '../../types/customer';
+import { parseApiError } from '../../utils/apiError';
 import { platformAlert } from '../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
+import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
 import { styles } from '../../styles/customer/customerActiveJob.styles';
-type OvertimeDecision = 'APPROVED' | 'DECLINED' | null;
 
-type BookingParams = {
-  service?: string;
-  address?: string;
-  estimatedHours?: string;
-};
-
-// Sample values for the frontend preview.
-// Actual timer and charges will come from the backend.
-const DEMO_JOB = {
-  helperName: 'Ravi K.',
-  helperInitials: 'RK',
-  startedAt: '4:30 PM',
-  elapsedTime: '01:12:40',
-};
-
-const HOURLY_RATE = 300;
-const EXTRA_MINUTES = 30;
+function formatElapsed(minutes: number): string {
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m`;
+}
 
 export default function ActiveJobScreen() {
-  const { service, address, estimatedHours } =
-    useLocalSearchParams<BookingParams>();
+  const { bookingId: rawId } = useLocalSearchParams<{ bookingId?: string }>();
+  const bookingId = rawId ? Number(rawId) : NaN;
 
-  const [overtimeDecision, setOvertimeDecision] =
-    useState<OvertimeDecision>(null);
+  const [booking, setBooking] = useState<CustomerBookingDetail | null>(null);
+  const [session, setSession] = useState<CustomerJobSession | null>(null);
+  const [overtime, setOvertime] = useState<CustomerOvertimeResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isDecidingOvertime, setIsDecidingOvertime] = useState(false);
 
-  const serviceName = service || 'Cleaning';
-  const serviceAddress = address || '12 Sample Street';
+  const [disputeModalVisible, setDisputeModalVisible] = useState(false);
+  const [disputeText, setDisputeText] = useState('');
+  const [isSubmittingDispute, setIsSubmittingDispute] = useState(false);
+  const hasNavigatedRef = useRef(false);
+  const hasShownErrorRef = useRef(false);
 
-  // Customer's selected booking duration.
-  const parsedHours = Number(estimatedHours);
+  const loadJobState = useCallback(
+    async (isBackgroundPoll = false) => {
+      if (!Number.isFinite(bookingId) || bookingId <= 0) {
+        setIsLoading(false);
+        return;
+      }
 
-  const selectedHours =
-    Number.isFinite(parsedHours) && parsedHours > 0
-      ? parsedHours
-      : 2;
+      if (hasNavigatedRef.current) return;
 
-  // Original booking estimate.
-  const baseMinutes = selectedHours * 60;
-  const baseAmount = selectedHours * HOURLY_RATE;
+      try {
+        const [detail, sess, ot] = await Promise.all([
+          customerBookingService.getBookingDetails(bookingId),
+          customerBookingService.getSession(bookingId).catch(() => null),
+          customerBookingService.getPendingOvertime(bookingId).catch(() => null),
+        ]);
 
-  // Demo assumes approved extra time is fully worked.
-  const extraMinutes =
-    overtimeDecision === 'APPROVED'
-      ? EXTRA_MINUTES
-      : 0;
+        hasShownErrorRef.current = false;
+        setBooking(detail);
+        setSession(sess);
+        setOvertime(ot);
 
-  const extraCharge =
-    (extraMinutes / 60) * HOURLY_RATE;
+        if (hasNavigatedRef.current) return;
 
-  // Demonstration final total.
-  const totalBillableMinutes =
-    baseMinutes + extraMinutes;
+        if (detail.status === 'COMPLETED' || detail.status === 'PAID') {
+          hasNavigatedRef.current = true;
+          releaseNavigationFocus();
+          router.replace({
+            pathname: '/customer/bill',
+            params: { bookingId: String(detail.id) },
+          });
+          return;
+        }
 
-  const totalAmount =
-    baseAmount + extraCharge;
+        if (detail.status === 'NO_HELPER') {
+          hasNavigatedRef.current = true;
+          releaseNavigationFocus();
+          router.replace({
+            pathname: '/customer/no-helper',
+            params: {
+              bookingId: String(detail.id),
+              service: detail.categoryName,
+              address: detail.addressText,
+              estimatedHours: String(detail.estimatedHours),
+              estimatedTotal: String(detail.estimateAmount),
+            },
+          });
+          return;
+        }
 
-  // Navigate to Page 9 — Bill Screen.
-  const handlePreviewBill = () => {
-    releaseNavigationFocus();
+        if (detail.status === 'CANCELLED') {
+          hasNavigatedRef.current = true;
+          platformAlert.show(
+            'Booking Cancelled',
+            `Booking #${detail.id} has been cancelled.`
+          );
+          releaseNavigationFocus();
+          router.replace('/customer/(tabs)/activity');
+        }
+      } catch (error) {
+        if (!isBackgroundPoll && !hasShownErrorRef.current) {
+          hasShownErrorRef.current = true;
+          platformAlert.show('Job Error', parseApiError(error).userMessage);
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [bookingId]
+  );
 
-    router.push({
-      pathname: '/customer/bill',
-      params: {
-        service: serviceName,
-        estimatedHours: String(selectedHours),
-        baseMinutes: String(baseMinutes),
-        extraMinutes: String(extraMinutes),
-        baseAmount: String(baseAmount),
-        extraCharge: String(extraCharge),
-        totalAmount: String(totalAmount),
-      },
-    });
+  useEffect(() => {
+    void loadJobState(false);
+    if (!Number.isFinite(bookingId) || bookingId <= 0) return;
+
+    const timer = setInterval(() => {
+      void loadJobState(true);
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [bookingId, loadJobState]);
+
+  const handleOvertimeDecision = async (approve: boolean) => {
+    if (!Number.isFinite(bookingId) || isDecidingOvertime) return;
+
+    setIsDecidingOvertime(true);
+    try {
+      if (approve) {
+        await customerBookingService.approveOvertime(bookingId);
+        platformAlert.show('Approved', 'Overtime request approved.');
+      } else {
+        await customerBookingService.declineOvertime(bookingId);
+        platformAlert.show('Declined', 'Overtime request declined.');
+      }
+      await loadJobState(false);
+    } catch (error) {
+      platformAlert.show('Action Failed', parseApiError(error).userMessage);
+    } finally {
+      setIsDecidingOvertime(false);
+    }
   };
 
-  // Approve additional time for frontend testing.
-  const handleApprove = () => {
-    if (overtimeDecision !== null) return;
+  const handleSubmitDispute = async () => {
+    if (!Number.isFinite(bookingId) || isSubmittingDispute) return;
+    if (!disputeText.trim()) {
+      platformAlert.show('Description required', 'Please describe the issue.');
+      return;
+    }
 
-    platformAlert.confirm(
-      'Approve extra time?',
-      'Approve 30 additional minutes for this demo? ' +
-        'If the full extension is worked, the example ' +
-        'bill increases by ₹150. No real payment is made.',
-      () => setOvertimeDecision('APPROVED')
+    setIsSubmittingDispute(true);
+    try {
+      await customerBookingService.createDispute(bookingId, disputeText.trim());
+      setDisputeModalVisible(false);
+      setDisputeText('');
+      platformAlert.show('Dispute Submitted', 'Our support team will review your report.');
+    } catch (error) {
+      platformAlert.show('Unable to Report', parseApiError(error).userMessage);
+    } finally {
+      setIsSubmittingDispute(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <View style={localStyles.center}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text style={localStyles.stateText}>Loading active job...</Text>
+        </View>
+      </SafeAreaView>
     );
-  };
+  }
 
-  // Decline additional time for frontend testing.
-  const handleDecline = () => {
-    if (overtimeDecision !== null) return;
+  const helperName = booking?.helperName || 'Helper';
+  const initials = helperName
+    .split(/\s+/)
+    .map((p) => p[0] || '')
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || 'H';
 
-    platformAlert.confirm(
-      'Decline extra time?',
-      'Decline the additional 30 minutes? ' +
-        'The original booking estimate will remain unchanged.',
-      () => setOvertimeDecision('DECLINED')
-    );
-  };
-
-  const handleReportProblem = () => {
-    platformAlert.show(
-      'Report a problem',
-      'Customer support and dispute reporting ' +
-        'will be connected during backend integration.'
-    );
-  };
+  const startedAtText = session?.startedAt || booking?.startedAt;
+  const elapsedMinutes = session?.elapsedMinutes ?? 0;
 
   return (
-    <SafeAreaView
-      style={styles.safeArea}
-      edges={['top', 'bottom']}
-    >
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <StatusBar style="dark" />
 
       <ScrollView
@@ -136,165 +200,194 @@ export default function ActiveJobScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Page Heading */}
         <View style={styles.header}>
-          <Text style={styles.pageTitle}>
-            Job in progress
-          </Text>
-
+          <Text style={styles.pageTitle}>Job in progress</Text>
           <View style={styles.startedBadge}>
             <Text style={styles.startedBadgeText}>
-              Started {DEMO_JOB.startedAt}
+              {startedAtText
+                ? `Started ${new Date(startedAtText).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}`
+                : booking?.status || 'ACTIVE'}
             </Text>
           </View>
         </View>
 
-        {/* Timer Card */}
         <View style={styles.timerCard}>
-          <Text style={styles.timerLabel}>
-            Time worked
-          </Text>
-
-          <Text style={styles.timerValue}>
-            {DEMO_JOB.elapsedTime}
-          </Text>
-
+          <Text style={styles.timerLabel}>Elapsed time</Text>
+          <Text style={styles.timerValue}>{formatElapsed(elapsedMinutes)}</Text>
           <Text style={styles.timerDescription}>
-            Example timer only. Live job tracking will be
-            connected during backend integration.
+            Live session synced with DOSTH backend.
           </Text>
         </View>
 
-        {/* Billing Summary */}
         <View style={styles.billingCard}>
-          {/* Original Estimate */}
           <View style={styles.billingRow}>
-            <Text style={styles.billingLabel}>
-              Estimate
-            </Text>
-
-            <Text style={styles.billingValue}>
-              {baseMinutes} min · ₹{baseAmount}
-            </Text>
+            <Text style={styles.billingLabel}>Estimated hours</Text>
+            <Text style={styles.billingValue}>{booking?.estimatedHours ?? 0} hr</Text>
           </View>
-
-          {/* Total including approved overtime */}
           <View style={styles.billingRow}>
-            <Text style={styles.billingLabel}>
-              Demo billable total
-            </Text>
-
-            <Text style={styles.billingValue}>
-              {totalBillableMinutes} min · ₹{totalAmount}
-            </Text>
+            <Text style={styles.billingLabel}>Hourly rate</Text>
+            <Text style={styles.billingValue}>₹{booking?.hourlyRate ?? 0}/hr</Text>
           </View>
-
-          <Text style={styles.billingDescription}>
-            Billed in 30-minute blocks. Extra time is
-            charged only when approved and worked.
-          </Text>
+          <View style={styles.billingRow}>
+            <Text style={styles.billingLabel}>Estimated amount</Text>
+            <Text style={styles.billingValue}>₹{booking?.estimateAmount ?? 0}</Text>
+          </View>
         </View>
 
-        {/* Overtime Request */}
-        <View style={styles.overtimeCard}>
-          <Text style={styles.overtimeTitle}>
-            Ravi asks for 30 more minutes
-          </Text>
+        {overtime && overtime.status === 'PENDING' ? (
+          <View style={styles.overtimeCard}>
+            <Text style={styles.overtimeTitle}>
+              {helperName} requests {overtime.additionalMinutes} more minutes
+            </Text>
+            <Text style={styles.overtimeDescription}>
+              Approve to extend the active job duration.
+            </Text>
 
-          <Text style={styles.overtimeDescription}>
-            This demo assumes the job reaches your{' '}
-            {selectedHours}-hour estimate.
-            Approving allows 30 additional minutes,
-            adding ₹150 if the full extension is worked.
-          </Text>
-
-          {overtimeDecision === null ? (
             <View style={styles.actionRow}>
               <Pressable
                 style={styles.approveButton}
-                onPress={handleApprove}
+                onPress={() => void handleOvertimeDecision(true)}
+                disabled={isDecidingOvertime}
                 accessibilityRole="button"
-                accessibilityLabel="Approve extra time"
               >
-                <Text style={styles.approveText}>
-                  Approve
-                </Text>
+                <Text style={styles.approveText}>Approve</Text>
               </Pressable>
 
               <Pressable
                 style={styles.declineButton}
-                onPress={handleDecline}
+                onPress={() => void handleOvertimeDecision(false)}
+                disabled={isDecidingOvertime}
                 accessibilityRole="button"
-                accessibilityLabel="Decline extra time"
               >
-                <Text style={styles.declineText}>
-                  Decline
-                </Text>
+                <Text style={styles.declineText}>Decline</Text>
               </Pressable>
             </View>
-          ) : (
-            <View style={styles.decisionResult}>
-              <Text style={styles.decisionText}>
-                {overtimeDecision === 'APPROVED'
-                  ? 'Extra time approved (demo)'
-                  : 'Extra time declined (demo)'}
-              </Text>
-            </View>
-          )}
-        </View>
+          </View>
+        ) : (
+          <View style={styles.overtimeCard}>
+            <Text style={styles.overtimeTitle}>Overtime requests</Text>
+            <Text style={styles.overtimeDescription}>
+              {overtime?.status && overtime.status !== 'NO_PENDING_REQUEST'
+                ? `Latest request status: ${overtime.status}`
+                : 'No pending overtime requests from your helper.'}
+            </Text>
+          </View>
+        )}
 
-        {/* Helper Information */}
         <View style={styles.helperCard}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {DEMO_JOB.helperInitials}
-            </Text>
+            <Text style={styles.avatarText}>{initials}</Text>
           </View>
-
           <View style={styles.helperDetails}>
-            <Text style={styles.helperName}>
-              {DEMO_JOB.helperName}
-            </Text>
-
+            <Text style={styles.helperName}>{helperName}</Text>
             <Text style={styles.helperSubtitle}>
-              {serviceName} · {serviceAddress}
+              {booking?.categoryName || 'Service'} · {booking?.addressText || ''}
             </Text>
           </View>
         </View>
-
-        {/* Demo Disclosure */}
-        <Text style={styles.demoNote}>
-          UI preview only. Time, helper details, charges
-          and overtime requests are demonstration data,
-          not live booking information.
-        </Text>
       </ScrollView>
 
-      {/* Fixed Bottom Actions */}
       <View style={styles.footer}>
-        {/* Temporary navigation for frontend testing */}
         <Pressable
           style={styles.previewButton}
-          onPress={handlePreviewBill}
+          onPress={() => void loadJobState(false)}
           accessibilityRole="button"
-          accessibilityLabel="Preview completed job and bill"
         >
-          <Text style={styles.previewButtonText}>
-            Preview completed job
-          </Text>
+          <Text style={styles.previewButtonText}>Refresh job status</Text>
         </Pressable>
 
         <Pressable
           style={styles.reportButton}
-          onPress={handleReportProblem}
+          onPress={() => setDisputeModalVisible(true)}
           accessibilityRole="button"
-          accessibilityLabel="Report a problem"
         >
-          <Text style={styles.reportText}>
-            Report a problem
-          </Text>
+          <Text style={styles.reportText}>Report a problem</Text>
         </Pressable>
       </View>
+
+      <Modal
+        visible={disputeModalVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setDisputeModalVisible(false)}
+      >
+        <View style={localStyles.modalBackdrop}>
+          <View style={localStyles.modalSheet}>
+            <Text style={localStyles.modalTitle}>Report a problem</Text>
+            <TextInput
+              style={localStyles.disputeInput}
+              placeholder="Describe the issue with this booking..."
+              multiline
+              value={disputeText}
+              onChangeText={setDisputeText}
+              maxLength={2000}
+            />
+            <AppButton
+              title="Submit report"
+              onPress={() => void handleSubmitDispute()}
+              loading={isSubmittingDispute}
+              disabled={isSubmittingDispute}
+              fullWidth
+            />
+            <Pressable
+              onPress={() => setDisputeModalVisible(false)}
+              style={localStyles.cancelLink}
+            >
+              <Text style={localStyles.cancelText}>Close</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
+
+const localStyles = StyleSheet.create({
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  stateText: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: COLORS.overlay,
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: COLORS.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: SPACING.lg,
+    gap: SPACING.md,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  disputeInput: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.md,
+    minHeight: 100,
+    textAlignVertical: 'top',
+    color: COLORS.text,
+  },
+  cancelLink: {
+    alignItems: 'center',
+    paddingVertical: SPACING.sm,
+  },
+  cancelText: {
+    color: COLORS.textSecondary,
+    fontWeight: '600',
+  },
+});

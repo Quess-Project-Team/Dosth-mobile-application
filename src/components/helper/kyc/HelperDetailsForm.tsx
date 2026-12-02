@@ -39,18 +39,31 @@ type HelperDetailsErrors = Partial<
 interface HelperDetailsFormProps {
   initialMobileNumber: string;
   initialValues?: Partial<HelperDetails>;
+  isSubmitting?: boolean;
+  serverErrors?: Partial<Record<keyof HelperDetails, string>>;
   onContinue: (details: HelperDetails) => void;
 }
+
+const normalizeIndianTenDigits = (phone: string): string => {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits.slice(2);
+  }
+  return digits.slice(-10);
+};
 
 export default function HelperDetailsForm({
   initialMobileNumber,
   initialValues,
+  isSubmitting = false,
+  serverErrors,
   onContinue,
 }: HelperDetailsFormProps) {
   const [details, setDetails] = useState<HelperDetails>({
     fullName: initialValues?.fullName ?? '',
-    mobileNumber:
-      initialValues?.mobileNumber ?? initialMobileNumber,
+    mobileNumber: normalizeIndianTenDigits(
+      initialValues?.mobileNumber ?? initialMobileNumber
+    ),
     dateOfBirth: initialValues?.dateOfBirth ?? '',
     address: initialValues?.address ?? '',
     city: initialValues?.city ?? '',
@@ -88,11 +101,39 @@ export default function HelperDetailsForm({
   }, [fadeAnim, slideAnim]);
 
   useEffect(() => {
+    if (initialValues) {
+      setDetails((previous) => ({
+        fullName: initialValues.fullName ?? previous.fullName,
+        mobileNumber: normalizeIndianTenDigits(
+          initialValues.mobileNumber ?? initialMobileNumber ?? previous.mobileNumber
+        ),
+        dateOfBirth: initialValues.dateOfBirth ?? previous.dateOfBirth,
+        address: initialValues.address ?? previous.address,
+        city: initialValues.city ?? previous.city,
+        state: initialValues.state ?? previous.state,
+        pinCode: initialValues.pinCode ?? previous.pinCode,
+      }));
+      if (initialValues.dateOfBirth) {
+        const parsed = new Date(initialValues.dateOfBirth + 'T00:00:00');
+        if (!Number.isNaN(parsed.getTime())) {
+          setSelectedDate(parsed);
+        }
+      }
+    }
+  }, [initialValues, initialMobileNumber]);
+
+  useEffect(() => {
+    if (serverErrors && Object.keys(serverErrors).length > 0) {
+      setErrors((prev) => ({ ...prev, ...serverErrors }));
+    }
+  }, [serverErrors]);
+
+  useEffect(() => {
     if (initialMobileNumber) {
       setDetails((previous) => ({
         ...previous,
         mobileNumber:
-          previous.mobileNumber || initialMobileNumber,
+          previous.mobileNumber || normalizeIndianTenDigits(initialMobileNumber),
       }));
     }
   }, [initialMobileNumber]);
@@ -186,9 +227,9 @@ export default function HelperDetailsForm({
       nextErrors.state = 'State is required.';
     }
 
-    if (!/^\d{6}$/.test(details.pinCode)) {
+    if (!/^[1-9]\d{5}$/.test(details.pinCode)) {
       nextErrors.pinCode =
-        'Enter a valid 6-digit PIN code.';
+        'Enter a valid 6-digit Indian PIN code (cannot start with 0).';
     }
 
     setErrors(nextErrors);
@@ -488,6 +529,8 @@ export default function HelperDetailsForm({
         <AppButton
           title="Continue"
           onPress={handleContinue}
+          loading={isSubmitting}
+          disabled={isSubmitting}
           fullWidth
           size="large"
         />
