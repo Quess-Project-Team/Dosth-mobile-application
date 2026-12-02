@@ -1,82 +1,217 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { styles } from '../../../styles/customer/customerHome.styles';
 import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
   ScrollView,
+  StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import CustomerHeader from '../../../components/customer/home/CustomerHeader';
 import QuickBookingCard from '../../../components/customer/home/QuickBookingCard';
 import ServiceCard from '../../../components/customer/home/ServiceCard';
 import BrowseHelpersCard from '../../../components/customer/home/BrowseHelpersCard';
+import AppButton from '../../../components/common/AppButton';
 
+import { customerCatalogService } from '../../../services/customerCatalogService';
+import { customerProfileService } from '../../../services/customerProfileService';
+import type {
+  CustomerAddress,
+  CustomerNotification,
+  ServiceCategory,
+} from '../../../types/customer';
+import { parseApiError } from '../../../utils/apiError';
 import { platformAlert } from '../../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../../utils/navigationFocus';
-// Temporary service information from the approved UI reference.
-// Actual pricing will be supplied by the backend later.
-const SERVICES = [
-  {
-    id: 'cleaning',
-    title: 'Cleaning',
-    rate: '₹300',
-    icon: 'sparkles',
-  },
-  {
-    id: 'handyman',
-    title: 'Handyman',
-    rate: '₹350',
-    icon: 'construct-outline',
-  },
-  {
-    id: 'errands',
-    title: 'Errands',
-    rate: '₹250',
-    icon: 'bag-handle-outline',
-  },
-  {
-    id: 'emergency',
-    title: 'Emergency help',
-    rate: '₹400',
-    icon: 'medkit-outline',
-  },
-] as const;
+import { COLORS, SPACING, BORDER_RADIUS } from '../../../constants/theme';
+
+type ServiceIconName = React.ComponentProps<typeof Ionicons>['name'];
+
+const getCategoryIcon = (name: string): ServiceIconName => {
+  const lower = name.toLowerCase();
+  if (lower.includes('clean')) return 'sparkles';
+  if (lower.includes('handy') || lower.includes('repair') || lower.includes('carpent')) {
+    return 'construct-outline';
+  }
+  if (lower.includes('errand')) return 'bag-handle-outline';
+  if (lower.includes('emerg')) return 'medkit-outline';
+  return 'briefcase-outline';
+};
 
 export default function CustomerHomeScreen() {
-  // Show placeholder feedback on web and mobile
-  // for features not implemented yet.
-  const showUpcomingScreen = (screenName: string) => {
-    platformAlert.show(
-      screenName,
-      'This feature will be connected in a future development step.'
-    );
+  const [categories, setCategories] = useState<ServiceCategory[]>([]);
+  const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+  const [categoriesError, setCategoriesError] = useState('');
+
+  const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
+  const [selectedAddress, setSelectedAddress] = useState<CustomerAddress | null>(null);
+  const [addressModalVisible, setAddressModalVisible] = useState(false);
+  const [isSavingAddress, setIsSavingAddress] = useState(false);
+
+  const [newLabel, setNewLabel] = useState('HOME');
+  const [newLine1, setNewLine1] = useState('');
+  const [newCity, setNewCity] = useState('');
+  const [newPostalCode, setNewPostalCode] = useState('');
+  const [newLatitude, setNewLatitude] = useState('17.4483');
+  const [newLongitude, setNewLongitude] = useState('78.3915');
+
+  const [notificationsModalVisible, setNotificationsModalVisible] = useState(false);
+  const [notifications, setNotifications] = useState<CustomerNotification[]>([]);
+  const [isLoadingNotifications, setIsLoadingNotifications] = useState(false);
+  const [notificationsError, setNotificationsError] = useState('');
+
+  const loadHomeData = useCallback(async () => {
+    setIsLoadingCategories(true);
+    setCategoriesError('');
+
+    try {
+      const [catData, addrData] = await Promise.all([
+        customerCatalogService.listCategories(),
+        customerProfileService.listAddresses().catch(() => [] as CustomerAddress[]),
+      ]);
+
+      const activeCats = catData.filter((c) => c.active);
+      setCategories(activeCats);
+      setAddresses(addrData);
+
+      if (addrData.length > 0) {
+        const defaultAddr = addrData.find((a) => a.isDefault) || addrData[0];
+        setSelectedAddress(defaultAddr);
+      } else {
+        setSelectedAddress(null);
+      }
+    } catch (error) {
+      setCategoriesError(parseApiError(error).userMessage);
+    } finally {
+      setIsLoadingCategories(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadHomeData();
+  }, [loadHomeData]);
+
+  const openNotifications = async () => {
+    setNotificationsModalVisible(true);
+    setIsLoadingNotifications(true);
+    setNotificationsError('');
+
+    try {
+      const page = await customerProfileService.listNotifications(0, 20);
+      setNotifications(page.content);
+    } catch (error) {
+      setNotificationsError(parseApiError(error).userMessage);
+    } finally {
+      setIsLoadingNotifications(false);
+    }
   };
 
-  // Navigate to Cleaning Booking.
-  // Release browser focus to prevent aria-hidden warnings.
-  const handleServicePress = (
-    serviceId: string,
-    serviceTitle: string
-  ) => {
-    if (serviceId === 'cleaning') {
-      releaseNavigationFocus();
+  const handleAddAddress = async () => {
+    if (isSavingAddress) return;
 
-      router.push('/customer/booking');
+    const line1 = newLine1.trim();
+    const city = newCity.trim();
+    const postalCode = newPostalCode.trim();
+    const lat = Number(newLatitude);
+    const lng = Number(newLongitude);
+
+    if (!line1 || !city || !postalCode) {
+      platformAlert.show('Missing fields', 'Please enter address line, city, and postal code.');
       return;
     }
 
-    showUpcomingScreen(serviceTitle);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      platformAlert.show('Invalid coordinates', 'Please enter valid latitude and longitude.');
+      return;
+    }
+
+    setIsSavingAddress(true);
+    try {
+      const validation = await customerCatalogService.validateLocation({
+        latitude: lat,
+        longitude: lng,
+        addressText: `${line1}, ${city}`,
+        postalCode,
+      });
+
+      if (!validation.serviceable) {
+        platformAlert.show(
+          'Outside Service Area',
+          validation.message || 'Service is not available at these coordinates.'
+        );
+        return;
+      }
+
+      const created = await customerProfileService.createAddress({
+        label: newLabel.trim() || 'HOME',
+        addressLine1: line1,
+        city,
+        postalCode,
+        latitude: lat,
+        longitude: lng,
+        isDefault: true,
+      });
+
+      const updatedList = await customerProfileService.listAddresses();
+      setAddresses(updatedList);
+      setSelectedAddress(created);
+      setNewLine1('');
+      setNewCity('');
+      setNewPostalCode('');
+    } catch (error) {
+      platformAlert.show('Address Error', parseApiError(error).userMessage);
+    } finally {
+      setIsSavingAddress(false);
+    }
   };
 
+  const handleDeleteAddress = async (addressId: number) => {
+    try {
+      await customerProfileService.deleteAddress(addressId);
+      const updated = addresses.filter((a) => a.id !== addressId);
+      setAddresses(updated);
+      if (selectedAddress?.id === addressId) {
+        setSelectedAddress(updated[0] ?? null);
+      }
+    } catch (error) {
+      platformAlert.show('Delete Failed', parseApiError(error).userMessage);
+    }
+  };
+
+  const navigateToBooking = (category?: ServiceCategory) => {
+    const target = category ?? categories[0];
+    releaseNavigationFocus();
+
+    router.push({
+      pathname: '/customer/booking',
+      params: {
+        ...(target ? { categoryId: String(target.id), categoryName: target.name } : {}),
+        ...(selectedAddress
+          ? {
+              addressText: `${selectedAddress.addressLine1}, ${selectedAddress.city} ${selectedAddress.postalCode}`,
+              latitude: String(selectedAddress.latitude),
+              longitude: String(selectedAddress.longitude),
+            }
+          : {}),
+      },
+    });
+  };
+
+  const formattedAddress = selectedAddress
+    ? `${selectedAddress.label}: ${selectedAddress.addressLine1}, ${selectedAddress.city}`
+    : 'Choose your service location';
+
   return (
-    <SafeAreaView
-      style={styles.safeArea}
-      edges={['top']}
-    >
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StatusBar style="light" />
 
       <ScrollView
@@ -84,66 +219,329 @@ export default function CustomerHomeScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Customer Header */}
         <CustomerHeader
-          onNotificationPress={() =>
-            showUpcomingScreen('Notifications')
-          }
-          onLocationPress={() =>
-            showUpcomingScreen('Service location')
-          }
+          serviceAddress={formattedAddress}
+          onNotificationPress={() => void openNotifications()}
+          onLocationPress={() => setAddressModalVisible(true)}
         />
 
         <View style={styles.mainContent}>
-          {/* Main Heading */}
           <Text style={styles.pageTitle}>
             What do you need{'\n'}help with?
           </Text>
 
-          {/* Quick Booking */}
-          <QuickBookingCard
-            onBookNowPress={() =>
-              showUpcomingScreen('Book now')
-            }
-          />
+          <QuickBookingCard onBookNowPress={() => navigateToBooking()} />
 
-          {/* Services Heading */}
           <View style={styles.servicesHeader}>
-            <Text style={styles.sectionTitle}>
-              Services
-            </Text>
-
-            <Text style={styles.hourlyRateLabel}>
-              Hourly rate
-            </Text>
+            <Text style={styles.sectionTitle}>Services</Text>
+            <Text style={styles.hourlyRateLabel}>Hourly rate</Text>
           </View>
 
-          {/* Service Categories */}
-          <View style={styles.servicesGrid}>
-            {SERVICES.map((service) => (
-              <ServiceCard
-                key={service.id}
-                title={service.title}
-                rate={service.rate}
-                icon={service.icon}
-                onPress={() =>
-                  handleServicePress(
-                    service.id,
-                    service.title
-                  )
-                }
-              />
-            ))}
-          </View>
+          {isLoadingCategories ? (
+            <View style={localStyles.centerState}>
+              <ActivityIndicator size="small" color={COLORS.primary} />
+              <Text style={localStyles.stateText}>Loading services...</Text>
+            </View>
+          ) : categoriesError ? (
+            <View style={localStyles.centerState}>
+              <Text style={localStyles.errorText}>{categoriesError}</Text>
+              <Pressable onPress={() => void loadHomeData()} style={localStyles.retryButton}>
+                <Text style={localStyles.retryText}>Retry</Text>
+              </Pressable>
+            </View>
+          ) : categories.length === 0 ? (
+            <View style={localStyles.centerState}>
+              <Text style={localStyles.stateText}>No active services available right now.</Text>
+            </View>
+          ) : (
+            <View style={styles.servicesGrid}>
+              {categories.map((category) => (
+                <ServiceCard
+                  key={category.id}
+                  title={category.name}
+                  rate={`₹${Math.round(category.startingHourlyRate)}`}
+                  icon={getCategoryIcon(category.name)}
+                  onPress={() => navigateToBooking(category)}
+                />
+              ))}
+            </View>
+          )}
 
-          {/* Browse Helpers */}
           <BrowseHelpersCard
-            onPress={() =>
-              showUpcomingScreen('Browse helpers')
-            }
+            onPress={() => {
+              releaseNavigationFocus();
+              router.push('/customer/cleaning-helpers');
+            }}
           />
         </View>
       </ScrollView>
+
+      {/* Saved Addresses Modal */}
+      <Modal
+        visible={addressModalVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setAddressModalVisible(false)}
+      >
+        <View style={localStyles.modalBackdrop}>
+          <View style={localStyles.modalSheet}>
+            <View style={localStyles.modalHeader}>
+              <Text style={localStyles.modalTitle}>Service Addresses</Text>
+              <Pressable onPress={() => setAddressModalVisible(false)}>
+                <Ionicons name="close" size={24} color={COLORS.text} />
+              </Pressable>
+            </View>
+
+            <ScrollView style={localStyles.modalScroll} showsVerticalScrollIndicator={false}>
+              {addresses.map((addr) => {
+                const isSelected = selectedAddress?.id === addr.id;
+                return (
+                  <Pressable
+                    key={addr.id}
+                    style={[
+                      localStyles.addressItem,
+                      isSelected && localStyles.addressItemSelected,
+                    ]}
+                    onPress={() => {
+                      setSelectedAddress(addr);
+                      setAddressModalVisible(false);
+                    }}
+                  >
+                    <View style={localStyles.addressInfo}>
+                      <Text style={localStyles.addressLabel}>
+                        {addr.label} {addr.isDefault ? '(Default)' : ''}
+                      </Text>
+                      <Text style={localStyles.addressText}>
+                        {addr.addressLine1}, {addr.city} - {addr.postalCode}
+                      </Text>
+                    </View>
+                    <Pressable
+                      onPress={() => void handleDeleteAddress(addr.id)}
+                      hitSlop={8}
+                    >
+                      <Ionicons name="trash-outline" size={18} color={COLORS.error} />
+                    </Pressable>
+                  </Pressable>
+                );
+              })}
+
+              <Text style={localStyles.subHeading}>Add New Address</Text>
+
+              <TextInput
+                style={localStyles.input}
+                placeholder="Label (e.g. HOME, WORK)"
+                value={newLabel}
+                onChangeText={setNewLabel}
+              />
+              <TextInput
+                style={localStyles.input}
+                placeholder="Address line 1 (House, street, area)"
+                value={newLine1}
+                onChangeText={setNewLine1}
+              />
+              <TextInput
+                style={localStyles.input}
+                placeholder="City"
+                value={newCity}
+                onChangeText={setNewCity}
+              />
+              <TextInput
+                style={localStyles.input}
+                placeholder="Postal code"
+                value={newPostalCode}
+                onChangeText={setNewPostalCode}
+              />
+              <View style={localStyles.coordRow}>
+                <TextInput
+                  style={[localStyles.input, localStyles.coordInput]}
+                  placeholder="Latitude"
+                  value={newLatitude}
+                  onChangeText={setNewLatitude}
+                  keyboardType="numeric"
+                />
+                <TextInput
+                  style={[localStyles.input, localStyles.coordInput]}
+                  placeholder="Longitude"
+                  value={newLongitude}
+                  onChangeText={setNewLongitude}
+                  keyboardType="numeric"
+                />
+              </View>
+
+              <AppButton
+                title="Validate & Save Address"
+                onPress={() => void handleAddAddress()}
+                loading={isSavingAddress}
+                disabled={isSavingAddress}
+                fullWidth
+              />
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Notifications Modal */}
+      <Modal
+        visible={notificationsModalVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setNotificationsModalVisible(false)}
+      >
+        <View style={localStyles.modalBackdrop}>
+          <View style={localStyles.modalSheet}>
+            <View style={localStyles.modalHeader}>
+              <Text style={localStyles.modalTitle}>Notifications</Text>
+              <Pressable onPress={() => setNotificationsModalVisible(false)}>
+                <Ionicons name="close" size={24} color={COLORS.text} />
+              </Pressable>
+            </View>
+
+            <ScrollView style={localStyles.modalScroll} showsVerticalScrollIndicator={false}>
+              {isLoadingNotifications ? (
+                <ActivityIndicator size="small" color={COLORS.primary} />
+              ) : notificationsError ? (
+                <Text style={localStyles.errorText}>{notificationsError}</Text>
+              ) : notifications.length === 0 ? (
+                <Text style={localStyles.stateText}>No notifications yet.</Text>
+              ) : (
+                notifications.map((n) => (
+                  <View key={n.id} style={localStyles.notificationItem}>
+                    <Text style={localStyles.notificationTitle}>
+                      {n.eventType} {n.bookingId ? `· Booking #${n.bookingId}` : ''}
+                    </Text>
+                    <Text style={localStyles.notificationMeta}>
+                      {n.channel} · {n.status} · {new Date(n.createdAt).toLocaleString()}
+                    </Text>
+                  </View>
+                ))
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
+
+const localStyles = StyleSheet.create({
+  centerState: {
+    paddingVertical: SPACING.lg,
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  stateText: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  errorText: {
+    color: COLORS.error,
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  retryButton: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.primaryLight,
+  },
+  retryText: {
+    color: COLORS.primary,
+    fontWeight: '600',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: COLORS.overlay,
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: COLORS.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: SPACING.lg,
+    maxHeight: '82%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.md,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  modalScroll: {
+    flexGrow: 0,
+  },
+  subHeading: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginTop: SPACING.md,
+    marginBottom: SPACING.sm,
+  },
+  addressItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: SPACING.md,
+    borderRadius: BORDER_RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: SPACING.sm,
+  },
+  addressItemSelected: {
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primaryLight,
+  },
+  addressInfo: {
+    flex: 1,
+    marginRight: SPACING.sm,
+  },
+  addressLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  addressText: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: BORDER_RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    marginBottom: SPACING.sm,
+    backgroundColor: COLORS.background,
+    color: COLORS.text,
+  },
+  coordRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  coordInput: {
+    flex: 1,
+  },
+  notificationItem: {
+    padding: SPACING.md,
+    borderRadius: BORDER_RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.divider,
+    marginBottom: SPACING.sm,
+  },
+  notificationTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  notificationMeta: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 4,
+  },
+});

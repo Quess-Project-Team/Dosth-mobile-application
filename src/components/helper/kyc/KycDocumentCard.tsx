@@ -1,5 +1,5 @@
 import {
-  Alert,
+  ActivityIndicator,
   StyleSheet,
   Text,
   View,
@@ -11,6 +11,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import AppCard from '../../common/AppCard';
 import AppButton from '../../common/AppButton';
+import type { KycUploadFile } from '../../../services/helperKycService';
+import { platformAlert } from '../../../utils/platformAlert';
 
 import {
   COLORS,
@@ -30,6 +32,9 @@ interface KycDocumentCardProps {
   description: string;
   documents: KycDocument[];
   documentTypes: KycDocumentType[];
+  uploadingType?: KycDocumentType | null;
+  onUploadDocument?: (type: KycDocumentType, file: KycUploadFile) => Promise<void>;
+  onDeleteDocument?: (document: KycDocument) => Promise<void>;
   onDocumentsChange: (documents: KycDocument[]) => void;
 }
 
@@ -38,6 +43,9 @@ export default function KycDocumentCard({
   description,
   documents,
   documentTypes,
+  uploadingType = null,
+  onUploadDocument,
+  onDeleteDocument,
   onDocumentsChange,
 }: KycDocumentCardProps) {
   const getDocument = (type: KycDocumentType) =>
@@ -63,9 +71,11 @@ export default function KycDocumentCard({
   };
 
   const handleUpload = async (type: KycDocumentType) => {
+    if (uploadingType) return;
+
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: ['image/*', 'application/pdf'],
+        type: ['image/jpeg', 'image/png'],
         copyToCacheDirectory: true,
         multiple: false,
       });
@@ -75,6 +85,16 @@ export default function KycDocumentCard({
       }
 
       const selectedFile = result.assets[0];
+
+      if (onUploadDocument) {
+        await onUploadDocument(type, {
+          uri: selectedFile.uri,
+          name: selectedFile.name,
+          mimeType: selectedFile.mimeType,
+          file: (selectedFile as { file?: unknown }).file,
+        });
+        return;
+      }
 
       const updatedDocument: KycDocument = {
         type,
@@ -93,7 +113,7 @@ export default function KycDocumentCard({
     } catch (error) {
       console.error('Document selection failed:', error);
 
-      Alert.alert(
+      platformAlert.show(
         'Unable to select document',
         'Something went wrong while selecting your document. Please try again.',
       );
@@ -101,6 +121,12 @@ export default function KycDocumentCard({
   };
 
   const handleRemove = (type: KycDocumentType) => {
+    if (uploadingType) return;
+    const doc = getDocument(type);
+    if (doc && onDeleteDocument) {
+      void onDeleteDocument(doc);
+      return;
+    }
     onDocumentsChange(
       documents.filter((document) => document.type !== type),
     );
@@ -140,7 +166,9 @@ export default function KycDocumentCard({
       <View style={styles.documentList}>
         {documentTypes.map((type, index) => {
           const document = getDocument(type);
-          const isSelected = Boolean(document?.uri);
+          const isSelected = Boolean(document?.uploaded || document?.uri);
+          const isUploading = uploadingType === type;
+          const isRejected = document?.status === 'REJECTED';
 
           return (
             <View
@@ -158,11 +186,21 @@ export default function KycDocumentCard({
                     isSelected && styles.iconContainerSelected,
                   ]}
                 >
-                  <Ionicons
-                    name={isSelected ? 'document-text' : 'document-outline'}
-                    size={22}
-                    color={isSelected ? COLORS.success : COLORS.primary}
-                  />
+                  {isUploading ? (
+                    <ActivityIndicator size="small" color={COLORS.primary} />
+                  ) : (
+                    <Ionicons
+                      name={isSelected ? 'document-text' : 'document-outline'}
+                      size={22}
+                      color={
+                        isRejected
+                          ? COLORS.error
+                          : isSelected
+                          ? COLORS.success
+                          : COLORS.primary
+                      }
+                    />
+                  )}
                 </View>
 
                 {/* Document Details */}
@@ -171,31 +209,47 @@ export default function KycDocumentCard({
                     {getSlotLabel(type)}
                   </Text>
 
-                  {isSelected ? (
+                  {isUploading ? (
+                    <Text style={styles.helperText}>Uploading image...</Text>
+                  ) : isSelected ? (
                     <>
                       <Text
                         style={styles.fileName}
                         numberOfLines={1}
                         ellipsizeMode="middle"
                       >
-                        {document?.name ?? 'Selected document'}
+                        {document?.name ??
+                          (document?.revision
+                            ? `Revision ${document.revision} (${document.mimeType || 'image'})`
+                            : 'Uploaded document')}
                       </Text>
 
                       <View style={styles.statusContainer}>
                         <Ionicons
-                          name="checkmark-circle"
+                          name={isRejected ? 'alert-circle' : 'checkmark-circle'}
                           size={14}
-                          color={COLORS.success}
+                          color={isRejected ? COLORS.error : COLORS.success}
                         />
 
-                        <Text style={styles.selectedText}>
-                          Document selected
+                        <Text
+                          style={[
+                            styles.selectedText,
+                            isRejected && { color: COLORS.error },
+                          ]}
+                        >
+                          {isRejected
+                            ? document?.rejectionReason || 'Rejected — replace document'
+                            : document?.status === 'APPROVED'
+                            ? 'Approved'
+                            : document?.uploaded
+                            ? 'Uploaded to server'
+                            : 'Document selected'}
                         </Text>
                       </View>
                     </>
                   ) : (
                     <Text style={styles.helperText}>
-                      PDF or image file
+                      JPEG or PNG image (max 5 MB)
                     </Text>
                   )}
                 </View>
@@ -215,7 +269,8 @@ export default function KycDocumentCard({
               {isSelected ? (
                 <View style={styles.actions}>
                   <Pressable
-                    onPress={() => handleUpload(type)}
+                    onPress={() => void handleUpload(type)}
+                    disabled={Boolean(uploadingType)}
                     accessibilityRole="button"
                     accessibilityLabel={`Replace ${getSlotLabel(type)}`}
                     style={({ pressed }) => [
@@ -231,30 +286,37 @@ export default function KycDocumentCard({
                     <Text style={styles.actionText}>Replace</Text>
                   </Pressable>
 
-                  <View style={styles.actionDivider} />
+                  {document?.status !== 'APPROVED' && (
+                    <>
+                      <View style={styles.actionDivider} />
 
-                  <Pressable
-                    onPress={() => handleRemove(type)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove ${getSlotLabel(type)}`}
-                    style={({ pressed }) => [
-                      styles.removeButton,
-                      pressed && styles.removeButtonPressed,
-                    ]}
-                  >
-                    <Ionicons
-                      name="trash-outline"
-                      size={17}
-                      color={COLORS.error}
-                    />
-                  </Pressable>
+                      <Pressable
+                        onPress={() => handleRemove(type)}
+                        disabled={Boolean(uploadingType)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove ${getSlotLabel(type)}`}
+                        style={({ pressed }) => [
+                          styles.removeButton,
+                          pressed && styles.removeButtonPressed,
+                        ]}
+                      >
+                        <Ionicons
+                          name="trash-outline"
+                          size={17}
+                          color={COLORS.error}
+                        />
+                      </Pressable>
+                    </>
+                  )}
                 </View>
               ) : (
                 <AppButton
-                  title="Upload document"
+                  title={isUploading ? 'Uploading...' : 'Upload image'}
                   variant="outline"
                   size="small"
-                  onPress={() => handleUpload(type)}
+                  loading={isUploading}
+                  disabled={Boolean(uploadingType)}
+                  onPress={() => void handleUpload(type)}
                 />
               )}
             </View>

@@ -12,29 +12,41 @@ import {
   SHADOWS,
 } from '../../../constants/theme';
 
-const WEEKLY_DATA: DailyEarning[] = [
-  { day: 'Mon', amount: 360 },
-  { day: 'Tue', amount: 480 },
+const DEFAULT_DAYS: DailyEarning[] = [
+  { day: 'Mon', amount: 0 },
+  { day: 'Tue', amount: 0 },
   { day: 'Wed', amount: 0 },
-  { day: 'Thu', amount: 240 },
-  { day: 'Fri', amount: 900 },
-  { day: 'Sat', amount: 480 },
-  { day: 'Sun', amount: 780 },
+  { day: 'Thu', amount: 0 },
+  { day: 'Fri', amount: 0 },
+  { day: 'Sat', amount: 0 },
+  { day: 'Sun', amount: 0 },
 ];
 
-export default function WeeklyEarningsCard() {
+interface WeeklyEarningsCardProps {
+  totalEarned?: number;
+  dailyData?: DailyEarning[];
+  periodLabel?: string;
+}
+
+export default function WeeklyEarningsCard({
+  totalEarned,
+  dailyData,
+  periodLabel = 'Earnings',
+}: WeeklyEarningsCardProps) {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
-  const weeklyTotal = WEEKLY_DATA.reduce(
-    (total, item) => total + item.amount,
-    0,
-  );
+  const chartData = dailyData && dailyData.length > 0 ? dailyData : DEFAULT_DAYS;
 
-  const selectedEarning = WEEKLY_DATA.find(
+  const computedTotal =
+    totalEarned !== undefined
+      ? totalEarned
+      : chartData.reduce((total, item) => total + item.amount, 0);
+
+  const selectedEarning = chartData.find(
     (item) => item.day === selectedDay,
   );
 
-  const displayedAmount = selectedEarning?.amount ?? weeklyTotal;
+  const displayedAmount = selectedEarning?.amount ?? computedTotal;
 
   const handleDayPress = (day: string) => {
     setSelectedDay((currentDay) =>
@@ -52,14 +64,14 @@ export default function WeeklyEarningsCard() {
 
         <View style={styles.periodBadge}>
           <Text style={styles.periodBadgeText}>
-            {selectedDay ?? 'This Week'}
+            {selectedDay ?? periodLabel}
           </Text>
         </View>
       </View>
 
       <View style={styles.amountSection}>
         <Text style={styles.amountLabel}>
-          {selectedDay ? `${selectedDay} earnings` : 'Total earned this week'}
+          {selectedDay ? `${selectedDay} earnings` : 'Total earned'}
         </Text>
 
         <View style={styles.amountRow}>
@@ -75,7 +87,7 @@ export default function WeeklyEarningsCard() {
 
       <View style={styles.chartSection}>
         <EarningsChart
-          data={WEEKLY_DATA}
+          data={chartData}
           selectedDay={selectedDay}
           onDayPress={handleDayPress}
         />

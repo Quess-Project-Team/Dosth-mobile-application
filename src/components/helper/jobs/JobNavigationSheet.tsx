@@ -21,21 +21,16 @@ import {
   SHADOWS,
 } from '../../../constants/theme';
 
+import type { HelperWorkflowBooking } from '../../../types/helper';
+
 interface JobNavigationSheetProps {
+  booking?: HelperWorkflowBooking | null;
   onArrived: () => void;
   onCancel: () => void;
 }
 
-const JOB_DETAILS = {
-  customerName: 'Asha',
-  distance: '1.4 km',
-  duration: '7 min',
-  address: '12 Sample Street, Floor 2',
-  area: 'Indiranagar · Cleaning · 2 hours estimated',
-  phone: '+919876543210',
-};
-
 export default function JobNavigationSheet({
+  booking,
   onArrived,
   onCancel,
 }: JobNavigationSheetProps) {
@@ -92,24 +87,14 @@ export default function JobNavigationSheet({
   }, []);
 
   const handleCall = async () => {
-    const phoneUrl = `tel:${JOB_DETAILS.phone}`;
-
-    try {
-      const supported = await Linking.canOpenURL(phoneUrl);
-
-      if (supported) {
-        await Linking.openURL(phoneUrl);
-      } else {
-        Alert.alert('Unable to call', 'Calling is not supported on this device.');
-      }
-    } catch {
-      Alert.alert('Unable to call', 'Please try again.');
-    }
+    Alert.alert('Customer Contact', 'Direct phone numbers are protected for privacy.');
   };
 
   const handleOpenMaps = async () => {
-    const destination = encodeURIComponent(JOB_DETAILS.address);
-    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${destination}`;
+    const query = booking
+      ? `${booking.latitude},${booking.longitude}`
+      : encodeURIComponent('Service location');
+    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${query}`;
 
     try {
       await Linking.openURL(mapsUrl);
@@ -170,20 +155,16 @@ export default function JobNavigationSheet({
             </View>
 
             <View style={styles.headingTextContainer}>
-              <Text style={styles.eyebrow}>CURRENT JOB</Text>
+              <Text style={styles.eyebrow}>CURRENT JOB #{booking?.id ?? ''}</Text>
               <Text style={styles.heading}>
-                Head to {JOB_DETAILS.customerName}
+                Head to customer
               </Text>
             </View>
           </View>
 
           <View style={styles.distanceBadge}>
             <Text style={styles.distanceText}>
-              {JOB_DETAILS.distance}
-            </Text>
-            <View style={styles.badgeDivider} />
-            <Text style={styles.distanceText}>
-              {JOB_DETAILS.duration}
+              {booking?.status ?? 'ASSIGNED'}
             </Text>
           </View>
         </Animated.View>
@@ -228,10 +209,12 @@ export default function JobNavigationSheet({
             <View style={styles.addressInfo}>
               <Text style={styles.addressLabel}>CUSTOMER LOCATION</Text>
               <Text style={styles.address}>
-                {JOB_DETAILS.address}
+                {booking?.address ?? 'Customer address'}
               </Text>
               <Text style={styles.addressArea}>
-                {JOB_DETAILS.area}
+                {booking
+                  ? `${booking.category} · ${booking.estimated_hours} hrs estimated`
+                  : 'Booking details'}
               </Text>
             </View>
           </View>
@@ -241,24 +224,26 @@ export default function JobNavigationSheet({
           <View style={styles.routeInfoRow}>
             <View style={styles.routeInfoItem}>
               <Text style={styles.routeInfoValue}>
-                {JOB_DETAILS.distance}
+                ₹{booking?.hourly_rate ?? 0}/hr
               </Text>
-              <Text style={styles.routeInfoLabel}>Distance</Text>
+              <Text style={styles.routeInfoLabel}>Rate</Text>
             </View>
 
             <View style={styles.routeInfoDivider} />
 
             <View style={styles.routeInfoItem}>
               <Text style={styles.routeInfoValue}>
-                {JOB_DETAILS.duration}
+                {booking?.booking_type ?? 'NOW'}
               </Text>
-              <Text style={styles.routeInfoLabel}>Travel time</Text>
+              <Text style={styles.routeInfoLabel}>Type</Text>
             </View>
 
             <View style={styles.routeInfoDivider} />
 
             <View style={styles.routeInfoItem}>
-              <Text style={styles.routeInfoValue}>2 hrs</Text>
+              <Text style={styles.routeInfoValue}>
+                {booking?.estimated_hours ?? 2} hrs
+              </Text>
               <Text style={styles.routeInfoLabel}>Job duration</Text>
             </View>
           </View>

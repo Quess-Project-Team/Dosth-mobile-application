@@ -19,11 +19,15 @@ import {
 
 interface KycReviewStatusProps {
   submittedAt: string;
+  applicationStatus?: string;
+  isChecking?: boolean;
   onCheckStatus: () => void;
 }
 
 export default function KycReviewStatus({
   submittedAt,
+  applicationStatus = 'SUBMITTED',
+  isChecking = false,
   onCheckStatus,
 }: KycReviewStatusProps) {
   return (
@@ -37,7 +41,11 @@ export default function KycReviewStatus({
         {/* Status Header */}
         <View style={styles.statusBadge}>
           <View style={styles.statusDot} />
-          <Text style={styles.statusText}>Verification in progress</Text>
+          <Text style={styles.statusText}>
+            {applicationStatus === 'IN_REVIEW'
+              ? 'Under admin review'
+              : 'Verification in progress'}
+          </Text>
         </View>
 
         {/* Hero */}
@@ -179,6 +187,8 @@ export default function KycReviewStatus({
         <AppButton
           title="Check verification status"
           onPress={onCheckStatus}
+          loading={isChecking}
+          disabled={isChecking}
           variant="outline"
           fullWidth
           size="large"

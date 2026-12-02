@@ -1,368 +1,355 @@
-
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
+  Linking,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
 
-import {
-  router,
-  useLocalSearchParams,
-} from 'expo-router';
-
+import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { customerBookingService } from '../../services/customerBookingService';
+import type {
+  BookingTracking,
+  CustomerBookingDetail,
+  CustomerJobStartOtp,
+} from '../../types/customer';
+import { parseApiError } from '../../utils/apiError';
 import { platformAlert } from '../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
-import { COLORS } from '../../constants/theme';
+import { COLORS, SPACING } from '../../constants/theme';
 import { styles } from '../../styles/customer/customerHelperOnWay.styles';
 
-type BookingParams = {
-  service?: string;
-  tasks?: string;
-  bookingType?: string;
-  address?: string;
-  estimatedHours?: string;
-  estimatedTotal?: string;
-  scheduledDate?: string;
-  scheduledTime?: string;
-};
-
-const STATUS_STEPS = [
-  'Assigned',
-  'On the way',
-  'Arrived',
-  'Started',
-] as const;
-
-const DEMO_HELPER = {
-  name: 'Ravi K.',
-  initials: 'RK',
-  rating: '4.8',
-  jobs: 126,
-};
-
-// Sample from the reference design.
-// This is not a real booking authorization code.
-const DEMO_START_CODE = ['4', '8', '2', '7'];
+const STATUS_STEPS = ['Assigned', 'On the way', 'Started'] as const;
 
 export default function HelperOnWayScreen() {
   const { height } = useWindowDimensions();
-  const params = useLocalSearchParams<BookingParams>();
+  const { bookingId: rawId } = useLocalSearchParams<{ bookingId?: string }>();
+  const bookingId = rawId ? Number(rawId) : NaN;
 
-  const mapHeight = Math.max(
-    160,
-    Math.min(height * 0.31, 300)
+  const [booking, setBooking] = useState<CustomerBookingDetail | null>(null);
+  const [tracking, setTracking] = useState<BookingTracking | null>(null);
+  const [startOtp, setStartOtp] = useState<CustomerJobStartOtp | null>(null);
+  const [otpNote, setOtpNote] = useState<string>('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const hasNavigatedRef = useRef(false);
+  const hasShownErrorRef = useRef(false);
+
+  const mapHeight = Math.max(160, Math.min(height * 0.31, 300));
+
+  const loadTracking = useCallback(
+    async (isBackgroundPoll = false) => {
+      if (!Number.isFinite(bookingId) || bookingId <= 0) {
+        setIsLoading(false);
+        return;
+      }
+
+      if (hasNavigatedRef.current) return;
+
+      try {
+        const [detail, track] = await Promise.all([
+          customerBookingService.getBookingDetails(bookingId),
+          customerBookingService.getTracking(bookingId).catch(() => null),
+        ]);
+
+        hasShownErrorRef.current = false;
+        setBooking(detail);
+        setTracking(track);
+
+        if (hasNavigatedRef.current) return;
+
+        if (detail.status === 'STARTED') {
+          hasNavigatedRef.current = true;
+          releaseNavigationFocus();
+          router.replace({
+            pathname: '/customer/active-job',
+            params: { bookingId: String(detail.id) },
+          });
+          return;
+        }
+
+        if (detail.status === 'COMPLETED' || detail.status === 'PAID') {
+          hasNavigatedRef.current = true;
+          releaseNavigationFocus();
+          router.replace({
+            pathname: '/customer/bill',
+            params: { bookingId: String(detail.id) },
+          });
+          return;
+        }
+
+        if (detail.status === 'NO_HELPER') {
+          hasNavigatedRef.current = true;
+          releaseNavigationFocus();
+          router.replace({
+            pathname: '/customer/no-helper',
+            params: {
+              bookingId: String(detail.id),
+              service: detail.categoryName,
+              address: detail.addressText,
+              estimatedHours: String(detail.estimatedHours),
+              estimatedTotal: String(detail.estimateAmount),
+            },
+          });
+          return;
+        }
+
+        if (detail.status === 'CANCELLED') {
+          hasNavigatedRef.current = true;
+          platformAlert.show(
+            'Booking Cancelled',
+            `Booking #${detail.id} has been cancelled.`
+          );
+          releaseNavigationFocus();
+          router.replace('/customer/(tabs)/activity');
+          return;
+        }
+
+        try {
+          const otp = await customerBookingService.getStartCode(bookingId);
+          setStartOtp(otp);
+          setOtpNote('');
+        } catch (otpError) {
+          const parsed = parseApiError(otpError);
+          setOtpNote(parsed.userMessage);
+        }
+      } catch (error) {
+        if (!isBackgroundPoll && !hasShownErrorRef.current) {
+          hasShownErrorRef.current = true;
+          platformAlert.show('Tracking Error', parseApiError(error).userMessage);
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [bookingId]
   );
 
-  const handleCallHelper = () => {
-    platformAlert.show(
-      'Call helper',
-      'This is a demo profile. Calling will be available when a real helper is assigned.'
-    );
+  useEffect(() => {
+    void loadTracking(false);
+    if (!Number.isFinite(bookingId) || bookingId <= 0) return;
+
+    const timer = setInterval(() => {
+      void loadTracking(true);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [bookingId, loadTracking]);
+
+  const handleCallHelper = async () => {
+    if (!booking?.helperPhone) {
+      platformAlert.show('Unavailable', 'Helper phone number is not available yet.');
+      return;
+    }
+    const url = `tel:${booking.helperPhone}`;
+    const canOpen = await Linking.canOpenURL(url);
+    if (canOpen) {
+      await Linking.openURL(url);
+    } else {
+      platformAlert.show('Call Helper', booking.helperPhone);
+    }
   };
 
   const handleViewProfile = () => {
-    platformAlert.show(
-      'Helper profile',
-      'Helper profile navigation will be connected during later frontend development.'
-    );
+    const helperId = tracking?.helperId ?? booking?.helperId;
+    if (!helperId) {
+      platformAlert.show('Unavailable', 'Helper profile is not assigned yet.');
+      return;
+    }
+    releaseNavigationFocus();
+    router.push({
+      pathname: '/customer/helper-profile',
+      params: { helperId: String(helperId) },
+    });
   };
 
   const handleCancelBooking = () => {
-    // Release focus before opening the confirmation dialog.
-    releaseNavigationFocus();
+    if (!Number.isFinite(bookingId) || isCancelling) return;
 
     platformAlert.confirm(
-      'Leave booking preview?',
-      'No real booking has been created. Return to Cleaning Booking?',
+      'Cancel booking?',
+      'Are you sure you want to cancel this booking?',
       () => {
-        releaseNavigationFocus();
-        router.replace('/customer/booking');
+        void (async () => {
+          setIsCancelling(true);
+          try {
+            await customerBookingService.cancelBooking(bookingId, 'Cancelled by customer');
+            releaseNavigationFocus();
+            router.replace('/customer/(tabs)/activity');
+          } catch (error) {
+            platformAlert.show('Cannot Cancel', parseApiError(error).userMessage);
+          } finally {
+            setIsCancelling(false);
+          }
+        })();
       }
     );
   };
 
-  // Frontend-only demonstration.
-  // This does not validate an OTP or start real billing.
-  const handlePreviewActiveJob = () => {
-    releaseNavigationFocus();
+  const currentStatus = tracking?.status || booking?.status || 'ASSIGNED';
+  const completedStepIndex = currentStatus === 'EN_ROUTE' ? 1 : currentStatus === 'STARTED' ? 2 : 0;
+  const helperName = tracking?.helperName || booking?.helperName || 'Assigned Helper';
+  const initials = helperName
+    .split(/\s+/)
+    .map((p) => p[0] || '')
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || 'H';
 
-    router.push({
-      pathname: '/customer/active-job',
-      params: {
-        service: params.service || 'Cleaning',
+  const codeDigits = startOtp?.code ? startOtp.code.split('') : [];
 
-        ...(params.tasks
-          ? { tasks: params.tasks }
-          : {}),
-
-        ...(params.bookingType
-          ? { bookingType: params.bookingType }
-          : {}),
-
-        ...(params.address
-          ? { address: params.address }
-          : {}),
-
-        ...(params.estimatedHours
-          ? { estimatedHours: params.estimatedHours }
-          : {}),
-
-        ...(params.estimatedTotal
-          ? { estimatedTotal: params.estimatedTotal }
-          : {}),
-
-        ...(params.scheduledDate
-          ? { scheduledDate: params.scheduledDate }
-          : {}),
-
-        ...(params.scheduledTime
-          ? { scheduledTime: params.scheduledTime }
-          : {}),
-      },
-    });
-  };
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <View style={localStyles.center}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text style={localStyles.loadingText}>Loading helper tracking...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
-    <SafeAreaView
-      style={styles.safeArea}
-      edges={['top', 'bottom']}
-    >
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <StatusBar style="dark" />
 
       <View style={styles.screen}>
-        {/* Illustrative Tracking Map */}
-        <View
-          style={[
-            styles.mapArea,
-            { height: mapHeight },
-          ]}
-        >
-          {Array.from({ length: 8 }).map(
-            (_, index) => (
-              <View
-                key={`vertical-${index}`}
-                style={[
-                  styles.verticalGridLine,
-                  {
-                    left: `${
-                      ((index + 1) / 9) * 100
-                    }%` as `${number}%`,
-                  },
-                ]}
-              />
-            )
-          )}
-
-          {Array.from({ length: 8 }).map(
-            (_, index) => (
-              <View
-                key={`horizontal-${index}`}
-                style={[
-                  styles.horizontalGridLine,
-                  {
-                    top: `${
-                      ((index + 1) / 9) * 100
-                    }%` as `${number}%`,
-                  },
-                ]}
-              />
-            )
-          )}
-
-          {/* Route Illustration */}
+        <View style={[styles.mapArea, { height: mapHeight }]}>
+          {Array.from({ length: 8 }).map((_, index) => (
+            <View
+              key={`vertical-${index}`}
+              style={[
+                styles.verticalGridLine,
+                { left: `${((index + 1) / 9) * 100}%` as `${number}%` },
+              ]}
+            />
+          ))}
+          {Array.from({ length: 8 }).map((_, index) => (
+            <View
+              key={`horizontal-${index}`}
+              style={[
+                styles.horizontalGridLine,
+                { top: `${((index + 1) / 9) * 100}%` as `${number}%` },
+              ]}
+            />
+          ))}
           <View style={styles.routeVertical} />
           <View style={styles.routeCorner} />
           <View style={styles.routeHorizontal} />
-
-          {/* Helper Marker */}
           <View style={styles.helperMarkerOuter}>
             <View style={styles.helperMarker} />
           </View>
-
-          {/* Customer Marker */}
           <View style={styles.customerMarkerOuter}>
             <View style={styles.customerMarker} />
           </View>
         </View>
 
-        {/* Rounded Information Panel */}
         <View style={styles.bottomPanel}>
           <ScrollView
             style={styles.panelScroll}
             contentContainerStyle={styles.panelContent}
             showsVerticalScrollIndicator={false}
           >
-            {/* Heading and ETA */}
             <View style={styles.headingRow}>
               <Text style={styles.title}>
-                Ravi is on the way
+                {currentStatus === 'EN_ROUTE'
+                  ? `${helperName} is on the way`
+                  : `${helperName} assigned`}
               </Text>
-
               <View style={styles.etaBadge}>
-                <Text style={styles.etaText}>
-                  8 min
-                </Text>
+                <Text style={styles.etaText}>{currentStatus}</Text>
               </View>
             </View>
 
-            {/* Booking Progress */}
             <View style={styles.statusTracker}>
               {STATUS_STEPS.map((step, index) => {
-                const completed = index <= 1;
-
+                const completed = index <= completedStepIndex;
                 return (
-                  <View
-                    key={step}
-                    style={styles.statusItem}
-                  >
+                  <View key={step} style={styles.statusItem}>
                     <View
                       style={[
                         styles.statusBar,
-                        completed &&
-                          styles.statusBarActive,
+                        completed && styles.statusBarActive,
                       ]}
                     />
-
-                    <Text style={styles.statusLabel}>
-                      {step}
-                    </Text>
+                    <Text style={styles.statusLabel}>{step}</Text>
                   </View>
                 );
               })}
             </View>
 
-            {/* Helper Card */}
             <View style={styles.helperCard}>
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {DEMO_HELPER.initials}
-                </Text>
+                <Text style={styles.avatarText}>{initials}</Text>
               </View>
 
               <View style={styles.helperInfo}>
-                <Text style={styles.helperName}>
-                  {DEMO_HELPER.name}
-                </Text>
-
+                <Text style={styles.helperName}>{helperName}</Text>
                 <View style={styles.helperMetaRow}>
-                  <Ionicons
-                    name="star"
-                    size={12}
-                    color={COLORS.text}
-                  />
-
                   <Text style={styles.helperMetaText}>
-                    {DEMO_HELPER.rating} ·{' '}
-                    {DEMO_HELPER.jobs} jobs · Verified ·
+                    Booking #{bookingId} ·{' '}
                   </Text>
-
-                  <Pressable
-                    onPress={handleViewProfile}
-                    accessibilityRole="button"
-                    accessibilityLabel="View helper profile"
-                  >
-                    <Text style={styles.profileLink}>
-                      View profile
-                    </Text>
+                  <Pressable onPress={handleViewProfile} accessibilityRole="button">
+                    <Text style={styles.profileLink}>View profile</Text>
                   </Pressable>
                 </View>
+                {tracking?.helperLatitude != null && tracking?.helperLongitude != null ? (
+                  <Text style={styles.helperMetaText}>
+                    Location: {tracking.helperLatitude.toFixed(4)}, {tracking.helperLongitude.toFixed(4)}
+                  </Text>
+                ) : null}
               </View>
             </View>
 
-            {/* Sample Start OTP */}
             <View style={styles.otpCard}>
-              <Text style={styles.otpTitle}>
-                Share this code to start the job
-              </Text>
+              <Text style={styles.otpTitle}>Job start verification code</Text>
 
-              <View style={styles.otpRow}>
-                {DEMO_START_CODE.map((digit, index) => (
-                  <View
-                    key={index}
-                    style={styles.otpBox}
-                  >
-                    <Text style={styles.otpDigit}>
-                      {digit}
-                    </Text>
+              {codeDigits.length > 0 ? (
+                <>
+                  <View style={styles.otpRow}>
+                    {codeDigits.map((digit, index) => (
+                      <View key={index} style={styles.otpBox}>
+                        <Text style={styles.otpDigit}>{digit}</Text>
+                      </View>
+                    ))}
                   </View>
-                ))}
-              </View>
-
-              <Text style={styles.otpDescription}>
-                Give it to the helper only after they
-                arrive. Billing starts when the code
-                is entered.
-              </Text>
-            </View>
-
-            {/* Demo Disclosure */}
-            <View style={styles.demoNotice}>
-              <Ionicons
-                name="information-circle-outline"
-                size={15}
-                color="#E5A000"
-              />
-
-              <Text style={styles.demoNoticeText}>
-                UI demo only. Route, ETA, helper and
-                start code are examples, not live data.
-              </Text>
+                  <Text style={styles.otpDescription}>
+                    {startOtp?.message || 'Share this code with your helper upon arrival.'}
+                  </Text>
+                </>
+              ) : (
+                <Text style={styles.otpDescription}>
+                  {otpNote || 'Start code will appear once helper workflow is ready.'}
+                </Text>
+              )}
             </View>
           </ScrollView>
 
-          {/* Fixed Bottom Actions */}
           <View style={styles.footer}>
-            {/* Always-visible Page 8 Preview */}
-            <Pressable
-              style={styles.previewJobButton}
-              onPress={handlePreviewActiveJob}
-              accessibilityRole="button"
-              accessibilityLabel="Preview job in progress"
-            >
-              <Ionicons
-                name="play-circle-outline"
-                size={19}
-                color="#392276"
-              />
-
-              <Text style={styles.previewJobButtonText}>
-                Preview job in progress
-              </Text>
-
-              <Ionicons
-                name="arrow-forward"
-                size={17}
-                color="#392276"
-              />
-            </Pressable>
-
             <View style={styles.footerActionsRow}>
               <Pressable
                 style={styles.callButton}
-                onPress={handleCallHelper}
+                onPress={() => void handleCallHelper()}
                 accessibilityRole="button"
-                accessibilityLabel="Call Ravi"
               >
-                <Text style={styles.callButtonText}>
-                  Call Ravi
-                </Text>
+                <Text style={styles.callButtonText}>Call helper</Text>
               </Pressable>
 
               <Pressable
                 style={styles.cancelButton}
                 onPress={handleCancelBooking}
+                disabled={isCancelling}
                 accessibilityRole="button"
-                accessibilityLabel="Cancel booking"
               >
                 <Text style={styles.cancelButtonText}>
-                  Cancel booking
+                  {isCancelling ? 'Cancelling...' : 'Cancel booking'}
                 </Text>
               </Pressable>
             </View>
@@ -372,3 +359,16 @@ export default function HelperOnWayScreen() {
     </SafeAreaView>
   );
 }
+
+const localStyles = StyleSheet.create({
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  loadingText: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+  },
+});

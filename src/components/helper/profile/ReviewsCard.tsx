@@ -20,6 +20,8 @@ import {
   BORDER_RADIUS,
 } from '../../../constants/theme';
 
+import type { HelperSelfReview } from '../../../types/helper';
+
 interface Review {
   id: number;
   customer: string;
@@ -28,20 +30,32 @@ interface Review {
   reply?: string;
 }
 
-const INITIAL_REVIEWS: Review[] = [
-  {
-    id: 1,
-    customer: 'Divya',
-    rating: 4,
-    comment:
-      'Good work on the bathroom. Arrived about ten minutes late.',
-  },
-];
+interface ReviewsCardProps {
+  ratingAverage?: number | null;
+  ratingCount?: number;
+  backendReviews?: HelperSelfReview[];
+  onSubmitReply?: (reviewId: number, reply: string) => void;
+}
 
-export default function ReviewsCard() {
-  const [reviews, setReviews] = useState(INITIAL_REVIEWS);
+export default function ReviewsCard({
+  ratingAverage,
+  ratingCount = 0,
+  backendReviews,
+  onSubmitReply,
+}: ReviewsCardProps) {
+  const mappedReviews: Review[] = (backendReviews || []).map((r) => ({
+    id: r.id,
+    customer: `Booking #${r.booking_id}`,
+    rating: r.score,
+    comment: r.comment || 'No written comment.',
+  }));
+
+  const [reviews, setReviews] = useState(mappedReviews);
   const [activeReplyId, setActiveReplyId] = useState<number | null>(null);
   const [draftReply, setDraftReply] = useState('');
+
+  const displayAverage = Number(ratingAverage ?? 0);
+  const displayList = backendReviews ? mappedReviews : reviews;
 
   const handleReply = (reviewId: number) => {
     setActiveReplyId(reviewId);
@@ -58,13 +72,17 @@ export default function ReviewsCard() {
 
     if (!reply) return;
 
-    setReviews((previous) =>
-      previous.map((review) =>
-        review.id === reviewId
-          ? { ...review, reply }
-          : review,
-      ),
-    );
+    if (onSubmitReply) {
+      onSubmitReply(reviewId, reply);
+    } else {
+      setReviews((previous) =>
+        previous.map((review) =>
+          review.id === reviewId
+            ? { ...review, reply }
+            : review,
+        ),
+      );
+    }
 
     setActiveReplyId(null);
     setDraftReply('');
@@ -80,12 +98,12 @@ export default function ReviewsCard() {
       {/* Rating Summary */}
       <View style={styles.ratingSummary}>
         <View style={styles.ratingScoreContainer}>
-          <Text style={styles.ratingNumber}>4.8</Text>
+          <Text style={styles.ratingNumber}>{displayAverage.toFixed(1)}</Text>
           <Text style={styles.ratingOutOf}>/ 5.0</Text>
         </View>
 
         <View style={styles.ratingDetails}>
-          <RatingStars rating={4.8} size={18} />
+          <RatingStars rating={displayAverage} size={18} />
 
           <View style={styles.ratingMetaRow}>
             <Ionicons
@@ -94,7 +112,7 @@ export default function ReviewsCard() {
               color={COLORS.textSecondary}
             />
             <Text style={styles.ratingCaption}>
-              Based on 126 jobs
+              Based on {ratingCount} reviews
             </Text>
           </View>
         </View>
@@ -115,7 +133,9 @@ export default function ReviewsCard() {
       <View style={styles.divider} />
 
       {/* Reviews */}
-      {reviews.map((review) => (
+      {displayList.length === 0 ? (
+        <Text style={styles.comment}>No customer reviews recorded yet.</Text>
+      ) : displayList.map((review) => (
         <View key={review.id} style={styles.review}>
           {/* Customer Header */}
           <View style={styles.reviewHeader}>
@@ -229,8 +249,8 @@ export default function ReviewsCard() {
                 </Pressable>
               </View>
             </View>
-          ) : (
-            /* Reply Action */
+          ) : !onSubmitReply && backendReviews ? null : (
+            /* Reply Action (shown only when a persisted reply handler is wired) */
             <Pressable
               onPress={() => handleReply(review.id)}
               style={styles.replyButton}

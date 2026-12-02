@@ -1,355 +1,293 @@
-import React, { useMemo, useState } from 'react';
-import { COLORS, FONT_WEIGHT } from '../../constants/theme';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { COLORS, SPACING } from '../../constants/theme';
 import {
-    Pressable,
-    ScrollView,
-    Text,
-    View,
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 import { styles } from '../../styles/customer/customerCleaningHelpers.styles';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-import { platformAlert } from '../../utils/platformAlert';
+import { customerCatalogService } from '../../services/customerCatalogService';
+import type { PublicHelper } from '../../types/customer';
+import { parseApiError } from '../../utils/apiError';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 
-type SortOption =
-    | 'top-rated'
-    | 'nearest'
-    | 'available';
+type SortOption = 'top-rated' | 'most-reviewed' | 'acceptance';
 
-type Helper = {
-    id: string;
-    name: string;
-    initials: string;
-    rating: number;
-    reviews: number;
-    experience: number;
-    distanceKm: number;
-    services: string[];
-    status: 'online' | 'busy';
-    busyUntil?: string;
-    introduction?: string;
-    avatarBackground: string;
-    avatarTextColor: string;
-};
-
-const HELPERS: Helper[] = [
-    {
-        id: 'ravi',
-        name: 'Ravi K.',
-        initials: 'RK',
-        rating: 4.8,
-        reviews: 126,
-        experience: 3,
-        distanceKm: 1.4,
-        services: ['Cleaning', 'Errands'],
-        status: 'online',
-        introduction:
-            '"Kitchens and bathrooms are my specialty. I bring my own supplies on request."',
-        avatarBackground: '#D2E6E3',
-        avatarTextColor: '#115E59',
-    },
-    {
-        id: 'meena',
-        name: 'Meena S.',
-        initials: 'MS',
-        rating: 4.9,
-        reviews: 88,
-        experience: 5,
-        distanceKm: 2.2,
-        services: ['Cleaning'],
-        status: 'online',
-        introduction:
-            '"Deep cleaning, move-in and move-out. Careful with fragile items."',
-        avatarBackground: '#E8DEF4',
-        avatarTextColor: '#4C2886',
-    },
-    {
-        id: 'suresh',
-        name: 'Suresh N.',
-        initials: 'SN',
-        rating: 4.7,
-        reviews: 64,
-        experience: 2,
-        distanceKm: 3.1,
-        services: ['Cleaning', 'Errands'],
-        status: 'busy',
-        busyUntil: '6 PM',
-        avatarBackground: '#FAE5C9',
-        avatarTextColor: '#81500D',
-    },
+const SORT_OPTIONS: { value: SortOption; label: string }[] = [
+  { value: 'top-rated', label: 'Top rated' },
+  { value: 'most-reviewed', label: 'Most reviewed' },
+  { value: 'acceptance', label: 'High acceptance' },
 ];
 
-const SORT_OPTIONS: {
-    value: SortOption;
-    label: string;
-}[] = [
-        { value: 'top-rated', label: 'Top rated' },
-        { value: 'nearest', label: 'Nearest' },
-        { value: 'available', label: 'Available now' },
-    ];
+const AVATAR_PALETTES = [
+  { bg: '#D2E6E3', text: '#115E59' },
+  { bg: '#E8DEF4', text: '#4C2886' },
+  { bg: '#FAE5C9', text: '#81500D' },
+];
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase() || 'H';
+}
 
 export default function CleaningHelpersScreen() {
-    const bookingParams = useLocalSearchParams<{
-        service?: string;
-        tasks?: string;
-        bookingType?: string;
-        address?: string;
-        estimatedHours?: string;
-        estimatedTotal?: string;
-        scheduledDate?: string;
-        scheduledTime?: string;
-    }>();
-    const [selectedSort, setSelectedSort] =
-        useState<SortOption>('top-rated');
+  const params = useLocalSearchParams<{
+    categoryId?: string;
+    categoryName?: string;
+  }>();
 
+  const categoryId = params.categoryId ? Number(params.categoryId) : undefined;
+  const categoryName = params.categoryName || 'Available';
 
-    const visibleHelpers = useMemo(() => {
-        const result = [...HELPERS];
+  const [helpers, setHelpers] = useState<PublicHelper[]>([]);
+  const [selectedSort, setSelectedSort] = useState<SortOption>('top-rated');
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
 
-        if (selectedSort === 'top-rated') {
-            return result.sort((a, b) => b.rating - a.rating);
-        }
+  const loadHelpers = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMessage('');
+    try {
+      const response = await customerCatalogService.discoverHelpers({
+        categoryId: categoryId && Number.isFinite(categoryId) ? categoryId : undefined,
+        page: 0,
+        size: 20,
+      });
+      setHelpers(response.content);
+    } catch (error) {
+      setErrorMessage(parseApiError(error).userMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [categoryId]);
 
-        if (selectedSort === 'nearest') {
-            return result.sort(
-                (a, b) => a.distanceKm - b.distanceKm
-            );
-        }
+  useEffect(() => {
+    void loadHelpers();
+  }, [loadHelpers]);
 
-        if (selectedSort === 'available') {
-            return result
-                .filter((helper) => helper.status === 'online')
-                .sort((a, b) => b.rating - a.rating);
-        }
-
-        return result;
-    }, [selectedSort]);
-
-    const handleBack = () => {
-        releaseNavigationFocus();
-
-        if (router.canGoBack()) {
-            router.back();
-        } else {
-            router.replace('/customer/(tabs)');
-        }
-    };
-
-    const handleMatchHelper = () => {
-        releaseNavigationFocus();
-
-        router.push({
-            pathname: '/customer/finding-helper',
-            params: {
-                service: bookingParams.service ?? 'Cleaning',
-                tasks: bookingParams.tasks ?? '',
-                bookingType: bookingParams.bookingType ?? 'NOW',
-                address: bookingParams.address ?? '',
-                estimatedHours: bookingParams.estimatedHours ?? '2',
-                estimatedTotal: bookingParams.estimatedTotal ?? '600',
-                ...(bookingParams.bookingType === 'SCHEDULE'
-                    ? {
-                        scheduledDate: bookingParams.scheduledDate ?? '',
-                        scheduledTime: bookingParams.scheduledTime ?? '',
-                    }
-                    : {}),
-            },
-        });
-    };
-
-    return (
-        <SafeAreaView
-            style={styles.safeArea}
-            edges={['top', 'bottom']}
-        >
-            <StatusBar style="dark" />
-
-            <View style={styles.container}>
-                <ScrollView
-                    style={styles.scrollView}
-                    contentContainerStyle={styles.content}
-                    showsVerticalScrollIndicator={false}
-                >
-                    {/* Page heading */}
-                    <View style={styles.headingRow}>
-                        <Pressable
-                            onPress={handleBack}
-                            accessibilityRole="button"
-                            accessibilityLabel="Go back"
-                            style={styles.backButton}
-                        >
-                            <Ionicons
-                                name="chevron-back"
-                                size={23}
-                                color="#392276"
-                            />
-                        </Pressable>
-
-                        <View style={styles.headingText}>
-                            <Text style={styles.title}>
-                                Cleaning helpers
-                            </Text>
-
-                            <Text style={styles.subtitle}>
-                                Near 12 Sample Street · ₹300 / hour
-                            </Text>
-                        </View>
-                    </View>
-
-                    {/* Sorting controls */}
-                    <View style={styles.filters}>
-                        {SORT_OPTIONS.map((option) => {
-                            const isSelected =
-                                selectedSort === option.value;
-
-                            return (
-                                <Pressable
-                                    key={option.value}
-                                    style={[
-                                        styles.filterButton,
-                                        isSelected && styles.filterSelected,
-                                    ]}
-                                    onPress={() =>
-                                        setSelectedSort(option.value)
-                                    }
-                                    accessibilityRole="button"
-                                    accessibilityState={{
-                                        selected: isSelected,
-                                    }}
-                                >
-                                    <Text
-                                        style={[
-                                            styles.filterText,
-                                            isSelected &&
-                                            styles.filterSelectedText,
-                                        ]}
-                                    >
-                                        {option.label}
-                                    </Text>
-                                </Pressable>
-                            );
-                        })}
-                    </View>
-
-                    {/* Helper cards */}
-                    <View style={styles.helperList}>
-                        {visibleHelpers.map((helper) => (
-
-                            <Pressable
-                                key={helper.id}
-                                style={styles.helperCard}
-                                onPress={() => {
-                                    releaseNavigationFocus();
-
-                                    router.push({
-                                        pathname: '/customer/helper-profile',
-                                        params: {
-                                            helperId: helper.id,
-                                        },
-                                    });
-                                }}
-                                accessibilityRole="button"
-                                accessibilityLabel={`View ${helper.name}'s profile`}
-                            >
-
-                                <View style={styles.helperTop}>
-                                    <View
-                                        style={[
-                                            styles.avatar,
-                                            {
-                                                backgroundColor:
-                                                    helper.avatarBackground,
-                                            },
-                                        ]}
-                                    >
-                                        <Text
-                                            style={[
-                                                styles.avatarText,
-                                                {
-                                                    color:
-                                                        helper.avatarTextColor,
-                                                },
-                                            ]}
-                                        >
-                                            {helper.initials}
-                                        </Text>
-                                    </View>
-
-                                    <View style={styles.helperInfo}>
-                                        <Text style={styles.helperName}>
-                                            {helper.name}
-                                        </Text>
-
-                                        <Text style={styles.helperMeta}>
-                                            ★ {helper.rating.toFixed(1)}
-                                            {' '}({helper.reviews} reviews)
-                                            {' · '}
-                                            {helper.experience} yrs experience
-                                        </Text>
-
-                                        <Text style={styles.helperMeta}>
-                                            {helper.distanceKm.toFixed(1)}
-                                            {' km away · '}
-                                            {helper.services.join(', ')}
-                                        </Text>
-                                    </View>
-
-                                    <View
-                                        style={[
-                                            styles.statusBadge,
-                                            helper.status === 'online'
-                                                ? styles.onlineBadge
-                                                : styles.busyBadge,
-                                        ]}
-                                    >
-                                        <Text
-                                            style={[
-                                                styles.statusText,
-                                                helper.status === 'online'
-                                                    ? styles.onlineText
-                                                    : styles.busyText,
-                                            ]}
-                                        >
-                                            {helper.status === 'online'
-                                                ? 'Online'
-                                                : `Busy until ${helper.busyUntil}`}
-                                        </Text>
-                                    </View>
-                                </View>
-
-                                {helper.introduction ? (
-                                    <Text style={styles.introduction}>
-                                        {helper.introduction}
-                                    </Text>
-                                ) : null}
-                            </Pressable>
-                        ))}
-                    </View>
-                </ScrollView>
-
-                {/* Fixed bottom matching action */}
-                <View style={styles.footer}>
-                    <Pressable
-                        style={styles.matchButton}
-                        onPress={handleMatchHelper}
-                        accessibilityRole="button"
-                        accessibilityLabel="Match me with the best helper"
-                    >
-                        <Text style={styles.matchText}>
-                            Match me with the best helper
-                        </Text>
-                    </Pressable>
-
-                    <Text style={styles.footerDescription}>
-                        Not sure who to pick? We send your request
-                        to nearby helpers and the first to accept
-                        gets the job.
-                    </Text>
-                </View>
-            </View>
-        </SafeAreaView>
+  const visibleHelpers = useMemo(() => {
+    const result = [...helpers];
+    if (selectedSort === 'top-rated') {
+      return result.sort(
+        (a, b) => Number(b.ratingAverage ?? 0) - Number(a.ratingAverage ?? 0)
+      );
+    }
+    if (selectedSort === 'most-reviewed') {
+      return result.sort((a, b) => (b.ratingCount ?? 0) - (a.ratingCount ?? 0));
+    }
+    return result.sort(
+      (a, b) => Number(b.acceptanceRate ?? 0) - Number(a.acceptanceRate ?? 0)
     );
+  }, [helpers, selectedSort]);
+
+  const handleBack = () => {
+    releaseNavigationFocus();
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/customer/(tabs)');
+    }
+  };
+
+  const handleStartBooking = () => {
+    releaseNavigationFocus();
+    router.push({
+      pathname: '/customer/booking',
+      params: {
+        ...(categoryId ? { categoryId: String(categoryId), categoryName } : {}),
+      },
+    });
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      <StatusBar style="dark" />
+
+      <View style={styles.container}>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.headingRow}>
+            <Pressable
+              onPress={handleBack}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              style={styles.backButton}
+            >
+              <Ionicons name="chevron-back" size={23} color="#392276" />
+            </Pressable>
+
+            <View style={styles.headingText}>
+              <Text style={styles.title}>{categoryName} helpers</Text>
+              <Text style={styles.subtitle}>
+                Verified DOSTH helpers available for service
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.filters}>
+            {SORT_OPTIONS.map((option) => {
+              const isSelected = selectedSort === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  style={[styles.filterButton, isSelected && styles.filterSelected]}
+                  onPress={() => setSelectedSort(option.value)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                >
+                  <Text
+                    style={[
+                      styles.filterText,
+                      isSelected && styles.filterSelectedText,
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {isLoading ? (
+            <View style={localStyles.stateBox}>
+              <ActivityIndicator size="large" color={COLORS.primary} />
+              <Text style={localStyles.stateText}>Finding verified helpers...</Text>
+            </View>
+          ) : errorMessage ? (
+            <View style={localStyles.stateBox}>
+              <Text style={localStyles.errorText}>{errorMessage}</Text>
+              <Pressable onPress={() => void loadHelpers()} style={localStyles.retryBtn}>
+                <Text style={localStyles.retryText}>Retry</Text>
+              </Pressable>
+            </View>
+          ) : visibleHelpers.length === 0 ? (
+            <View style={localStyles.stateBox}>
+              <Text style={localStyles.stateText}>
+                No approved helpers found for this category yet.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.helperList}>
+              {visibleHelpers.map((helper, index) => {
+                const palette = AVATAR_PALETTES[index % AVATAR_PALETTES.length];
+                const rating = Number(helper.ratingAverage ?? 0);
+                const acceptance = Math.round(Number(helper.acceptanceRate ?? 0));
+
+                return (
+                  <Pressable
+                    key={helper.id}
+                    style={styles.helperCard}
+                    onPress={() => {
+                      releaseNavigationFocus();
+                      router.push({
+                        pathname: '/customer/helper-profile',
+                        params: { helperId: String(helper.id) },
+                      });
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`View ${helper.fullName}'s profile`}
+                  >
+                    <View style={styles.helperTop}>
+                      <View
+                        style={[
+                          styles.avatar,
+                          { backgroundColor: palette.bg },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.avatarText,
+                            { color: palette.text },
+                          ]}
+                        >
+                          {getInitials(helper.fullName)}
+                        </Text>
+                      </View>
+
+                      <View style={styles.helperInfo}>
+                        <Text style={styles.helperName}>{helper.fullName}</Text>
+
+                        <Text style={styles.helperMeta}>
+                          ★ {rating.toFixed(1)} ({helper.ratingCount} reviews)
+                          {acceptance > 0 ? ` · ${acceptance}% acceptance` : ''}
+                        </Text>
+
+                        <Text style={styles.helperMeta}>
+                          {helper.categories.length > 0
+                            ? helper.categories.join(', ')
+                            : 'General service'}
+                        </Text>
+                      </View>
+
+                      <View style={[styles.statusBadge, styles.onlineBadge]}>
+                        <Text style={[styles.statusText, styles.onlineText]}>
+                          Verified
+                        </Text>
+                      </View>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        </ScrollView>
+
+        <View style={styles.footer}>
+          <Pressable
+            style={styles.matchButton}
+            onPress={handleStartBooking}
+            accessibilityRole="button"
+            accessibilityLabel="Book a service now"
+          >
+            <Text style={styles.matchText}>Create a booking request</Text>
+          </Pressable>
+
+          <Text style={styles.footerDescription}>
+            Create a booking with your address and schedule to match with an available verified helper.
+          </Text>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
 }
+
+const localStyles = StyleSheet.create({
+  stateBox: {
+    paddingVertical: SPACING.xl,
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  stateText: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  errorText: {
+    color: COLORS.error,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  retryBtn: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 8,
+  },
+  retryText: {
+    color: COLORS.primary,
+    fontWeight: '600',
+  },
+});

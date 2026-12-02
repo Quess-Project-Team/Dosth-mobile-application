@@ -11,21 +11,31 @@ import {
   BORDER_RADIUS,
 } from '../../../constants/theme';
 
-export default function ProfileHeader() {
+interface ProfileHeaderProps {
+  name?: string;
+  approvalStatus?: string;
+  phone?: string;
+}
+
+export default function ProfileHeader({
+  name,
+  approvalStatus,
+  phone,
+}: ProfileHeaderProps) {
   return (
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.headingRow}>
         <View style={styles.titleContainer}>
-          <Text style={styles.title}>My profile</Text>
+          <Text style={styles.title}>{name || 'My profile'}</Text>
           <Text style={styles.subtitle}>
-            Your professional profile
+            {phone ? `${phone} · Professional profile` : 'Your professional profile'}
           </Text>
         </View>
 
         <View style={styles.liveBadge}>
           <View style={styles.liveDot} />
-          <Text style={styles.liveText}>Live</Text>
+          <Text style={styles.liveText}>{approvalStatus || 'Live'}</Text>
         </View>
       </View>
 

@@ -34,12 +34,12 @@ interface JobCompletionCardProps {
 }
 
 const JobCompletionCard: React.FC<JobCompletionCardProps> = ({
-  customerName = 'Asha',
-  serviceName = 'Cleaning',
-  address = '12 Sample Street',
-  timeWorked = '1 h 20 min',
-  paidMinutes = 90,
-  earning = 360,
+  customerName,
+  serviceName,
+  address,
+  timeWorked,
+  paidMinutes,
+  earning,
   paymentStatus = 'Pending',
   onDone,
   onRatingSubmit,
@@ -82,21 +82,27 @@ const JobCompletionCard: React.FC<JobCompletionCardProps> = ({
           </Text>
 
           <View style={styles.jobInfo}>
-            <Text style={styles.serviceName}>{serviceName}</Text>
-            <View style={styles.infoDot} />
-            <Text style={styles.customerName}>{customerName}</Text>
+            <Text style={styles.serviceName}>{serviceName || 'Service'}</Text>
+            {customerName ? (
+              <>
+                <View style={styles.infoDot} />
+                <Text style={styles.customerName}>{customerName}</Text>
+              </>
+            ) : null}
           </View>
 
-          <View style={styles.addressContainer}>
-            <Ionicons
-              name="location-outline"
-              size={15}
-              color={COLORS.textSecondary}
-            />
-            <Text style={styles.address} numberOfLines={2}>
-              {address}
-            </Text>
-          </View>
+          {address ? (
+            <View style={styles.addressContainer}>
+              <Ionicons
+                name="location-outline"
+                size={15}
+                color={COLORS.textSecondary}
+              />
+              <Text style={styles.address} numberOfLines={2}>
+                {address}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
         {/* Earnings Summary */}
@@ -113,7 +119,7 @@ const JobCompletionCard: React.FC<JobCompletionCardProps> = ({
           </View>
 
           <Text style={styles.earningAmount}>
-            ₹{earning.toLocaleString('en-IN')}
+            {earning != null ? `₹${earning.toLocaleString('en-IN')}` : 'Pending bill'}
           </Text>
 
           <View style={styles.earningDivider} />
@@ -128,7 +134,7 @@ const JobCompletionCard: React.FC<JobCompletionCardProps> = ({
                 />
               </View>
               <Text style={styles.summaryLabel}>Time worked</Text>
-              <Text style={styles.summaryValue}>{timeWorked}</Text>
+              <Text style={styles.summaryValue}>{timeWorked || '—'}</Text>
             </View>
 
             <View style={styles.summarySeparator} />
@@ -142,7 +148,9 @@ const JobCompletionCard: React.FC<JobCompletionCardProps> = ({
                 />
               </View>
               <Text style={styles.summaryLabel}>Paid duration</Text>
-              <Text style={styles.summaryValue}>{paidMinutes} min</Text>
+              <Text style={styles.summaryValue}>
+                {paidMinutes != null ? `${paidMinutes} min` : '—'}
+              </Text>
             </View>
           </View>
         </AppCard>
@@ -187,7 +195,9 @@ const JobCompletionCard: React.FC<JobCompletionCardProps> = ({
           <Text style={styles.ratingTitle}>How was your experience?</Text>
 
           <Text style={styles.ratingSubtitle}>
-            Rate your experience with {customerName}
+            {customerName
+              ? `Rate your experience with ${customerName}`
+              : 'Rate your experience with the customer'}
           </Text>
 
           <View style={styles.starsContainer}>

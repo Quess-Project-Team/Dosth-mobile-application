@@ -191,13 +191,26 @@ export function parseApiError(error: unknown): ParsedApiError {
     result.timestamp = data.timestamp;
     result.rawMessage = data.message;
 
-    // Sanitize field-level errors
+    // Sanitize field-level errors (array format from GlobalExceptionHandler)
     if (Array.isArray(data.fieldErrors)) {
       result.fieldErrorsList = data.fieldErrors;
       data.fieldErrors.forEach((fe) => {
         if (fe && typeof fe === 'object' && fe.field) {
           const fieldName = String(fe.field);
           const rawMessage = fe.message;
+          const cleanMessage = isSafeUserMessage(rawMessage)
+            ? rawMessage
+            : `Please provide a valid ${formatFieldName(fieldName)}.`;
+          result.fieldErrors[fieldName] = cleanMessage;
+        }
+      });
+    }
+
+    // Sanitize map-format field errors (from KycExceptionHandler)
+    const rawErrorsMap = (data as { errors?: unknown }).errors;
+    if (rawErrorsMap && typeof rawErrorsMap === 'object' && !Array.isArray(rawErrorsMap)) {
+      Object.entries(rawErrorsMap as Record<string, unknown>).forEach(([fieldName, rawMessage]) => {
+        if (!result.fieldErrors[fieldName]) {
           const cleanMessage = isSafeUserMessage(rawMessage)
             ? rawMessage
             : `Please provide a valid ${formatFieldName(fieldName)}.`;

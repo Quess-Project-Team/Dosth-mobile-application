@@ -1,73 +1,106 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { styles } from '../../../styles/customer/customerActivity.styles';
 import {
-  View,
-  Text,
-  ScrollView,
+  ActivityIndicator,
   Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 
+import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { COLORS } from '../../../constants/theme';
+
+import { customerBookingService } from '../../../services/customerBookingService';
+import type { CustomerBookingDetail } from '../../../types/customer';
+import { parseApiError } from '../../../utils/apiError';
+import { releaseNavigationFocus } from '../../../utils/navigationFocus';
+import { COLORS, SPACING } from '../../../constants/theme';
 
 type ActivityTab = 'active' | 'past';
-type ActivityRecord = {
-  id: number;
-  service: string;
-  status: 'Paid' | 'Cancelled' | 'No helper found';
-  details: string;
-  summary: string;
-  amount: number;
-};
 
-const PAST_BOOKINGS: ActivityRecord[] = [
-  {
-    id: 1,
-    service: 'Cleaning',
-    status: 'Paid',
-    details: 'Today, 4:30 PM · Ravi K.',
-    summary: '1 h 20 min · billed 90 min',
-    amount: 450,
-  },
-  {
-    id: 2,
-    service: 'Handyman',
-    status: 'Cancelled',
-    details: '28 Oct, 11:00 AM · Cancelled by you before start',
-    summary: 'No charge',
-    amount: 0,
-  },
-  {
-    id: 3,
-    service: 'Errands',
-    status: 'No helper found',
-    details: '22 Oct, 6:10 PM',
-    summary: 'Nothing was charged',
-    amount: 0,
-  },
-  {
-    id: 4,
-    service: 'Cleaning',
-    status: 'Paid',
-    details: '15 Oct, 10:00 AM · Meena S. · Rated 5 stars',
-    summary: '2 h · billed 120 min',
-    amount: 600,
-  },
-];
+function getStatusColors(status: string): { bg: string; text: string } {
+  switch (status) {
+    case 'PAID':
+    case 'COMPLETED':
+      return { bg: '#DCFCE7', text: '#166534' };
+    case 'CANCELLED':
+    case 'NO_HELPER':
+      return { bg: '#FEE2E2', text: '#991B1B' };
+    default:
+      return { bg: '#FEF3C7', text: '#92400E' };
+  }
+}
 
 export default function CustomerActivityScreen() {
-  const [selectedTab, setSelectedTab] =
-    useState<ActivityTab>('past');
+  const [selectedTab, setSelectedTab] = useState<ActivityTab>('active');
+  const [bookings, setBookings] = useState<CustomerBookingDetail[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
 
   const isActive = selectedTab === 'active';
 
+  const loadBookings = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMessage('');
+    try {
+      const response = await customerBookingService.listBookings({
+        state: isActive ? 'ACTIVE' : 'HISTORY',
+        page: 0,
+        size: 20,
+      });
+      setBookings(response.content);
+    } catch (error) {
+      setErrorMessage(parseApiError(error).userMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [isActive]);
+
+  useEffect(() => {
+    void loadBookings();
+  }, [loadBookings]);
+
+  const handleOpenBooking = (item: CustomerBookingDetail) => {
+    releaseNavigationFocus();
+
+    switch (item.status) {
+      case 'SEARCHING':
+        router.push({
+          pathname: '/customer/finding-helper',
+          params: { bookingId: String(item.id) },
+        });
+        break;
+      case 'ASSIGNED':
+      case 'EN_ROUTE':
+        router.push({
+          pathname: '/customer/helper-on-way',
+          params: { bookingId: String(item.id) },
+        });
+        break;
+      case 'STARTED':
+        router.push({
+          pathname: '/customer/active-job',
+          params: { bookingId: String(item.id) },
+        });
+        break;
+      case 'COMPLETED':
+      case 'PAID':
+        router.push({
+          pathname: '/customer/bill',
+          params: { bookingId: String(item.id) },
+        });
+        break;
+      default:
+        break;
+    }
+  };
+
   return (
-    <SafeAreaView
-      style={styles.safeArea}
-      edges={['top']}
-    >
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StatusBar style="dark" />
 
       <ScrollView
@@ -75,138 +108,128 @@ export default function CustomerActivityScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Screen Heading */}
-        <Text style={styles.headerTitle}>
-          Activity
-        </Text>
+        <View style={localStyles.headerRow}>
+          <Text style={styles.headerTitle}>Activity</Text>
+          <Pressable onPress={() => void loadBookings()} hitSlop={8}>
+            <Ionicons name="refresh" size={20} color={COLORS.primary} />
+          </Pressable>
+        </View>
 
-        {/* Active / Past Selector */}
         <View style={styles.tabContainer}>
           <Pressable
-            style={[
-              styles.tab,
-              isActive && styles.selectedTab,
-            ]}
+            style={[styles.tab, isActive && styles.selectedTab]}
             onPress={() => setSelectedTab('active')}
             accessibilityRole="tab"
-            accessibilityState={{
-              selected: isActive,
-            }}
+            accessibilityState={{ selected: isActive }}
           >
-            <Text
-              style={[
-                styles.tabText,
-                isActive && styles.selectedTabText,
-              ]}
-            >
+            <Text style={[styles.tabText, isActive && styles.selectedTabText]}>
               Active
             </Text>
           </Pressable>
 
           <Pressable
-            style={[
-              styles.tab,
-              !isActive && styles.selectedTab,
-            ]}
+            style={[styles.tab, !isActive && styles.selectedTab]}
             onPress={() => setSelectedTab('past')}
             accessibilityRole="tab"
-            accessibilityState={{
-              selected: !isActive,
-            }}
+            accessibilityState={{ selected: !isActive }}
           >
-            <Text
-              style={[
-                styles.tabText,
-                !isActive && styles.selectedTabText,
-              ]}
-            >
+            <Text style={[styles.tabText, !isActive && styles.selectedTabText]}>
               Past
             </Text>
           </Pressable>
         </View>
 
-        {/* Empty State */}
-
-        {/* Activity content */}
-        {isActive ? (
+        {isLoading ? (
+          <View style={styles.emptyState}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+            <Text style={styles.emptyDescription}>Loading bookings...</Text>
+          </View>
+        ) : errorMessage ? (
+          <View style={styles.emptyState}>
+            <Text style={localStyles.errorText}>{errorMessage}</Text>
+            <Pressable onPress={() => void loadBookings()} style={localStyles.retryBtn}>
+              <Text style={localStyles.retryText}>Retry</Text>
+            </Pressable>
+          </View>
+        ) : bookings.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.iconContainer}>
-              <Ionicons
-                name="time-outline"
-                size={28}
-                color="#6D4DB3"
-              />
+              <Ionicons name="time-outline" size={28} color="#6D4DB3" />
             </View>
-
             <Text style={styles.emptyTitle}>
-              No active bookings
+              {isActive ? 'No active bookings' : 'No past bookings'}
             </Text>
-
             <Text style={styles.emptyDescription}>
-              Your ongoing service bookings will appear here.
+              {isActive
+                ? 'Your ongoing service bookings will appear here.'
+                : 'Completed or cancelled bookings will appear here.'}
             </Text>
           </View>
         ) : (
           <View style={styles.activityList}>
-            {PAST_BOOKINGS.map((item) => {
-              const backgroundColor =
-                item.status === 'Paid'
-                  ? '#DCFCE7'
-                  : item.status === 'Cancelled'
-                    ? '#FEE2E2'
-                    : '#FEF3C7';
-
-              const textColor =
-                item.status === 'Paid'
-                  ? '#166534'
-                  : item.status === 'Cancelled'
-                    ? '#991B1B'
-                    : '#92400E';
-
+            {bookings.map((item) => {
+              const badge = getStatusColors(item.status);
               return (
-                <View key={item.id} style={styles.activityCard}>
+                <Pressable
+                  key={item.id}
+                  style={styles.activityCard}
+                  onPress={() => handleOpenBooking(item)}
+                >
                   <View style={styles.activityHeader}>
-                    <Text style={styles.serviceName}>
-                      {item.service}
-                    </Text>
-
+                    <Text style={styles.serviceName}>{item.categoryName}</Text>
                     <View
-                      style={[
-                        styles.statusBadge,
-                        { backgroundColor },
-                      ]}
+                      style={[styles.statusBadge, { backgroundColor: badge.bg }]}
                     >
-                      <Text
-                        style={[
-                          styles.statusText,
-                          { color: textColor },
-                        ]}
-                      >
+                      <Text style={[styles.statusText, { color: badge.text }]}>
                         {item.status}
                       </Text>
                     </View>
                   </View>
 
                   <Text style={styles.activityDetails}>
-                    {item.details}
+                    Booking #{item.id}
+                    {item.createdAt ? ` · ${new Date(item.createdAt).toLocaleDateString()}` : ''}
+                    {item.helperName ? ` · ${item.helperName}` : ''}
                   </Text>
 
                   <View style={styles.activityFooter}>
-                    <Text style={styles.activitySummary}>
-                      {item.summary}
+                    <Text style={styles.activitySummary} numberOfLines={1}>
+                      {item.estimatedHours} hr · {item.addressText}
                     </Text>
-
                     <Text style={styles.activityAmount}>
-                      ₹{item.amount}
+                      ₹{item.estimateAmount}
                     </Text>
                   </View>
-                </View>
+                </Pressable>
               );
             })}
           </View>
         )}
-
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+const localStyles = StyleSheet.create({
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  errorText: {
+    color: COLORS.error,
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: SPACING.sm,
+  },
+  retryBtn: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 8,
+  },
+  retryText: {
+    color: COLORS.primary,
+    fontWeight: '600',
+  },
+});

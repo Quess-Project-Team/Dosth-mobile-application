@@ -12,20 +12,20 @@ import {
 interface TodayStatsProps {
   earned?: number;
   jobs?: number;
-  onlineHours?: number;
+  activeBookings?: number;
   showHeading?: boolean;
 }
 
 export default function TodayStats({
   earned = 0,
   jobs = 0,
-  onlineHours = 0,
+  activeBookings = 0,
   showHeading = true,
 }: TodayStatsProps) {
   const stats = [
     { label: 'Earned', value: `₹${earned}`, accent: true },
     { label: 'Jobs', value: String(jobs), accent: false },
-    { label: 'Online', value: `${onlineHours}h`, accent: false },
+    { label: 'Active', value: String(activeBookings), accent: false },
   ];
 
   return (
