@@ -459,6 +459,7 @@ export default function CustomerBookingScreen() {
             multiline
           />
 
+          {false && (
           <View style={localStyles.coordRow}>
             <TextInput
               style={localStyles.coordInput}
@@ -475,6 +476,7 @@ export default function CustomerBookingScreen() {
               keyboardType="numeric"
             />
           </View>
+          )}
 
           <TextInput
             style={localStyles.instructionsInput}

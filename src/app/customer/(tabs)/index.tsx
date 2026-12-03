@@ -351,6 +351,7 @@ export default function CustomerHomeScreen() {
                 value={newPostalCode}
                 onChangeText={setNewPostalCode}
               />
+              {false && (
               <View style={localStyles.coordRow}>
                 <TextInput
                   style={[localStyles.input, localStyles.coordInput]}
@@ -367,6 +368,7 @@ export default function CustomerHomeScreen() {
                   keyboardType="numeric"
                 />
               </View>
+              )}
 
               <AppButton
                 title="Validate & Save Address"
