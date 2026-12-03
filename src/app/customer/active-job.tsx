@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -314,7 +316,10 @@ export default function ActiveJobScreen() {
         transparent
         onRequestClose={() => setDisputeModalVisible(false)}
       >
-        <View style={localStyles.modalBackdrop}>
+        <KeyboardAvoidingView
+          style={localStyles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
           <View style={localStyles.modalSheet}>
             <Text style={localStyles.modalTitle}>Report a problem</Text>
             <TextInput
@@ -339,7 +344,7 @@ export default function ActiveJobScreen() {
               <Text style={localStyles.cancelText}>Close</Text>
             </Pressable>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );

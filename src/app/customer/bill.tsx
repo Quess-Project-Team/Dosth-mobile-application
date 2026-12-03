@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -329,7 +331,10 @@ export default function BillScreen() {
         transparent
         onRequestClose={() => setDisputeModalVisible(false)}
       >
-        <View style={localStyles.modalBackdrop}>
+        <KeyboardAvoidingView
+          style={localStyles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
           <View style={localStyles.modalSheet}>
             <Text style={localStyles.modalTitle}>Raise a billing dispute</Text>
             <TextInput
@@ -354,7 +359,7 @@ export default function BillScreen() {
               <Text style={localStyles.cancelText}>Close</Text>
             </Pressable>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );

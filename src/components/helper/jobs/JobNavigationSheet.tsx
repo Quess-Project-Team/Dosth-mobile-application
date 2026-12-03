@@ -118,7 +118,7 @@ export default function JobNavigationSheet({
         style={[
           styles.sheet,
           {
-            height: height * 0.63,
+            maxHeight: height * 0.78,
             transform: [{ translateY: sheetAnim }],
             opacity: opacityAnim,
           },
