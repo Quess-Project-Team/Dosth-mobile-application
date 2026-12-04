@@ -28,7 +28,7 @@ export const styles = StyleSheet.create({
         backgroundColor: '#F8F6FC',
         borderTopLeftRadius: 32,
         borderTopRightRadius: 32,
-        marginTop: -5,
+        marginTop: -32,
     },
 
     pageTitle: {
