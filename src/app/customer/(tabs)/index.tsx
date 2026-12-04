@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { styles } from '../../../styles/customer/customerHome.styles';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -283,7 +285,10 @@ export default function CustomerHomeScreen() {
         transparent
         onRequestClose={() => setAddressModalVisible(false)}
       >
-        <View style={localStyles.modalBackdrop}>
+        <KeyboardAvoidingView
+          style={localStyles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
           <View style={localStyles.modalSheet}>
             <View style={localStyles.modalHeader}>
               <Text style={localStyles.modalTitle}>Service Addresses</Text>
@@ -292,7 +297,11 @@ export default function CustomerHomeScreen() {
               </Pressable>
             </View>
 
-            <ScrollView style={localStyles.modalScroll} showsVerticalScrollIndicator={false}>
+            <ScrollView
+              style={localStyles.modalScroll}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
               {addresses.map((addr) => {
                 const isSelected = selectedAddress?.id === addr.id;
                 return (
@@ -351,6 +360,7 @@ export default function CustomerHomeScreen() {
                 value={newPostalCode}
                 onChangeText={setNewPostalCode}
               />
+              {false && (
               <View style={localStyles.coordRow}>
                 <TextInput
                   style={[localStyles.input, localStyles.coordInput]}
@@ -367,6 +377,7 @@ export default function CustomerHomeScreen() {
                   keyboardType="numeric"
                 />
               </View>
+              )}
 
               <AppButton
                 title="Validate & Save Address"
@@ -377,7 +388,7 @@ export default function CustomerHomeScreen() {
               />
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Notifications Modal */}
