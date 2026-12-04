@@ -118,6 +118,7 @@ export default function CustomerHomeScreen() {
     }
   };
 
+
   const handleAddAddress = async () => {
     if (isSavingAddress) return;
 
@@ -138,6 +139,7 @@ export default function CustomerHomeScreen() {
     }
 
     setIsSavingAddress(true);
+
     try {
       const validation = await customerCatalogService.validateLocation({
         latitude: lat,
@@ -154,19 +156,42 @@ export default function CustomerHomeScreen() {
         return;
       }
 
-      const created = await customerProfileService.createAddress({
+      const existingAddress = addresses.find(
+        (address) => address.id === editingAddressId
+      );
+
+      const payload = {
         label: newLabel.trim() || 'HOME',
         addressLine1: line1,
+        addressLine2: existingAddress?.addressLine2 ?? undefined,
+        landmark: existingAddress?.landmark ?? undefined,
         city,
         postalCode,
         latitude: lat,
         longitude: lng,
-        isDefault: true,
-      });
+        isDefault: existingAddress?.isDefault ?? true,
+        bookingInstructions: existingAddress?.bookingInstructions ?? undefined,
+      };
+
+      if (editingAddressId !== null) {
+        await customerProfileService.updateAddress(editingAddressId, payload);
+      } else {
+        await customerProfileService.createAddress(payload);
+      }
 
       const updatedList = await customerProfileService.listAddresses();
       setAddresses(updatedList);
-      setSelectedAddress(created);
+
+      const updatedSelectedAddress =
+        updatedList.find((address) => address.id === editingAddressId) ??
+        updatedList.find((address) => address.isDefault) ??
+        updatedList[0] ??
+        null;
+
+      setSelectedAddress(updatedSelectedAddress);
+
+      setEditingAddressId(null);
+      setNewLabel('HOME');
       setNewLine1('');
       setNewCity('');
       setNewPostalCode('');
@@ -176,6 +201,7 @@ export default function CustomerHomeScreen() {
       setIsSavingAddress(false);
     }
   };
+
   const handleEditAddress = (address: CustomerAddress) => {
     setEditingAddressId(address.id);
     setNewLabel(address.label);
@@ -359,7 +385,9 @@ export default function CustomerHomeScreen() {
                 );
               })}
 
-              <Text style={localStyles.subHeading}>Add New Address</Text>
+              <Text style={localStyles.subHeading}>
+                {editingAddressId !== null ? 'Edit Address' : 'Add New Address'}
+              </Text>
 
               <TextInput
                 style={localStyles.input}
@@ -405,7 +433,7 @@ export default function CustomerHomeScreen() {
               )}
 
               <AppButton
-                title="Validate & Save Address"
+                title={editingAddressId !== null ? 'Update Address' : 'Validate & Save Address'}
                 onPress={() => void handleAddAddress()}
                 loading={isSavingAddress}
                 disabled={isSavingAddress}
