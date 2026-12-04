@@ -58,6 +58,7 @@ export default function CustomerHomeScreen() {
   const [selectedAddress, setSelectedAddress] = useState<CustomerAddress | null>(null);
   const [addressModalVisible, setAddressModalVisible] = useState(false);
   const [isSavingAddress, setIsSavingAddress] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
 
   const [newLabel, setNewLabel] = useState('HOME');
   const [newLine1, setNewLine1] = useState('');
@@ -175,7 +176,15 @@ export default function CustomerHomeScreen() {
       setIsSavingAddress(false);
     }
   };
-
+  const handleEditAddress = (address: CustomerAddress) => {
+    setEditingAddressId(address.id);
+    setNewLabel(address.label);
+    setNewLine1(address.addressLine1);
+    setNewCity(address.city);
+    setNewPostalCode(address.postalCode);
+    setNewLatitude(String(address.latitude));
+    setNewLongitude(String(address.longitude));
+  };
   const handleDeleteAddress = async (addressId: number) => {
     try {
       await customerProfileService.deleteAddress(addressId);
@@ -199,10 +208,10 @@ export default function CustomerHomeScreen() {
         ...(target ? { categoryId: String(target.id), categoryName: target.name } : {}),
         ...(selectedAddress
           ? {
-              addressText: `${selectedAddress.addressLine1}, ${selectedAddress.city} ${selectedAddress.postalCode}`,
-              latitude: String(selectedAddress.latitude),
-              longitude: String(selectedAddress.longitude),
-            }
+            addressText: `${selectedAddress.addressLine1}, ${selectedAddress.city} ${selectedAddress.postalCode}`,
+            latitude: String(selectedAddress.latitude),
+            longitude: String(selectedAddress.longitude),
+          }
           : {}),
       },
     });
@@ -304,33 +313,49 @@ export default function CustomerHomeScreen() {
             >
               {addresses.map((addr) => {
                 const isSelected = selectedAddress?.id === addr.id;
+
                 return (
-                  <Pressable
+                  <View
                     key={addr.id}
                     style={[
                       localStyles.addressItem,
                       isSelected && localStyles.addressItemSelected,
                     ]}
-                    onPress={() => {
-                      setSelectedAddress(addr);
-                      setAddressModalVisible(false);
-                    }}
                   >
-                    <View style={localStyles.addressInfo}>
+                    <Pressable
+                      style={localStyles.addressInfo}
+                      onPress={() => {
+                        setSelectedAddress(addr);
+                        setAddressModalVisible(false);
+                      }}
+                    >
                       <Text style={localStyles.addressLabel}>
                         {addr.label} {addr.isDefault ? '(Default)' : ''}
                       </Text>
+
                       <Text style={localStyles.addressText}>
                         {addr.addressLine1}, {addr.city} - {addr.postalCode}
                       </Text>
-                    </View>
-                    <Pressable
-                      onPress={() => void handleDeleteAddress(addr.id)}
-                      hitSlop={8}
-                    >
-                      <Ionicons name="trash-outline" size={18} color={COLORS.error} />
                     </Pressable>
-                  </Pressable>
+
+                    <View style={localStyles.addressActions}>
+                      <Pressable
+                        style={localStyles.editButton}
+                        onPress={() => handleEditAddress(addr)}
+                        hitSlop={8}
+                      >
+                        <Ionicons name="pencil-outline" size={19} color="#22C55E" />
+                      </Pressable>
+
+                      <Pressable
+                        style={localStyles.deleteButton}
+                        onPress={() => void handleDeleteAddress(addr.id)}
+                        hitSlop={8}
+                      >
+                        <Ionicons name="trash-outline" size={19} color="#EF4444" />
+                      </Pressable>
+                    </View>
+                  </View>
                 );
               })}
 
@@ -361,22 +386,22 @@ export default function CustomerHomeScreen() {
                 onChangeText={setNewPostalCode}
               />
               {false && (
-              <View style={localStyles.coordRow}>
-                <TextInput
-                  style={[localStyles.input, localStyles.coordInput]}
-                  placeholder="Latitude"
-                  value={newLatitude}
-                  onChangeText={setNewLatitude}
-                  keyboardType="numeric"
-                />
-                <TextInput
-                  style={[localStyles.input, localStyles.coordInput]}
-                  placeholder="Longitude"
-                  value={newLongitude}
-                  onChangeText={setNewLongitude}
-                  keyboardType="numeric"
-                />
-              </View>
+                <View style={localStyles.coordRow}>
+                  <TextInput
+                    style={[localStyles.input, localStyles.coordInput]}
+                    placeholder="Latitude"
+                    value={newLatitude}
+                    onChangeText={setNewLatitude}
+                    keyboardType="numeric"
+                  />
+                  <TextInput
+                    style={[localStyles.input, localStyles.coordInput]}
+                    placeholder="Longitude"
+                    value={newLongitude}
+                    onChangeText={setNewLongitude}
+                    keyboardType="numeric"
+                  />
+                </View>
               )}
 
               <AppButton
@@ -435,6 +460,34 @@ export default function CustomerHomeScreen() {
 }
 
 const localStyles = StyleSheet.create({
+  addressActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginLeft: SPACING.md,
+  },
+
+  editButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#22C55E',
+    backgroundColor: '#EAF8EF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  deleteButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#EF4444',
+    backgroundColor: '#FEF2F2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   centerState: {
     paddingVertical: SPACING.lg,
     alignItems: 'center',
