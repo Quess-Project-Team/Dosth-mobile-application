@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { styles } from '../../../styles/customer/customerHome.styles';
+import { styles as tabStyles } from '../../../styles/customer/customerTabs.styles';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -13,7 +14,7 @@ import {
   View,
 } from 'react-native';
 
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -50,6 +51,7 @@ const getCategoryIcon = (name: string): ServiceIconName => {
 };
 
 export default function CustomerHomeScreen() {
+
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
   const [categoriesError, setCategoriesError] = useState('');
@@ -71,6 +73,23 @@ export default function CustomerHomeScreen() {
   const [notifications, setNotifications] = useState<CustomerNotification[]>([]);
   const [isLoadingNotifications, setIsLoadingNotifications] = useState(false);
   const [notificationsError, setNotificationsError] = useState('');
+
+  const navigation = useNavigation<any>();
+
+  useEffect(() => {
+    navigation.setOptions({
+      tabBarStyle: addressModalVisible
+        ? { display: 'none' }
+        : tabStyles.tabBar,
+    });
+
+    return () => {
+      navigation.setOptions({
+        tabBarStyle: tabStyles.tabBar,
+      });
+    };
+  }, [addressModalVisible, navigation]);
+
 
   const loadHomeData = useCallback(async () => {
     setIsLoadingCategories(true);
@@ -318,6 +337,8 @@ export default function CustomerHomeScreen() {
         visible={addressModalVisible}
         animationType="slide"
         transparent
+        statusBarTranslucent
+        navigationBarTranslucent
         onRequestClose={() => setAddressModalVisible(false)}
       >
         <KeyboardAvoidingView
