@@ -18,14 +18,10 @@ export const styles = StyleSheet.create({
         opacity: 0.65,
     },
     container: {
-        backgroundColor: '#392276',
-        paddingHorizontal: SPACING.md,
-        paddingTop: 16,
-        paddingBottom: 20,
-        borderBottomWidth: 1,
-        borderBottomColor: '#392276',
-        position: 'relative',
-        overflow: 'hidden',
+    backgroundColor: '#392276',
+    paddingHorizontal: SPACING.md,
+    paddingTop: 16,
+    paddingBottom: 66,
     },
 
     topRow: {

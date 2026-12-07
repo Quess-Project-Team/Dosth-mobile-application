@@ -24,11 +24,11 @@ export const styles = StyleSheet.create({
     mainContent: {
         paddingHorizontal: SPACING.md,
         paddingTop: 24,
-        paddingBottom: 24,
+        paddingBottom: 52,
         backgroundColor: '#F8F6FC',
         borderTopLeftRadius: 32,
         borderTopRightRadius: 32,
-        marginTop: -5,
+        marginTop: -32,
     },
 
     pageTitle: {
