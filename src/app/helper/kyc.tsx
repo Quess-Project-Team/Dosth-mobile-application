@@ -158,7 +158,7 @@ export default function HelperKycScreen() {
     try {
       const updated = await helperKycService.savePersonalDetails({
         expected_version: kycVersion,
-        full_legal_name: details.fullName.trim(),
+        full_legal_name: details.fullName.trim().replace(/\s+/g, ' '),
         date_of_birth: details.dateOfBirth,
         address_line1: details.address.trim(),
         city: details.city.trim(),

@@ -186,8 +186,11 @@ export default function HelperDetailsForm({
   const validateForm = (): boolean => {
     const nextErrors: HelperDetailsErrors = {};
 
-    if (!details.fullName.trim()) {
+    const collapsedFullName = details.fullName.trim().replace(/\s+/g, ' ');
+    if (!collapsedFullName) {
       nextErrors.fullName = 'Full name is required.';
+    } else if (!/^[A-Za-z]+(?: [A-Za-z]+)*$/.test(collapsedFullName)) {
+      nextErrors.fullName = 'Full name must contain alphabets only.';
     }
 
     if (!/^\d{10}$/.test(details.mobileNumber)) {
