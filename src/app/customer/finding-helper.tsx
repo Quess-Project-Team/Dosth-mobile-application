@@ -35,7 +35,11 @@ export default function FindingHelperScreen() {
 
   const [booking, setBooking] = useState<CustomerBookingDetail | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
   const hasNavigatedRef = useRef(false);
+  const requestInFlightRef = useRef(false);
+  const mountedRef = useRef(true);
 
   const ringSize = Math.min(
     Math.max(width - 48, 180),
@@ -43,72 +47,129 @@ export default function FindingHelperScreen() {
     Math.max(height * 0.45, 180)
   );
 
-  const checkStatus = useCallback(async () => {
-    if (!Number.isFinite(bookingId) || bookingId <= 0 || hasNavigatedRef.current) return;
-
-    try {
-      const latest = await customerBookingService.getBookingDetails(bookingId);
-      setBooking(latest);
-
-      if (hasNavigatedRef.current) return;
-
-      if (latest.status === 'ASSIGNED' || latest.status === 'EN_ROUTE') {
-        hasNavigatedRef.current = true;
-        releaseNavigationFocus();
-        router.replace({
-          pathname: '/customer/helper-on-way',
-          params: { bookingId: String(latest.id) },
-        });
-      } else if (latest.status === 'STARTED') {
-        hasNavigatedRef.current = true;
-        releaseNavigationFocus();
-        router.replace({
-          pathname: '/customer/active-job',
-          params: { bookingId: String(latest.id) },
-        });
-      } else if (latest.status === 'COMPLETED' || latest.status === 'PAID') {
-        hasNavigatedRef.current = true;
-        releaseNavigationFocus();
-        router.replace({
-          pathname: '/customer/bill',
-          params: { bookingId: String(latest.id) },
-        });
-      } else if (latest.status === 'NO_HELPER') {
-        hasNavigatedRef.current = true;
-        releaseNavigationFocus();
-        router.replace({
-          pathname: '/customer/no-helper',
-          params: {
-            bookingId: String(latest.id),
-            service: latest.categoryName,
-            address: latest.addressText,
-            estimatedHours: String(latest.estimatedHours),
-            estimatedTotal: String(latest.estimateAmount),
-          },
-        });
-      } else if (latest.status === 'CANCELLED') {
-        hasNavigatedRef.current = true;
-        platformAlert.show(
-          'Booking Cancelled',
-          `Booking #${latest.id} has been cancelled.`
-        );
-        releaseNavigationFocus();
-        router.replace('/customer/(tabs)/activity');
+  const checkStatus = useCallback(
+    async (manual = false) => {
+      console.log('[FindingHelper] Checking booking status:', bookingId);
+      if (
+        !Number.isFinite(bookingId) ||
+        bookingId <= 0 ||
+        hasNavigatedRef.current
+      ) {
+        return;
       }
-    } catch {
-      // Keep polling silently on transient failures
-    }
-  }, [bookingId]);
+
+      // Prevent concurrent polling and manual refresh requests.
+      if (requestInFlightRef.current) {
+        return;
+      }
+
+      requestInFlightRef.current = true;
+
+      if (manual && mountedRef.current) {
+        setIsRefreshing(true);
+      }
+
+      try {
+        const latest =
+          await customerBookingService.getBookingDetails(bookingId);
+
+        if (!mountedRef.current) return;
+
+        setBooking(latest);
+
+        if (hasNavigatedRef.current) return;
+
+        if (latest.status === 'ASSIGNED' || latest.status === 'EN_ROUTE') {
+          hasNavigatedRef.current = true;
+          releaseNavigationFocus();
+
+          router.replace({
+            pathname: '/customer/helper-on-way',
+            params: { bookingId: String(latest.id) },
+          });
+        } else if (latest.status === 'STARTED') {
+          hasNavigatedRef.current = true;
+          releaseNavigationFocus();
+
+          router.replace({
+            pathname: '/customer/active-job',
+            params: { bookingId: String(latest.id) },
+          });
+        } else if (
+          latest.status === 'COMPLETED' ||
+          latest.status === 'PAID'
+        ) {
+          hasNavigatedRef.current = true;
+          releaseNavigationFocus();
+
+          router.replace({
+            pathname: '/customer/bill',
+            params: { bookingId: String(latest.id) },
+          });
+        } else if (latest.status === 'NO_HELPER') {
+          hasNavigatedRef.current = true;
+          releaseNavigationFocus();
+
+          router.replace({
+            pathname: '/customer/no-helper',
+            params: {
+              bookingId: String(latest.id),
+              service: latest.categoryName,
+              address: latest.addressText,
+              estimatedHours: String(latest.estimatedHours),
+              estimatedTotal: String(latest.estimateAmount),
+            },
+          });
+        } else if (latest.status === 'CANCELLED') {
+          hasNavigatedRef.current = true;
+
+          platformAlert.show(
+            'Booking Cancelled',
+            `Booking #${latest.id} has been cancelled.`
+          );
+
+          releaseNavigationFocus();
+          router.replace('/customer/(tabs)/activity');
+        }
+      } catch (error) {
+        // Automatic polling stays silent for transient errors.
+        // Manual refresh provides visible feedback.
+        if (manual && mountedRef.current) {
+          platformAlert.show(
+            'Refresh Failed',
+            parseApiError(error).userMessage
+          );
+        }
+      } finally {
+        requestInFlightRef.current = false;
+
+        if (mountedRef.current) {
+          setIsRefreshing(false);
+        }
+      }
+    },
+    [bookingId]
+  );
 
   useEffect(() => {
-    if (!Number.isFinite(bookingId) || bookingId <= 0) return;
+    mountedRef.current = true;
+
+    if (!Number.isFinite(bookingId) || bookingId <= 0) {
+      return () => {
+        mountedRef.current = false;
+      };
+    }
 
     void checkStatus();
+
     const timer = setInterval(() => {
       void checkStatus();
     }, 5000);
 
-    return () => clearInterval(timer);
+    return () => {
+      mountedRef.current = false;
+      clearInterval(timer);
+    };
   }, [bookingId, checkStatus]);
 
   const handleCancel = () => {
@@ -121,15 +182,20 @@ export default function FindingHelperScreen() {
         void (async () => {
           if (Number.isFinite(bookingId) && bookingId > 0) {
             setIsCancelling(true);
+
             try {
               await customerBookingService.cancelBooking(
                 bookingId,
                 'Cancelled by customer while searching'
               );
+
               releaseNavigationFocus();
               router.replace('/customer/(tabs)/activity');
             } catch (error) {
-              platformAlert.show('Cancel Failed', parseApiError(error).userMessage);
+              platformAlert.show(
+                'Cancel Failed',
+                parseApiError(error).userMessage
+              );
             } finally {
               setIsCancelling(false);
             }
@@ -143,10 +209,17 @@ export default function FindingHelperScreen() {
   };
 
   const serviceName = booking?.categoryName || params.service || 'Service';
+
   const bookingTime =
-    (booking?.bookingType || params.bookingType) === 'SCHEDULED' ? 'Scheduled' : 'Now';
-  const hours = booking?.estimatedHours ?? Number(params.estimatedHours || 2);
-  const total = booking?.estimateAmount ?? Number(params.estimatedTotal || 0);
+    (booking?.bookingType || params.bookingType) === 'SCHEDULED'
+      ? 'Scheduled'
+      : 'Now';
+
+  const hours =
+    booking?.estimatedHours ?? Number(params.estimatedHours || 2);
+
+  const total =
+    booking?.estimateAmount ?? Number(params.estimatedTotal || 0);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -177,7 +250,11 @@ export default function FindingHelperScreen() {
           <View
             style={[
               styles.outerRing,
-              { width: ringSize, height: ringSize, borderRadius: ringSize / 2 },
+              {
+                width: ringSize,
+                height: ringSize,
+                borderRadius: ringSize / 2,
+              },
             ]}
           >
             <View style={styles.helperDotOne} />
@@ -231,7 +308,9 @@ export default function FindingHelperScreen() {
             </View>
 
             <View style={styles.searchInfoRow}>
-              <Text style={styles.searchInfoText}>Status: {booking?.status || 'SEARCHING'}</Text>
+              <Text style={styles.searchInfoText}>
+                Status: {booking?.status || 'SEARCHING'}
+              </Text>
               <ActivityIndicator size="small" color={COLORS.primary} />
             </View>
 
@@ -239,17 +318,46 @@ export default function FindingHelperScreen() {
               <Text style={styles.bookingTitle}>
                 {serviceName} · {bookingTime}
               </Text>
+
               <Text style={styles.bookingSubtitle}>
                 {hours} hr estimated · ₹{total}
               </Text>
             </View>
 
             <Pressable
-              style={styles.demoOutcomeButton}
-              onPress={() => void checkStatus()}
+              style={[
+                styles.demoOutcomeButton,
+                isRefreshing && { opacity: 0.7 },
+              ]}
+              onPress={() => {
+                console.log('Manual refresh pressed');
+                void checkStatus(true)
+              }}
               accessibilityRole="button"
+              accessibilityLabel="Refresh booking status"
+              accessibilityState={{ busy: isRefreshing }}
             >
-              <Text style={styles.demoOutcomeText}>Refresh status now</Text>
+              {isRefreshing ? (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
+                >
+                  <ActivityIndicator
+                    size="small"
+                    color={COLORS.primary}
+                  />
+                  <Text style={styles.demoOutcomeText}>
+                    Refreshing status...
+                  </Text>
+                </View>
+              ) : (
+                <Text style={styles.demoOutcomeText}>
+                  Refresh status now
+                </Text>
+              )}
             </Pressable>
 
             <Pressable
