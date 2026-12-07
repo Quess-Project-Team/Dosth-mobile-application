@@ -46,8 +46,14 @@ export default function FindingHelperScreen() {
   const checkStatus = useCallback(async () => {
     if (!Number.isFinite(bookingId) || bookingId <= 0 || hasNavigatedRef.current) return;
 
+    console.log('[FindingHelper] Checking booking status:', bookingId);
+
     try {
       const latest = await customerBookingService.getBookingDetails(bookingId);
+
+      console.log('[FindingHelper] API response:', latest);
+      console.log('[FindingHelper] Booking status:', latest.status);
+
       setBooking(latest);
 
       if (hasNavigatedRef.current) return;
@@ -95,8 +101,8 @@ export default function FindingHelperScreen() {
         releaseNavigationFocus();
         router.replace('/customer/(tabs)/activity');
       }
-    } catch {
-      // Keep polling silently on transient failures
+    } catch (error) {
+      console.error('[FindingHelper] Status refresh failed:', error);
     }
   }, [bookingId]);
 
@@ -246,7 +252,10 @@ export default function FindingHelperScreen() {
 
             <Pressable
               style={styles.demoOutcomeButton}
-              onPress={() => void checkStatus()}
+              onPress={() => {
+                console.log('[FindingHelper] Manual refresh pressed')
+                void checkStatus()
+              }}
               accessibilityRole="button"
             >
               <Text style={styles.demoOutcomeText}>Refresh status now</Text>
