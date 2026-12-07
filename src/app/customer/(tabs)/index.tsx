@@ -151,6 +151,15 @@ export default function CustomerHomeScreen() {
       platformAlert.show('Missing fields', 'Please enter address line, city, and postal code.');
       return;
     }
+    if (!/^[a-zA-Z\s'-]+$/.test(city)) {
+      platformAlert.show('Invalid City', 'Please enter a valid city name without numbers.');
+      return;
+    }
+
+    if (!/^[1-9][0-9]{5}$/.test(postalCode)) {
+      platformAlert.show('Invalid Postal Code', 'Please enter a valid 6-digit postal code.');
+      return;
+    }
 
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
       platformAlert.show('Invalid coordinates', 'Please enter valid latitude and longitude.');
@@ -426,13 +435,20 @@ export default function CustomerHomeScreen() {
                 style={localStyles.input}
                 placeholder="City"
                 value={newCity}
-                onChangeText={setNewCity}
+                onChangeText={(value) => {
+                  setNewCity(value.replace(/[^a-zA-Z\s'-]/g, ''));
+                }}
+                autoCapitalize="words"
               />
               <TextInput
                 style={localStyles.input}
                 placeholder="Postal code"
                 value={newPostalCode}
-                onChangeText={setNewPostalCode}
+                onChangeText={(value) => {
+                  setNewPostalCode(value.replace(/\D/g, '').slice(0, 6));
+                }}
+                keyboardType="number-pad"
+                maxLength={6}
               />
               {false && (
                 <View style={localStyles.coordRow}>
