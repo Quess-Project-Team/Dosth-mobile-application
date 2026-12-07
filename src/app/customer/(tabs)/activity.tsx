@@ -67,6 +67,22 @@ export default function CustomerActivityScreen() {
   const handleOpenBooking = (item: CustomerBookingDetail) => {
     releaseNavigationFocus();
 
+    if (!isActive) {
+      if (item.status === 'COMPLETED' || item.status === 'PAID') {
+        router.push({
+          pathname: '/customer/bill',
+          params: { bookingId: String(item.id) },
+        });
+        return;
+      }
+
+      router.push({
+        pathname: '/customer/booking-details',
+        params: { bookingId: String(item.id) },
+      });
+      return;
+    }
+
     switch (item.status) {
       case 'SEARCHING':
         router.push({
@@ -74,6 +90,7 @@ export default function CustomerActivityScreen() {
           params: { bookingId: String(item.id) },
         });
         break;
+
       case 'ASSIGNED':
       case 'EN_ROUTE':
         router.push({
@@ -81,12 +98,14 @@ export default function CustomerActivityScreen() {
           params: { bookingId: String(item.id) },
         });
         break;
+
       case 'STARTED':
         router.push({
           pathname: '/customer/active-job',
           params: { bookingId: String(item.id) },
         });
         break;
+
       case 'COMPLETED':
       case 'PAID':
         router.push({
@@ -94,6 +113,7 @@ export default function CustomerActivityScreen() {
           params: { bookingId: String(item.id) },
         });
         break;
+
       default:
         break;
     }
