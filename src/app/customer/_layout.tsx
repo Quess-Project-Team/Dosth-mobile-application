@@ -28,9 +28,9 @@ export default function CustomerLayout() {
     );
   }
 
-  // Prevent unauthenticated users from accessing customer screens.
+  // Redirect unauthenticated users to the Welcome screen.
   if (!user) {
-    return <Redirect href="/(auth)/login" />;
+    return <Redirect href="/(auth)/welcome" />;
   }
 
   // Redirect non-Customer accounts to their appropriate route.

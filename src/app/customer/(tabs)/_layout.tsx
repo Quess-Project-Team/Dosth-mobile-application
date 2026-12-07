@@ -22,9 +22,9 @@ export default function CustomerTabLayout() {
     );
   }
 
-  // Redirect unauthenticated users to Login.
+  // Redirect unauthenticated users to Welcome screen.
   if (!user) {
-    return <Redirect href="/(auth)/login" />;
+    return <Redirect href="/(auth)/welcome" />;
   }
 
   // Allow only Customer accounts to access Customer tabs.
@@ -44,7 +44,7 @@ export default function CustomerTabLayout() {
         headerShown: false,
 
         // Shared theme colors
-        tabBarActiveTintColor:'#392276',
+        tabBarActiveTintColor: '#392276',
         tabBarInactiveTintColor: COLORS.textSecondary,
 
         // Bottom navigation styling
