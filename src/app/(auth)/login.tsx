@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -42,8 +42,24 @@ export default function LoginScreen() {
     password: '',
   });
 
-  const { loginWithPassword } = useAuth();
+  const { user, isLoading, loginWithPassword } = useAuth();
   const isCustomer = role === 'CUSTOMER';
+  useEffect(() => {
+    if (isLoading || !user) return;
+
+    if (user.role === 'CUSTOMER') {
+      router.replace('/customer/(tabs)');
+      return;
+    }
+
+    if (user.role === 'HELPER') {
+      if (user.approvalStatus === 'APPROVED') {
+        router.replace('/helper/(tabs)');
+      } else if (user.approvalStatus === 'PENDING_APPROVAL') {
+        router.replace('/helper/kyc');
+      }
+    }
+  }, [user, isLoading]);
 
   const handleRoleChange = (newRole: UserRole) => {
     if (isSubmitting) return;

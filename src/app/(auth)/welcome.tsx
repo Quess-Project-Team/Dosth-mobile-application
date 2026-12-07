@@ -21,11 +21,11 @@ export default function WelcomeScreen() {
   const [role, setRole] = useState<UserRole>('CUSTOMER');
 
   const handleLogin = () => {
-    router.push({
-      pathname: '/(auth)/login',
-      params: { role },
-    });
-  };
+  router.replace({
+    pathname: '/(auth)/login',
+    params: { role },
+  });
+};
 
   const handleCreateAccount = () => {
     router.push(
