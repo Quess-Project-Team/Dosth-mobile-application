@@ -1,0 +1,378 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import Ionicons from '@expo/vector-icons/Ionicons';
+
+import AppButton from '../../components/common/AppButton';
+import { customerBookingService } from '../../services/customerBookingService';
+import type { CustomerBookingDetail } from '../../types/customer';
+import { parseApiError } from '../../utils/apiError';
+import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
+
+function getStatusColors(status: string) {
+  switch (status) {
+    case 'COMPLETED':
+    case 'PAID':
+      return { background: '#DCFCE7', text: '#166534' };
+    case 'CANCELLED':
+    case 'NO_HELPER':
+      return { background: '#FEE2E2', text: '#991B1B' };
+    case 'DISPUTED':
+      return { background: '#F3E8FF', text: '#6B21A8' };
+    default:
+      return { background: '#FEF3C7', text: '#92400E' };
+  }
+}
+
+function formatDate(value?: string | null): string {
+  if (!value) return 'Not available';
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return date.toLocaleString();
+}
+
+function formatStatus(status: string): string {
+  return status.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (char) =>
+    char.toUpperCase()
+  );
+}
+
+export default function BookingDetailsScreen() {
+  const { bookingId: rawId } = useLocalSearchParams<{ bookingId?: string }>();
+  const bookingId = rawId ? Number(rawId) : NaN;
+
+  const [booking, setBooking] = useState<CustomerBookingDetail | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const loadBooking = useCallback(async () => {
+    if (!Number.isFinite(bookingId) || bookingId <= 0) {
+      setErrorMessage('Invalid booking ID.');
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    setErrorMessage('');
+
+    try {
+      const data = await customerBookingService.getBookingDetails(bookingId);
+      setBooking(data);
+    } catch (error) {
+      setErrorMessage(parseApiError(error).userMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [bookingId]);
+
+  useEffect(() => {
+    void loadBooking();
+  }, [loadBooking]);
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/customer/(tabs)/activity');
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={localStyles.safeArea} edges={['top', 'bottom']}>
+        <StatusBar style="dark" />
+        <View style={localStyles.center}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text style={localStyles.stateText}>Loading booking details...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (errorMessage || !booking) {
+    return (
+      <SafeAreaView style={localStyles.safeArea} edges={['top', 'bottom']}>
+        <StatusBar style="dark" />
+        <View style={localStyles.center}>
+          <Text style={localStyles.errorText}>
+            {errorMessage || 'Booking details unavailable.'}
+          </Text>
+          <AppButton title="Retry" onPress={() => void loadBooking()} />
+          <Pressable onPress={handleBack} style={localStyles.backLink}>
+            <Text style={localStyles.backText}>Go back</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const badge = getStatusColors(booking.status);
+
+  return (
+    <SafeAreaView style={localStyles.safeArea} edges={['top', 'bottom']}>
+      <StatusBar style="dark" />
+
+      <ScrollView
+        contentContainerStyle={localStyles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <Pressable onPress={handleBack} style={localStyles.backButton}>
+          <Ionicons name="arrow-back" size={22} color={COLORS.text} />
+          <Text style={localStyles.backText}>Back to Activity</Text>
+        </Pressable>
+
+        <View style={localStyles.header}>
+          <Text style={localStyles.title}>Booking Details</Text>
+          <Text style={localStyles.bookingNumber}>Booking #{booking.id}</Text>
+        </View>
+
+        <View style={localStyles.statusRow}>
+          <Text style={localStyles.statusLabel}>Booking status</Text>
+          <View style={[localStyles.statusBadge, { backgroundColor: badge.background }]}>
+            <Text style={[localStyles.statusText, { color: badge.text }]}>
+              {formatStatus(booking.status)}
+            </Text>
+          </View>
+        </View>
+
+        <View style={localStyles.card}>
+          <Text style={localStyles.sectionTitle}>Service information</Text>
+
+          <DetailRow label="Service" value={booking.categoryName} />
+          <DetailRow label="Booking type" value={booking.bookingType} />
+          <DetailRow label="Helper" value={booking.helperName || 'Not assigned'} />
+          <DetailRow label="Estimated duration" value={`${booking.estimatedHours} hour(s)`} />
+        </View>
+
+        <View style={localStyles.card}>
+          <Text style={localStyles.sectionTitle}>Schedule & location</Text>
+
+          <DetailRow label="Booked on" value={formatDate(booking.createdAt)} />
+          <DetailRow label="Scheduled for" value={formatDate(booking.scheduledAt)} />
+          <DetailRow label="Started at" value={formatDate(booking.startedAt)} />
+          <DetailRow label="Ended at" value={formatDate(booking.endedAt)} />
+
+          <View style={localStyles.addressContainer}>
+            <Text style={localStyles.detailLabel}>Service address</Text>
+            <Text style={localStyles.addressValue}>
+              {booking.addressText || 'Address unavailable'}
+            </Text>
+          </View>
+        </View>
+
+        <View style={localStyles.card}>
+          <Text style={localStyles.sectionTitle}>Estimate</Text>
+
+          <DetailRow label="Hourly rate" value={`₹${booking.hourlyRate}`} />
+          <DetailRow
+            label="Estimated amount"
+            value={`₹${booking.estimateAmount}`}
+            emphasized
+          />
+        </View>
+
+        {booking.status === 'CANCELLED' && (
+          <View style={localStyles.notice}>
+            <Ionicons name="information-circle-outline" size={20} color="#991B1B" />
+            <Text style={localStyles.noticeText}>
+              This booking was cancelled. The information above is retained for your
+              booking history.
+            </Text>
+          </View>
+        )}
+
+        {booking.status === 'NO_HELPER' && (
+          <View style={localStyles.notice}>
+            <Ionicons name="information-circle-outline" size={20} color="#92400E" />
+            <Text style={[localStyles.noticeText, { color: '#92400E' }]}>
+              No helper was assigned to this booking.
+            </Text>
+          </View>
+        )}
+
+        {booking.status === 'DISPUTED' && (
+          <View style={localStyles.notice}>
+            <Ionicons name="information-circle-outline" size={20} color="#6B21A8" />
+            <Text style={[localStyles.noticeText, { color: '#6B21A8' }]}>
+              This booking has a dispute associated with it.
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function DetailRow({
+  label,
+  value,
+  emphasized = false,
+}: {
+  label: string;
+  value: string;
+  emphasized?: boolean;
+}) {
+  return (
+    <View style={localStyles.detailRow}>
+      <Text style={localStyles.detailLabel}>{label}</Text>
+      <Text
+        style={[
+          localStyles.detailValue,
+          emphasized && localStyles.emphasizedValue,
+        ]}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+const localStyles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  content: {
+    padding: SPACING.lg,
+    paddingBottom: SPACING.xl,
+  },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SPACING.lg,
+    gap: SPACING.md,
+  },
+  stateText: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+  },
+  errorText: {
+    color: COLORS.error,
+    textAlign: 'center',
+    fontSize: 14,
+  },
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginBottom: SPACING.lg,
+  },
+  backLink: {
+    padding: SPACING.sm,
+  },
+  backText: {
+    color: COLORS.primary,
+    fontWeight: '600',
+  },
+  header: {
+    marginBottom: SPACING.lg,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  bookingNumber: {
+    marginTop: 4,
+    fontSize: 14,
+    color: COLORS.textSecondary,
+  },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.lg,
+  },
+  statusLabel: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+  },
+  statusBadge: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
+    borderRadius: BORDER_RADIUS.md,
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  card: {
+    backgroundColor: COLORS.surface,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.lg,
+    marginBottom: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginBottom: SPACING.md,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: SPACING.md,
+    paddingVertical: SPACING.sm,
+  },
+  detailLabel: {
+    flex: 1,
+    fontSize: 13,
+    color: COLORS.textSecondary,
+  },
+  detailValue: {
+    flex: 1,
+    textAlign: 'right',
+    fontSize: 14,
+    color: COLORS.text,
+    fontWeight: '500',
+  },
+  emphasizedValue: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  addressContainer: {
+    marginTop: SPACING.sm,
+    paddingTop: SPACING.md,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  addressValue: {
+    marginTop: SPACING.xs,
+    fontSize: 14,
+    lineHeight: 20,
+    color: COLORS.text,
+  },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.sm,
+    padding: SPACING.md,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: '#FEF2F2',
+    marginTop: SPACING.sm,
+  },
+  noticeText: {
+    flex: 1,
+    color: '#991B1B',
+    fontSize: 13,
+    lineHeight: 19,
+  },
+});
