@@ -205,6 +205,11 @@ export default function HelperDetailsForm({
 
       const today = new Date();
       today.setHours(0, 0, 0, 0);
+      const minAdultDob = new Date(
+        today.getFullYear() - 18,
+        today.getMonth(),
+        today.getDate(),
+      );
 
       if (
         Number.isNaN(dob.getTime()) ||
@@ -212,6 +217,9 @@ export default function HelperDetailsForm({
       ) {
         nextErrors.dateOfBirth =
           'Enter a valid date of birth.';
+      } else if (dob > minAdultDob) {
+        nextErrors.dateOfBirth =
+          'Helper must be at least 18 years old.';
       }
     }
 
