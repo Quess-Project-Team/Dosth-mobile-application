@@ -7,6 +7,7 @@ import {
   ScrollView,
   Text,
   View,
+  Linking,
 } from 'react-native';
 
 import { router } from 'expo-router';
@@ -36,6 +37,14 @@ const emptyErrors: FormErrors = {
   email: '',
   password: '',
   confirmPassword: '',
+};
+
+const handleTermsPress = async () => {
+  await Linking.openURL("TERMS_URL");
+};
+
+const handlePrivacyPress = async () => {
+  await Linking.openURL("PRIVACY_URL");
 };
 
 // Validation patterns matching backend AuthInputNormalizer and CustomerRegisterRequest
@@ -439,8 +448,23 @@ export default function CustomerRegisterScreen() {
               </View>
             </View>
             <Text style={styles.termsText}>
-              By creating an account, you agree to Dosth's
-              terms and privacy policy.
+              By creating an account, you agree to Dosth's{' '}
+              <Text
+                style={styles.termsLink}
+                onPress={handleTermsPress}
+                accessibilityRole="link"
+              >
+              Terms
+            </Text>
+            {' and '}
+            <Text
+              style={styles.termsLink}
+                onPress={handlePrivacyPress}
+                accessibilityRole="link"
+            >
+              Privacy Policy
+            </Text>
+              .
             </Text>
           </View>
         </ScrollView>
