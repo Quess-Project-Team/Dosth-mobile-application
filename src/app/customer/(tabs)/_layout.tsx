@@ -1,3 +1,4 @@
+
 import { Redirect, Tabs } from 'expo-router';
 import { styles } from '../../../styles/customer/customerTabs.styles';
 import {
@@ -7,6 +8,7 @@ import {
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAuth } from '../../../context/authContext';
 import { COLORS } from '../../../constants/theme';
+
 export default function CustomerTabLayout() {
   const { user, isLoading } = useAuth();
 
@@ -43,12 +45,12 @@ export default function CustomerTabLayout() {
       screenOptions={{
         headerShown: false,
 
-        // Shared theme colors
         tabBarActiveTintColor: '#392276',
         tabBarInactiveTintColor: COLORS.textSecondary,
 
-        // Bottom navigation styling
         tabBarStyle: styles.tabBar,
+        tabBarShowLabel: true,
+        tabBarLabelPosition: 'below-icon',
         tabBarLabelStyle: styles.tabLabel,
       }}
     >

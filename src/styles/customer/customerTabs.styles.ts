@@ -20,13 +20,15 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderTopColor: COLORS.border,
     borderTopWidth: 1,
-    height: COMPONENT_SIZES.bottomNavigationHeight,
-    paddingTop: 6,
-    paddingBottom: 8,
+    height: COMPONENT_SIZES.bottomNavigationHeight + 12,
+    paddingTop: 4,
+    paddingBottom: 6,
   },
 
   tabLabel: {
     fontSize: FONT_SIZE.xs,
     fontWeight: FONT_WEIGHT.semibold,
+    display: 'flex',
+    marginTop: 2,
   },
 });
