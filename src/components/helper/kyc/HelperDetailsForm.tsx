@@ -234,10 +234,14 @@ export default function HelperDetailsForm({
       nextErrors.city = 'City is required.';
     }
 
-    if (!details.state.trim()) {
-      nextErrors.state = 'State is required.';
-    }
+    const trimmedState = details.state.trim();
 
+    if (!trimmedState) {
+      nextErrors.state = 'State is required.';
+    } else if (!/^[\p{L}]+(?:[ '\-][\p{L}]+)*$/u.test(trimmedState)) {
+      nextErrors.state =
+        'Enter a valid state name. Numbers and special characters are not allowed.';
+    }
     if (!/^[1-9]\d{5}$/.test(details.pinCode)) {
       nextErrors.pinCode =
         'Enter a valid 6-digit Indian PIN code (cannot start with 0).';
