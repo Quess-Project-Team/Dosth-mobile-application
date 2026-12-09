@@ -39,10 +39,10 @@ export default function HelperTabLayout() {
     );
   }
 
-  // Redirect unauthenticated users to Login.
-  if (!user) {
-    return <Redirect href="/(auth)/login" />;
-  }
+// Redirect unauthenticated users to Welcome screen.
+if (!user) {
+  return <Redirect href="/(auth)/welcome" />;
+}
 
   // Allow only Helper accounts to access Helper tabs.
   if (user.role !== 'HELPER') {
