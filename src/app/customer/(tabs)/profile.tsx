@@ -56,6 +56,14 @@ export default function CustomerProfileScreen() {
       return;
     }
 
+    if (!/^[\p{L}]+(?:[ '\-][\p{L}]+)*$/u.test(trimmed)) {
+      platformAlert.show(
+        'Invalid Name',
+        'Name can contain only letters, spaces, hyphens, and apostrophes. Numbers and special characters are not allowed.'
+      );
+      return;
+    }
+
     setIsSavingName(true);
     try {
       const updated = await customerProfileService.updateProfile({ fullName: trimmed });
