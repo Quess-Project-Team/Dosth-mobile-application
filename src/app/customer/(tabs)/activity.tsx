@@ -126,7 +126,7 @@ export default function CustomerActivityScreen() {
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
+        showsVerticalScrollIndicator={true}
       >
         <View style={localStyles.headerRow}>
           <Text style={styles.headerTitle}>Activity</Text>
