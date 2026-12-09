@@ -134,4 +134,10 @@ export const styles = StyleSheet.create({
         lineHeight: 18,
         marginTop: SPACING.xl,
     },
+    termsLink: {
+        color: '#6D4DB3',
+        fontSize: FONT_SIZE.xs,
+        fontWeight: FONT_WEIGHT.bold,
+        textDecorationLine: 'underline',
+    },
 });
