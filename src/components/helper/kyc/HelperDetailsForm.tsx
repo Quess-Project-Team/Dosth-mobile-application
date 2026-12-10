@@ -230,8 +230,13 @@ export default function HelperDetailsForm({
       nextErrors.address = 'Address is required.';
     }
 
-    if (!details.city.trim()) {
+    const trimmedCity = details.city.trim();
+
+    if (!trimmedCity) {
       nextErrors.city = 'City is required.';
+    } else if (!/^[\p{L}]+(?:[ '\-][\p{L}]+)*$/u.test(trimmedCity)) {
+      nextErrors.city =
+        'Enter a valid city name. Numbers and special characters are not allowed.';
     }
 
     if (!details.state.trim()) {
