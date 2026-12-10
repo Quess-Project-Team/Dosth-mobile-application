@@ -27,6 +27,7 @@ export default function CustomerProfileScreen() {
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const [isEditingName, setIsEditingName] = useState(false);
   const [draftName, setDraftName] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
   const [isSavingName, setIsSavingName] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -50,9 +51,18 @@ export default function CustomerProfileScreen() {
 
   const handleSaveName = async () => {
     if (isSavingName) return;
-    const trimmed = draftName.trim();
-    if (!trimmed) {
-      platformAlert.show('Invalid Name', 'Full name cannot be empty.');
+    setNameError(null);
+    const normalized = draftName.trim().replace(/\s+/g, ' ');
+    if (!normalized) {
+      setNameError('Full name is required.');
+      return;
+    }
+    if (
+      normalized.length < 2 ||
+      normalized.length > 150 ||
+      !/^[A-Za-z]+(?: [A-Za-z]+)*$/.test(normalized)
+    ) {
+      setNameError('Full name must contain alphabets only.');
       return;
     }
 
@@ -66,11 +76,18 @@ export default function CustomerProfileScreen() {
 
     setIsSavingName(true);
     try {
-      const updated = await customerProfileService.updateProfile({ fullName: trimmed });
+      const updated = await customerProfileService.updateProfile({ fullName: normalized });
       setProfile(updated);
+      setDraftName(updated.fullName || normalized);
       setIsEditingName(false);
     } catch (error) {
-      platformAlert.show('Update Failed', parseApiError(error).userMessage);
+      const parsed = parseApiError(error);
+      const fieldMsg = parsed.fieldErrors.fullName || parsed.fieldErrors.name;
+      if (fieldMsg) {
+        setNameError(fieldMsg);
+      } else {
+        platformAlert.show('Update Failed', parsed.userMessage);
+      }
     } finally {
       setIsSavingName(false);
     }
@@ -135,7 +152,12 @@ export default function CustomerProfileScreen() {
         <View style={localStyles.sectionHeader}>
           <Text style={styles.sectionTitle}>Account details</Text>
           {!isEditingName && (
-            <Pressable onPress={() => setIsEditingName(true)}>
+            <Pressable
+              onPress={() => {
+                setNameError(null);
+                setIsEditingName(true);
+              }}
+            >
               <Text style={localStyles.editLink}>Edit name</Text>
             </Pressable>
           )}
@@ -144,14 +166,23 @@ export default function CustomerProfileScreen() {
         {isEditingName && (
           <View style={localStyles.editBox}>
             <TextInput
-              style={localStyles.editInput}
+              style={[localStyles.editInput, nameError ? localStyles.editInputError : null]}
               value={draftName}
-              onChangeText={setDraftName}
+              onChangeText={(value) => {
+                setDraftName(value);
+                if (nameError) setNameError(null);
+              }}
               placeholder="Enter full name"
               maxLength={150}
             />
+            {nameError && <Text style={localStyles.errorText}>{nameError}</Text>}
             <View style={localStyles.editActions}>
-              <Pressable onPress={() => setIsEditingName(false)}>
+              <Pressable
+                onPress={() => {
+                  setNameError(null);
+                  setIsEditingName(false);
+                }}
+              >
                 <Text style={localStyles.cancelText}>Cancel</Text>
               </Pressable>
               <Pressable
@@ -267,6 +298,13 @@ const localStyles = StyleSheet.create({
     paddingHorizontal: SPACING.sm,
     paddingVertical: SPACING.xs,
     color: COLORS.text,
+  },
+  editInputError: {
+    borderColor: '#DC2626',
+  },
+  errorText: {
+    color: '#DC2626',
+    fontSize: 12,
   },
   editActions: {
     flexDirection: 'row',
