@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { styles } from '../../../styles/customer/customerActivity.styles';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -40,7 +41,44 @@ export default function CustomerActivityScreen() {
   const [bookings, setBookings] = useState<CustomerBookingDetail[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
 
+    const style = document.createElement('style');
+    style.id = 'customer-activity-scrollbar-style';
+    style.textContent = `
+      #customer-activity-scroll {
+        scrollbar-width: auto;
+        scrollbar-color: #6D4DB3 #F0ECF7;
+        scrollbar-gutter: stable;
+      }
+
+      #customer-activity-scroll::-webkit-scrollbar {
+        width: 12px;
+      }
+
+      #customer-activity-scroll::-webkit-scrollbar-track {
+        background: #F0ECF7;
+        border-radius: 10px;
+      }
+
+      #customer-activity-scroll::-webkit-scrollbar-thumb {
+        background: #6D4DB3;
+        border: 3px solid #F0ECF7;
+        border-radius: 10px;
+      }
+
+      #customer-activity-scroll::-webkit-scrollbar-thumb:hover {
+        background: #392276;
+      }
+    `;
+
+    document.head.appendChild(style);
+
+    return () => {
+      style.remove();
+    };
+  }, []);
   const isActive = selectedTab === 'active';
 
   const loadBookings = useCallback(async () => {
@@ -124,6 +162,7 @@ export default function CustomerActivityScreen() {
       <StatusBar style="dark" />
 
       <ScrollView
+        nativeID="customer-activity-scroll"
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={true}
