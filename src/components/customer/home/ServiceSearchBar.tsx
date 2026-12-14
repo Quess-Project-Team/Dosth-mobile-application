@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, TextInput } from 'react-native';
+import { View, TextInput, Pressable } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { COLORS } from '../../../constants/theme';
 import { styles } from '../../../styles/customer/serviceSearchBar.styles';
@@ -30,6 +30,22 @@ export default function ServiceSearchBar({
                 accessibilityLabel="Search for a service"
                 underlineColorAndroid="transparent"
             />
+
+            {value.length > 0 && (
+                <Pressable
+                    onPress={() => onChangeText('')}
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear search"
+                    hitSlop={8}
+                >
+                    <Ionicons
+                        name="close-circle"
+                        size={20}
+                        color={COLORS.textSecondary}
+                    />
+                </Pressable>
+            )}
+
         </View>
     );
 }
