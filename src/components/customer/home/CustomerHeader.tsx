@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-
+import ServiceSearchBar from './ServiceSearchBar';
 interface CustomerHeaderProps {
   serviceAddress?: string;
   onNotificationPress?: () => void;
@@ -135,6 +135,11 @@ export default function CustomerHeader({
           </Text>
         </View>
       </Pressable>
+
+      {/* Service Search Bar */}
+      <View style={{ marginTop: 16 }}>
+        <ServiceSearchBar />
+      </View>
     </View>
   );
 }
