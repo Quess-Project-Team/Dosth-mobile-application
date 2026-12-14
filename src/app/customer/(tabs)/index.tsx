@@ -271,10 +271,15 @@ export default function CustomerHomeScreen() {
       },
     });
   };
+  const filteredCategories = categories.filter((category) =>
+    category.name
+      .toLowerCase()
+      .includes(searchQuery.trim().toLowerCase())
+  );
 
   const formattedAddress = selectedAddress
-    ? `${selectedAddress.label}: ${selectedAddress.addressLine1}, ${selectedAddress.city}`
-    : 'Choose your service location';
+  ? `${selectedAddress.label}: ${selectedAddress.addressLine1}, ${selectedAddress.city}`
+  : 'Choose your service location';
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -327,25 +332,50 @@ export default function CustomerHomeScreen() {
             </View>
           ) : categories.length === 0 ? (
             <View style={localStyles.centerState}>
-              <Text style={localStyles.stateText}>No active services available right now.</Text>
+              <Text style={localStyles.stateText}>
+                No active services available right now.
+              </Text>
+            </View>
+          ) : filteredCategories.length === 0 ? (
+            <View style={localStyles.searchEmptyState}>
+              <View style={localStyles.searchEmptyIcon}>
+                <Ionicons
+                  name="search-outline"
+                  size={36}
+                  color={COLORS.primary}
+                />
+              </View>
+
+              <Text style={localStyles.searchEmptyTitle}>
+                No services found
+              </Text>
+
+              <Text style={localStyles.stateText}>
+                Try searching with a different keyword.
+              </Text>
+
+              <Pressable
+                style={localStyles.searchClearButton}
+                onPress={() => setSearchQuery('')}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+              >
+                <Text style={localStyles.retryText}>
+                  Clear search
+                </Text>
+              </Pressable>
             </View>
           ) : (
             <View style={styles.servicesGrid}>
-              {categories
-                .filter((category) =>
-                  category.name
-                    .toLowerCase()
-                    .includes(searchQuery.trim().toLowerCase())
-                )
-                .map((category) => (
-                  <ServiceCard
-                    key={category.id}
-                    title={category.name}
-                    rate={`₹${Math.round(category.startingHourlyRate)}`}
-                    icon={getCategoryIcon(category.name)}
-                    onPress={() => navigateToBooking(category)}
-                  />
-                ))}
+              {filteredCategories.map((category) => (
+                <ServiceCard
+                  key={category.id}
+                  title={category.name}
+                  rate={`₹${Math.round(category.startingHourlyRate)}`}
+                  icon={getCategoryIcon(category.name)}
+                  onPress={() => navigateToBooking(category)}
+                />
+              ))}
             </View>
           )}
 
@@ -542,8 +572,40 @@ export default function CustomerHomeScreen() {
     </SafeAreaView>
   );
 }
-
 const localStyles = StyleSheet.create({
+  // Search empty state styles
+  searchEmptyState: {
+    alignItems: 'center',
+    paddingVertical: 32,
+    paddingHorizontal: 20,
+    gap: 12,
+  },
+
+  searchEmptyIcon: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  searchEmptyTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+
+  searchClearButton: {
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    borderRadius: 999,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    marginTop: 8,
+  },
+
+  // Existing styles
   addressActions: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -572,36 +634,43 @@ const localStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+
   centerState: {
     paddingVertical: SPACING.lg,
     alignItems: 'center',
     gap: SPACING.sm,
   },
+
   stateText: {
     color: COLORS.textSecondary,
     fontSize: 13,
     textAlign: 'center',
   },
+
   errorText: {
     color: COLORS.error,
     fontSize: 13,
     textAlign: 'center',
   },
+
   retryButton: {
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
     borderRadius: BORDER_RADIUS.md,
     backgroundColor: COLORS.primaryLight,
   },
+
   retryText: {
     color: COLORS.primary,
     fontWeight: '600',
   },
+
   modalBackdrop: {
     flex: 1,
     backgroundColor: COLORS.overlay,
     justifyContent: 'flex-end',
   },
+
   modalSheet: {
     backgroundColor: COLORS.surface,
     borderTopLeftRadius: 24,
@@ -609,20 +678,24 @@ const localStyles = StyleSheet.create({
     padding: SPACING.lg,
     maxHeight: '82%',
   },
+
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: SPACING.md,
   },
+
   modalTitle: {
     fontSize: 18,
     fontWeight: '700',
     color: COLORS.text,
   },
+
   modalScroll: {
     flexGrow: 0,
   },
+
   subHeading: {
     fontSize: 14,
     fontWeight: '700',
@@ -630,6 +703,7 @@ const localStyles = StyleSheet.create({
     marginTop: SPACING.md,
     marginBottom: SPACING.sm,
   },
+
   addressItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -640,24 +714,29 @@ const localStyles = StyleSheet.create({
     borderColor: COLORS.border,
     marginBottom: SPACING.sm,
   },
+
   addressItemSelected: {
     borderColor: COLORS.primary,
     backgroundColor: COLORS.primaryLight,
   },
+
   addressInfo: {
     flex: 1,
     marginRight: SPACING.sm,
   },
+
   addressLabel: {
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.primary,
   },
+
   addressText: {
     fontSize: 13,
     color: COLORS.textSecondary,
     marginTop: 2,
   },
+
   input: {
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -668,13 +747,16 @@ const localStyles = StyleSheet.create({
     backgroundColor: COLORS.background,
     color: COLORS.text,
   },
+
   coordRow: {
     flexDirection: 'row',
     gap: SPACING.sm,
   },
+
   coordInput: {
     flex: 1,
   },
+
   notificationItem: {
     padding: SPACING.md,
     borderRadius: BORDER_RADIUS.md,
@@ -682,11 +764,13 @@ const localStyles = StyleSheet.create({
     borderColor: COLORS.divider,
     marginBottom: SPACING.sm,
   },
+
   notificationTitle: {
     fontSize: 13,
     fontWeight: '600',
     color: COLORS.text,
   },
+
   notificationMeta: {
     fontSize: 12,
     color: COLORS.textSecondary,
