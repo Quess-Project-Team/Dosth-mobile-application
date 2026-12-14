@@ -15,6 +15,12 @@ export const styles = StyleSheet.create({
     gap: 10,
   },
 
+  // NEW: Search bar focus styling
+  containerFocused: {
+    borderColor: '#A78BFA',
+    borderWidth: 2,
+  },
+
   input: {
     flex: 1,
     minWidth: 0,

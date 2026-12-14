@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, TextInput, Pressable, Keyboard  } from 'react-native';
+import React, { useState } from 'react';
+import { View, TextInput, Pressable, Keyboard } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { COLORS } from '../../../constants/theme';
 import { styles } from '../../../styles/customer/serviceSearchBar.styles';
@@ -13,8 +13,15 @@ export default function ServiceSearchBar({
     value,
     onChangeText,
 }: ServiceSearchBarProps) {
+    const [isFocused, setIsFocused] = useState(false);
+
     return (
-        <View style={styles.container}>
+        <View
+            style={[
+                styles.container,
+                isFocused && styles.containerFocused,
+            ]}
+        >
             <Ionicons
                 name="search-outline"
                 size={20}
@@ -33,6 +40,8 @@ export default function ServiceSearchBar({
                 autoCorrect={false}
                 autoCapitalize="none"
                 onSubmitEditing={() => Keyboard.dismiss()}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
             />
 
             {value.length > 0 && (
