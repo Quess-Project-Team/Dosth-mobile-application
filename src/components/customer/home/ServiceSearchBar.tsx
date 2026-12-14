@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, TextInput, Pressable } from 'react-native';
+import { View, TextInput, Pressable, Keyboard  } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { COLORS } from '../../../constants/theme';
 import { styles } from '../../../styles/customer/serviceSearchBar.styles';
@@ -29,6 +29,10 @@ export default function ServiceSearchBar({
                 placeholderTextColor={COLORS.textSecondary}
                 accessibilityLabel="Search for a service"
                 underlineColorAndroid="transparent"
+                returnKeyType="search"
+                autoCorrect={false}
+                autoCapitalize="none"
+                onSubmitEditing={() => Keyboard.dismiss()}
             />
 
             {value.length > 0 && (

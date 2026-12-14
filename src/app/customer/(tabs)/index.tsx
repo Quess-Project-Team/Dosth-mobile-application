@@ -278,8 +278,8 @@ export default function CustomerHomeScreen() {
   );
 
   const formattedAddress = selectedAddress
-  ? `${selectedAddress.label}: ${selectedAddress.addressLine1}, ${selectedAddress.city}`
-  : 'Choose your service location';
+    ? `${selectedAddress.label}: ${selectedAddress.addressLine1}, ${selectedAddress.city}`
+    : 'Choose your service location';
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -289,6 +289,8 @@ export default function CustomerHomeScreen() {
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
         <CustomerHeader
           searchQuery={searchQuery}
