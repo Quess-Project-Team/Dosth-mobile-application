@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type TextStyle } from 'react-native';
 import { COLORS } from '../../constants/theme';
 
 export const styles = StyleSheet.create({
@@ -21,5 +21,15 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.primary,
     paddingVertical: 0,
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+
+    ...(Platform.OS === 'web'
+      ? ({
+          outlineStyle: 'none',
+          outlineWidth: 0,
+          outlineColor: 'transparent',
+        } as unknown as TextStyle)
+      : {}),
   },
 });
