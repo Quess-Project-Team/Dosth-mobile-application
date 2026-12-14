@@ -51,7 +51,7 @@ const getCategoryIcon = (name: string): ServiceIconName => {
 };
 
 export default function CustomerHomeScreen() {
-
+  const [searchQuery, setSearchQuery] = useState('');
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
   const [categoriesError, setCategoriesError] = useState('');
@@ -285,6 +285,8 @@ export default function CustomerHomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <CustomerHeader
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
           serviceAddress={formattedAddress}
           onNotificationPress={() => void openNotifications()}
           onLocationPress={() => setAddressModalVisible(true)}

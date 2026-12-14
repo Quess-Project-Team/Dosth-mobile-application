@@ -3,21 +3,32 @@ import { View, TextInput } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { COLORS } from '../../../constants/theme';
 import { styles } from '../../../styles/customer/serviceSearchBar.styles';
-export default function ServiceSearchBar() {
-    return (
-        <View style={styles.container}>
-            <Ionicons
-                name="search-outline"
-                size={20}
-                color={COLORS.primary}
-            />
 
-            <TextInput
-                style={styles.input}
-                placeholder="Search for a service"
-                placeholderTextColor={COLORS.textSecondary}
-                accessibilityLabel="Search for a service"
-            />
-        </View>
-    );
+interface ServiceSearchBarProps {
+  value: string;
+  onChangeText: (text: string) => void;
+}
+
+export default function ServiceSearchBar({
+  value,
+  onChangeText,
+}: ServiceSearchBarProps) {
+  return (
+    <View style={styles.container}>
+      <Ionicons
+        name="search-outline"
+        size={20}
+        color={COLORS.primary}
+      />
+
+      <TextInput
+        style={styles.input}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder="Search for a service"
+        placeholderTextColor={COLORS.textSecondary}
+        accessibilityLabel="Search for a service"
+      />
+    </View>
+  );
 }
