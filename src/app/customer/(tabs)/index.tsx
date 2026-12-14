@@ -52,6 +52,7 @@ const getCategoryIcon = (name: string): ServiceIconName => {
 
 export default function CustomerHomeScreen() {
   const [searchQuery, setSearchQuery] = useState('');
+  const isSearching = searchQuery.trim().length > 0;
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
   const [categoriesError, setCategoriesError] = useState('');
@@ -293,14 +294,22 @@ export default function CustomerHomeScreen() {
         />
 
         <View style={styles.mainContent}>
-          <Text style={styles.pageTitle}>
-            What do you need{'\n'}help with?
-          </Text>
+          {!isSearching && (
+            <>
+              <Text style={styles.pageTitle}>
+                What do you need{'\n'}help with?
+              </Text>
 
-          <QuickBookingCard onBookNowPress={() => navigateToBooking()} />
+              <QuickBookingCard
+                onBookNowPress={() => navigateToBooking()}
+              />
+            </>
+          )}
 
           <View style={styles.servicesHeader}>
-            <Text style={styles.sectionTitle}>Services</Text>
+            <Text style={styles.sectionTitle}>
+              {isSearching ? 'Search results' : 'Services'}
+            </Text>
             <Text style={styles.hourlyRateLabel}>Hourly rate</Text>
           </View>
 
@@ -322,24 +331,32 @@ export default function CustomerHomeScreen() {
             </View>
           ) : (
             <View style={styles.servicesGrid}>
-              {categories.map((category) => (
-                <ServiceCard
-                  key={category.id}
-                  title={category.name}
-                  rate={`₹${Math.round(category.startingHourlyRate)}`}
-                  icon={getCategoryIcon(category.name)}
-                  onPress={() => navigateToBooking(category)}
-                />
-              ))}
+              {categories
+                .filter((category) =>
+                  category.name
+                    .toLowerCase()
+                    .includes(searchQuery.trim().toLowerCase())
+                )
+                .map((category) => (
+                  <ServiceCard
+                    key={category.id}
+                    title={category.name}
+                    rate={`₹${Math.round(category.startingHourlyRate)}`}
+                    icon={getCategoryIcon(category.name)}
+                    onPress={() => navigateToBooking(category)}
+                  />
+                ))}
             </View>
           )}
 
-          <BrowseHelpersCard
-            onPress={() => {
-              releaseNavigationFocus();
-              router.push('/customer/cleaning-helpers');
-            }}
-          />
+          {!isSearching && (
+            <BrowseHelpersCard
+              onPress={() => {
+                releaseNavigationFocus();
+                router.push('/customer/cleaning-helpers');
+              }}
+            />
+          )}
         </View>
       </ScrollView>
 
