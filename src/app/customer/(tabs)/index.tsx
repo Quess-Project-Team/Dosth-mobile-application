@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { styles } from '../../../styles/customer/customerHome.styles';
 import { styles as tabStyles } from '../../../styles/customer/customerTabs.styles';
 import {
@@ -51,6 +51,16 @@ const getCategoryIcon = (name: string): ServiceIconName => {
 };
 
 export default function CustomerHomeScreen() {
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const mainContentY = useRef(0);
+  const servicesY = useRef(0);
+
+  const scrollToServices = () => {
+    scrollViewRef.current?.scrollTo({
+      y: Math.max(0, mainContentY.current + servicesY.current - 8),
+      animated: true,
+    });
+  };
 
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
@@ -280,6 +290,7 @@ export default function CustomerHomeScreen() {
       <StatusBar style="light" />
 
       <ScrollView
+        ref={scrollViewRef}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -290,14 +301,27 @@ export default function CustomerHomeScreen() {
           onLocationPress={() => setAddressModalVisible(true)}
         />
 
-        <View style={styles.mainContent}>
+        <View
+          style={styles.mainContent}
+          onLayout={(event) => {
+            mainContentY.current = event.nativeEvent.layout.y;
+          }}
+        >
           <Text style={styles.pageTitle}>
             What do you need{'\n'}help with?
           </Text>
 
-          <QuickBookingCard onBookNowPress={() => navigateToBooking()} />
+          {/* Quick Booking */}
+          <QuickBookingCard
+            onBookNowPress={scrollToServices}
+          />
 
-          <View style={styles.servicesHeader}>
+          <View
+            style={styles.servicesHeader}
+            onLayout={(event) => {
+              servicesY.current = event.nativeEvent.layout.y;
+            }}
+          >
             <Text style={styles.sectionTitle}>Services</Text>
             <Text style={styles.hourlyRateLabel}>Hourly rate</Text>
           </View>
