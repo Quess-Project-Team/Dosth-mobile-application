@@ -10,17 +10,18 @@ import {
 export const styles = StyleSheet.create({
   wrapper: {
     width: '31%',
+    flexShrink: 0,
   },
 
-card: {
+  card: {
     flex: 1,
     minHeight: 132,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: BORDER_RADIUS.lg,
-},
+  },
 
-iconContainer: {
+  iconContainer: {
     width: 52,
     height: 52,
     borderRadius: BORDER_RADIUS.lg,
@@ -28,9 +29,9 @@ iconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.sm,
-},
+  },
 
-title: {
+  title: {
     fontSize: 13,
     fontWeight: '700',
     color: '#392276',
@@ -38,12 +39,14 @@ title: {
     marginBottom: 4,
     minHeight: 34,
     textAlignVertical: 'center',
-},
+    width: '100%',
+    lineHeight: 17,
+  },
 
-rate: {
+  rate: {
     fontSize: 11,
     fontWeight: '500',
     color: '#6B6478',
     textAlign: 'center',
-},
+  },
 });
