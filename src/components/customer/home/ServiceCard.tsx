@@ -7,7 +7,12 @@ import {
   Text,
   View,
 } from 'react-native';
-import { getServiceImage } from '../../../constants/serviceImages';
+import {
+  getServiceImage,
+  INSTANT_HELP_IMAGES,
+} from '../../../constants/serviceImages';
+
+import RotatingServiceImage from './RotatingServiceImage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AppCard from '../../common/AppCard';
 type ServiceIconName = React.ComponentProps<
@@ -52,7 +57,12 @@ export default function ServiceCard({
         elevated={false}
       >
         <View style={styles.iconContainer}>
-          {serviceImage ? (
+          {isInstantHelp ? (
+            <RotatingServiceImage
+              images={INSTANT_HELP_IMAGES}
+              intervalMs={3000}
+            />
+          ) : serviceImage ? (
             <Image
               source={serviceImage}
               style={styles.serviceImage}
