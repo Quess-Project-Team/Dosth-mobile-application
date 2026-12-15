@@ -2,10 +2,12 @@ import React from 'react';
 import { styles } from '../../../styles/customer/serviceCard.styles';
 import { COLORS } from '../../../constants/theme';
 import {
+  Image,
   Pressable,
   Text,
   View,
 } from 'react-native';
+import { getServiceImage } from '../../../constants/serviceImages';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AppCard from '../../common/AppCard';
 type ServiceIconName = React.ComponentProps<
@@ -25,6 +27,8 @@ export default function ServiceCard({
   icon,
   onPress,
 }: ServiceCardProps) {
+  const serviceImage = getServiceImage(title);
+
   return (
     <Pressable
       style={styles.wrapper}
@@ -38,13 +42,22 @@ export default function ServiceCard({
         bordered
         elevated={false}
       >
-        <View style={styles.iconContainer}>
-          <Ionicons
-            name={icon}
-            size={28}
-            color="#6D4DB3"
-          />
-        </View>
+<View style={styles.iconContainer}>
+  {serviceImage ? (
+    <Image
+      source={serviceImage}
+      style={styles.serviceImage}
+      resizeMode="contain"
+      accessible={false}
+    />
+  ) : (
+    <Ionicons
+      name={icon}
+      size={28}
+      color="#6D4DB3"
+    />
+  )}
+</View>
 
         <Text
           style={styles.title}
