@@ -18,8 +18,7 @@ import {
   Animated,
   Easing,
 } from 'react-native';
-
-import { router, useNavigation } from 'expo-router';
+import { router, useNavigation, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -139,7 +138,22 @@ export default function CustomerHomeScreen() {
   const [notificationsError, setNotificationsError] = useState('');
 
   const navigation = useNavigation<any>();
+  useFocusEffect(
+    useCallback(() => {
+      setIsBottomNavVisible(true);
 
+      return () => {
+        bottomNavTranslateY.stopAnimation();
+        bottomNavTranslateY.setValue(0);
+
+        setIsBottomNavVisible(true);
+
+        navigation.setOptions({
+          tabBarStyle: tabStyles.tabBar,
+        });
+      };
+    }, [navigation, bottomNavTranslateY])
+  );
   useEffect(() => {
     bottomNavTranslateY.stopAnimation();
 
