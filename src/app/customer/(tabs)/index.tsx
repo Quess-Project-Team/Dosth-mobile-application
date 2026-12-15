@@ -13,9 +13,12 @@ import {
   Text,
   TextInput,
   View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  Animated,
+  Easing,
 } from 'react-native';
-
-import { router, useNavigation } from 'expo-router';
+import { router, useNavigation, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -65,7 +68,41 @@ export default function CustomerHomeScreen() {
     useRef<React.ComponentRef<typeof View>>(null);
 
   const [isSearchSticky, setIsSearchSticky] = useState(false);
+  const [isBottomNavVisible, setIsBottomNavVisible] = useState(true);
+  const lastScrollY = useRef(0);
+  const bottomNavTranslateY = useRef(
+    new Animated.Value(0)
+  ).current;
 
+  const bottomNavHeight = tabStyles.tabBar.height;
+  const handleHomeScroll = (
+    event: NativeSyntheticEvent<NativeScrollEvent>
+  ) => {
+    const scrollY = Math.max(
+      0,
+      event.nativeEvent.contentOffset.y
+    );
+
+    const stickyThreshold =
+      mainContentY.current - stickySearchHeight.current;
+
+    setIsSearchSticky(
+      stickyThreshold > 0 && scrollY >= stickyThreshold
+    );
+
+    const scrollDifference = scrollY - lastScrollY.current;
+
+    if (scrollY <= 20) {
+      setIsBottomNavVisible(true);
+      lastScrollY.current = scrollY;
+      return;
+    }
+
+    if (Math.abs(scrollDifference) >= 10) {
+      setIsBottomNavVisible(scrollDifference < 0);
+      lastScrollY.current = scrollY;
+    }
+  };
   const scrollToServices = () => {
     scrollViewRef.current?.scrollTo({
       y: Math.max(
@@ -101,20 +138,85 @@ export default function CustomerHomeScreen() {
   const [notificationsError, setNotificationsError] = useState('');
 
   const navigation = useNavigation<any>();
+  useFocusEffect(
+    useCallback(() => {
+      setIsBottomNavVisible(true);
 
+      return () => {
+        bottomNavTranslateY.stopAnimation();
+        bottomNavTranslateY.setValue(0);
+
+        setIsBottomNavVisible(true);
+
+        navigation.setOptions({
+          tabBarStyle: tabStyles.tabBar,
+        });
+      };
+    }, [navigation, bottomNavTranslateY])
+  );
   useEffect(() => {
+    bottomNavTranslateY.stopAnimation();
+
+    if (addressModalVisible) {
+      navigation.setOptions({
+        tabBarStyle: { display: 'none' },
+      });
+
+      bottomNavTranslateY.setValue(bottomNavHeight + 16);
+      return;
+    }
+
     navigation.setOptions({
-      tabBarStyle: addressModalVisible
-        ? { display: 'none' }
-        : tabStyles.tabBar,
+      tabBarStyle: [
+        tabStyles.tabBar,
+        {
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          transform: [
+            { translateY: bottomNavTranslateY },
+          ],
+        },
+      ],
     });
 
+    const animation = Animated.timing(
+      bottomNavTranslateY,
+      {
+        toValue: isBottomNavVisible
+          ? 0
+          : bottomNavHeight + 16,
+        duration: 200,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: Platform.OS !== 'web',
+      }
+    );
+
+    animation.start(({ finished }) => {
+      if (finished && !isBottomNavVisible) {
+        navigation.setOptions({
+          tabBarStyle: { display: 'none' },
+        });
+      }
+    });
+
+    return () => animation.stop();
+  }, [
+    addressModalVisible,
+    isBottomNavVisible,
+    navigation,
+    bottomNavTranslateY,
+    bottomNavHeight,
+  ]);
+
+  useEffect(() => {
     return () => {
       navigation.setOptions({
         tabBarStyle: tabStyles.tabBar,
       });
     };
-  }, [addressModalVisible, navigation]);
+  }, [navigation]);
 
 
   const loadHomeData = useCallback(async () => {
@@ -319,16 +421,7 @@ export default function CustomerHomeScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         scrollEventThrottle={16}
-        onScroll={(event) => {
-          const scrollY = event.nativeEvent.contentOffset.y;
-
-          const stickyThreshold =
-            mainContentY.current - stickySearchHeight.current;
-
-          setIsSearchSticky(
-            stickyThreshold > 0 && scrollY >= stickyThreshold
-          );
-        }}
+        onScroll={handleHomeScroll}
       >
         <CustomerHeader
           serviceAddress={formattedAddress}
@@ -372,7 +465,10 @@ export default function CustomerHomeScreen() {
 
         <BlurTargetView
           ref={blurTargetRef}
-          style={styles.mainContent}
+          style={[
+            styles.mainContent,
+            { paddingBottom: bottomNavHeight + 24 },
+          ]}
           onLayout={(event) => {
             mainContentY.current = event.nativeEvent.layout.y;
           }}
