@@ -18,17 +18,26 @@ export const styles = StyleSheet.create({
     },
 
     scrollContent: {
-        paddingBottom: SPACING.lg,
+        flexGrow: 1,
+        backgroundColor: '#392276',
+    },
+
+    stickySearchContainer: {
+        backgroundColor: '#392276',
+        paddingHorizontal: SPACING.md,
+        paddingTop: 16,
+        paddingBottom: 16,
     },
 
     mainContent: {
+        flexGrow: 1,
         paddingHorizontal: SPACING.md,
         paddingTop: 24,
-        paddingBottom: 52,
+        paddingBottom: 52 + SPACING.lg,
         backgroundColor: '#F8F6FC',
         borderTopLeftRadius: 32,
         borderTopRightRadius: 32,
-        marginTop: -32,
+        marginTop: 0,
     },
 
     pageTitle: {
