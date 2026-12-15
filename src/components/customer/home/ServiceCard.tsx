@@ -7,7 +7,12 @@ import {
   Text,
   View,
 } from 'react-native';
-import { getServiceImage } from '../../../constants/serviceImages';
+import {
+  getServiceImage,
+  INSTANT_HELP_IMAGES,
+} from '../../../constants/serviceImages';
+
+import RotatingServiceImage from './RotatingServiceImage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AppCard from '../../common/AppCard';
 type ServiceIconName = React.ComponentProps<
@@ -29,12 +34,21 @@ export default function ServiceCard({
 }: ServiceCardProps) {
   const serviceImage = getServiceImage(title);
 
+  const isInstantHelp = title
+    .trim()
+    .toLowerCase()
+    .includes('emerg');
+
+  const displayTitle = isInstantHelp
+    ? 'Instant Help by Dosth'
+    : title;
+
   return (
     <Pressable
       style={styles.wrapper}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${rate} per hour`}
+      accessibilityLabel={`${displayTitle}, ${rate} per hour`}
     >
       <AppCard
         style={styles.card}
@@ -42,28 +56,33 @@ export default function ServiceCard({
         bordered
         elevated={false}
       >
-<View style={styles.iconContainer}>
-  {serviceImage ? (
-    <Image
-      source={serviceImage}
-      style={styles.serviceImage}
-      resizeMode="contain"
-      accessible={false}
-    />
-  ) : (
-    <Ionicons
-      name={icon}
-      size={28}
-      color="#6D4DB3"
-    />
-  )}
-</View>
+        <View style={styles.iconContainer}>
+          {isInstantHelp ? (
+            <RotatingServiceImage
+              images={INSTANT_HELP_IMAGES}
+              intervalMs={3000}
+            />
+          ) : serviceImage ? (
+            <Image
+              source={serviceImage}
+              style={styles.serviceImage}
+              resizeMode="contain"
+              accessible={false}
+            />
+          ) : (
+            <Ionicons
+              name={icon}
+              size={28}
+              color="#6D4DB3"
+            />
+          )}
+        </View>
 
         <Text
           style={styles.title}
-          numberOfLines={2}
+          numberOfLines={isInstantHelp ? 3 : 2}
         >
-          {title}
+          {displayTitle}
         </Text>
 
         <Text style={styles.rate}>
