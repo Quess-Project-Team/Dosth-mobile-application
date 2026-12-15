@@ -12,22 +12,23 @@ export const styles = StyleSheet.create({
     width: '31%',
   },
 
-  card: {
+card: {
     flex: 1,
-    minHeight: 120,
-    justifyContent: 'space-between',
+    minHeight: 132,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: BORDER_RADIUS.lg,
-  },
+},
 
-  iconContainer: {
-    width: 36,
-    height: 36,
-    borderRadius: BORDER_RADIUS.md,
+iconContainer: {
+    width: 52,
+    height: 52,
+    borderRadius: BORDER_RADIUS.lg,
     backgroundColor: '#EDE5FA',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.sm,
-  },
+},
 
   title: {
     fontSize: 15,
