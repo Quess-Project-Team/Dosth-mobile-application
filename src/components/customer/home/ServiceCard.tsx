@@ -34,14 +34,14 @@ export default function ServiceCard({
     >
       <AppCard
         style={styles.card}
-        padding={12}
+        padding={8}
         bordered
         elevated={false}
       >
         <View style={styles.iconContainer}>
           <Ionicons
             name={icon}
-            size={22}
+            size={28}
             color="#6D4DB3"
           />
         </View>

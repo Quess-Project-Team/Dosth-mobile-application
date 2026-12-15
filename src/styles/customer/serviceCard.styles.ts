@@ -9,20 +9,22 @@ import {
 
 export const styles = StyleSheet.create({
   wrapper: {
-    width: '48%',
+    width: '31%',
+    flexShrink: 0,
   },
 
   card: {
     flex: 1,
-    minHeight: 120,
-    justifyContent: 'space-between',
+    minHeight: 132,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: BORDER_RADIUS.lg,
   },
 
   iconContainer: {
-    width: 36,
-    height: 36,
-    borderRadius: BORDER_RADIUS.md,
+    width: 52,
+    height: 52,
+    borderRadius: BORDER_RADIUS.lg,
     backgroundColor: '#EDE5FA',
     alignItems: 'center',
     justifyContent: 'center',
@@ -30,15 +32,21 @@ export const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: '700',
     color: '#392276',
-    marginBottom: 3,
+    textAlign: 'center',
+    marginBottom: 4,
+    minHeight: 34,
+    textAlignVertical: 'center',
+    width: '100%',
+    lineHeight: 17,
   },
 
   rate: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '500',
     color: '#6B6478',
+    textAlign: 'center',
   },
 });
