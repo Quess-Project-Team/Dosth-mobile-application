@@ -30,16 +30,20 @@ iconContainer: {
     marginBottom: SPACING.sm,
 },
 
-  title: {
-    fontSize: 15,
+title: {
+    fontSize: 13,
     fontWeight: '700',
     color: '#392276',
-    marginBottom: 3,
-  },
+    textAlign: 'center',
+    marginBottom: 4,
+    minHeight: 34,
+    textAlignVertical: 'center',
+},
 
-  rate: {
-    fontSize: 12,
+rate: {
+    fontSize: 11,
     fontWeight: '500',
     color: '#6B6478',
-  },
+    textAlign: 'center',
+},
 });
