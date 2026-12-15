@@ -58,10 +58,17 @@ export default function CustomerHomeScreen() {
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const mainContentY = useRef(0);
   const servicesY = useRef(0);
+  const stickySearchHeight = useRef(0);
 
   const scrollToServices = () => {
     scrollViewRef.current?.scrollTo({
-      y: Math.max(0, mainContentY.current + servicesY.current - 8),
+      y: Math.max(
+        0,
+        mainContentY.current +
+        servicesY.current -
+        stickySearchHeight.current -
+        8
+      ),
       animated: true,
     });
   };
@@ -301,6 +308,7 @@ export default function CustomerHomeScreen() {
         ref={scrollViewRef}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
+        stickyHeaderIndices={[1]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -311,14 +319,18 @@ export default function CustomerHomeScreen() {
           onLocationPress={() => setAddressModalVisible(true)}
         />
 
-        <View style={styles.stickySearchContainer}>
+        <View
+          style={styles.stickySearchContainer}
+          onLayout={(event) => {
+            stickySearchHeight.current =
+              event.nativeEvent.layout.height;
+          }}
+        >
           <ServiceSearchBar
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
         </View>
-
-
 
         <View
           style={styles.mainContent}
