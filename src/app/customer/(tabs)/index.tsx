@@ -135,17 +135,24 @@ export default function CustomerHomeScreen() {
 
   useEffect(() => {
     navigation.setOptions({
-      tabBarStyle: addressModalVisible
-        ? { display: 'none' }
-        : tabStyles.tabBar,
+      tabBarStyle:
+        addressModalVisible || !isBottomNavVisible
+          ? { display: 'none' }
+          : tabStyles.tabBar,
     });
+  }, [
+    addressModalVisible,
+    isBottomNavVisible,
+    navigation,
+  ]);
 
+  useEffect(() => {
     return () => {
       navigation.setOptions({
         tabBarStyle: tabStyles.tabBar,
       });
     };
-  }, [addressModalVisible, navigation]);
+  }, [navigation]);
 
 
   const loadHomeData = useCallback(async () => {
