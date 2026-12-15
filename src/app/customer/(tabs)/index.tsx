@@ -398,11 +398,16 @@ export default function CustomerHomeScreen() {
       },
     });
   };
-  const filteredCategories = categories.filter((category) =>
-    category.name
-      .toLowerCase()
-      .includes(searchQuery.trim().toLowerCase())
-  );
+  const filteredCategories = categories.filter((category) => {
+    const name = category.name.toLowerCase();
+    const query = searchQuery.trim().toLowerCase();
+
+    const searchableName = name.includes('emerg')
+      ? `${name} instant help by dosth`
+      : name;
+
+    return searchableName.includes(query);
+  });
 
   const formattedAddress = selectedAddress
     ? `${selectedAddress.label}: ${selectedAddress.addressLine1}, ${selectedAddress.city}`
