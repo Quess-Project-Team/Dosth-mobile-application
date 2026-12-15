@@ -9,7 +9,7 @@ import {
 
 export const styles = StyleSheet.create({
   wrapper: {
-    width: '48%',
+    width: '31%',
   },
 
   card: {

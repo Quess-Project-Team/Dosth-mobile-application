@@ -22,27 +22,27 @@ export const styles = StyleSheet.create({
         backgroundColor: '#392276',
     },
 
-stickySearchContainer: {
-    backgroundColor: '#392276',
-    paddingHorizontal: SPACING.md,
-    paddingTop: 16,
-    paddingBottom: 16,
-    position: 'relative',
-    overflow: 'hidden',
-},
+    stickySearchContainer: {
+        backgroundColor: '#392276',
+        paddingHorizontal: SPACING.md,
+        paddingTop: 16,
+        paddingBottom: 16,
+        position: 'relative',
+        overflow: 'hidden',
+    },
 
-stickySearchContainerActive: {
-    backgroundColor: 'transparent',
-},
+    stickySearchContainerActive: {
+        backgroundColor: 'transparent',
+    },
 
-stickySearchBlur: {
-    ...StyleSheet.absoluteFill,
-},
+    stickySearchBlur: {
+        ...StyleSheet.absoluteFill,
+    },
 
-stickySearchTint: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-},
+    stickySearchTint: {
+        ...StyleSheet.absoluteFill,
+        backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    },
 
     mainContent: {
         flexGrow: 1,
@@ -84,7 +84,8 @@ stickySearchTint: {
     servicesGrid: {
         flexDirection: 'row',
         flexWrap: 'wrap',
-        justifyContent: 'space-between',
+        justifyContent: 'flex-start',
+        columnGap: '3.5%',
         rowGap: 12,
         marginBottom: SPACING.md,
     },
