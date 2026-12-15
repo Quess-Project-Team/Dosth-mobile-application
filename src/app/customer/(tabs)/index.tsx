@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { styles } from '../../../styles/customer/customerHome.styles';
 import { styles as tabStyles } from '../../../styles/customer/customerTabs.styles';
+import { BlurView, BlurTargetView } from 'expo-blur';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -20,6 +21,7 @@ import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import CustomerHeader from '../../../components/customer/home/CustomerHeader';
+import ServiceSearchBar from '../../../components/customer/home/ServiceSearchBar';
 import QuickBookingCard from '../../../components/customer/home/QuickBookingCard';
 import ServiceCard from '../../../components/customer/home/ServiceCard';
 import BrowseHelpersCard from '../../../components/customer/home/BrowseHelpersCard';
@@ -57,10 +59,22 @@ export default function CustomerHomeScreen() {
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const mainContentY = useRef(0);
   const servicesY = useRef(0);
+  const stickySearchHeight = useRef(0);
+
+  const blurTargetRef =
+    useRef<React.ComponentRef<typeof View>>(null);
+
+  const [isSearchSticky, setIsSearchSticky] = useState(false);
 
   const scrollToServices = () => {
     scrollViewRef.current?.scrollTo({
-      y: Math.max(0, mainContentY.current + servicesY.current - 8),
+      y: Math.max(
+        0,
+        mainContentY.current +
+        servicesY.current -
+        stickySearchHeight.current -
+        8
+      ),
       animated: true,
     });
   };
@@ -300,21 +314,64 @@ export default function CustomerHomeScreen() {
         ref={scrollViewRef}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
+        stickyHeaderIndices={[1]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        scrollEventThrottle={16}
+        onScroll={(event) => {
+          const scrollY = event.nativeEvent.contentOffset.y;
+
+          const stickyThreshold =
+            mainContentY.current - stickySearchHeight.current;
+
+          setIsSearchSticky(
+            stickyThreshold > 0 && scrollY >= stickyThreshold
+          );
+        }}
       >
         <CustomerHeader
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
           serviceAddress={formattedAddress}
           onNotificationPress={() => void openNotifications()}
           onLocationPress={() => setAddressModalVisible(true)}
         />
 
-        
-
         <View
+          style={[
+            styles.stickySearchContainer,
+            isSearchSticky && styles.stickySearchContainerActive,
+          ]}
+          onLayout={(event) => {
+            stickySearchHeight.current =
+              event.nativeEvent.layout.height;
+          }}
+        >
+          {isSearchSticky && (
+            <>
+              <BlurView
+                blurTarget={blurTargetRef}
+                intensity={65}
+                tint="light"
+                blurMethod="dimezisBlurViewSdk31Plus"
+                style={styles.stickySearchBlur}
+                pointerEvents="none"
+              />
+
+              <View
+                style={styles.stickySearchTint}
+                pointerEvents="none"
+              />
+            </>
+          )}
+
+          <ServiceSearchBar
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+          />
+        </View>
+
+        <BlurTargetView
+          ref={blurTargetRef}
           style={styles.mainContent}
           onLayout={(event) => {
             mainContentY.current = event.nativeEvent.layout.y;
@@ -344,258 +401,258 @@ export default function CustomerHomeScreen() {
             <Text style={styles.hourlyRateLabel}>Hourly rate</Text>
           </View>
 
-        {isLoadingCategories ? (
-          <View style={localStyles.centerState}>
-            <ActivityIndicator size="small" color={COLORS.primary} />
-            <Text style={localStyles.stateText}>Loading services...</Text>
-          </View>
-        ) : categoriesError ? (
-          <View style={localStyles.centerState}>
-            <Text style={localStyles.errorText}>{categoriesError}</Text>
-            <Pressable onPress={() => void loadHomeData()} style={localStyles.retryButton}>
-              <Text style={localStyles.retryText}>Retry</Text>
-            </Pressable>
-          </View>
-        ) : categories.length === 0 ? (
-          <View style={localStyles.centerState}>
-            <Text style={localStyles.stateText}>
-              No active services available right now.
-            </Text>
-          </View>
-        ) : filteredCategories.length === 0 ? (
-          <View style={localStyles.searchEmptyState}>
-            <View style={localStyles.searchEmptyIcon}>
-              <Ionicons
-                name="search-outline"
-                size={36}
-                color={COLORS.primary}
-              />
+          {isLoadingCategories ? (
+            <View style={localStyles.centerState}>
+              <ActivityIndicator size="small" color={COLORS.primary} />
+              <Text style={localStyles.stateText}>Loading services...</Text>
             </View>
-
-            <Text style={localStyles.searchEmptyTitle}>
-              No services found
-            </Text>
-
-            <Text style={localStyles.stateText}>
-              Try searching with a different keyword.
-            </Text>
-
-            <Pressable
-              style={localStyles.searchClearButton}
-              onPress={() => setSearchQuery('')}
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
-            >
-              <Text style={localStyles.retryText}>
-                Clear search
+          ) : categoriesError ? (
+            <View style={localStyles.centerState}>
+              <Text style={localStyles.errorText}>{categoriesError}</Text>
+              <Pressable onPress={() => void loadHomeData()} style={localStyles.retryButton}>
+                <Text style={localStyles.retryText}>Retry</Text>
+              </Pressable>
+            </View>
+          ) : categories.length === 0 ? (
+            <View style={localStyles.centerState}>
+              <Text style={localStyles.stateText}>
+                No active services available right now.
               </Text>
-            </Pressable>
-          </View>
-        ) : (
-          <View style={styles.servicesGrid}>
-            {filteredCategories.map((category) => (
-              <ServiceCard
-                key={category.id}
-                title={category.name}
-                rate={`₹${Math.round(category.startingHourlyRate)}`}
-                icon={getCategoryIcon(category.name)}
-                onPress={() => navigateToBooking(category)}
-              />
-            ))}
-          </View>
-        )}
-
-        {!isSearching && (
-          <BrowseHelpersCard
-            onPress={() => {
-              releaseNavigationFocus();
-              router.push('/customer/cleaning-helpers');
-            }}
-          />
-        )}
-      </View>
-    </ScrollView>
-
-    {/* Saved Addresses Modal */ }
-  <Modal
-    visible={addressModalVisible}
-    animationType="slide"
-    transparent
-    statusBarTranslucent
-    navigationBarTranslucent
-    onRequestClose={() => setAddressModalVisible(false)}
-  >
-    <KeyboardAvoidingView
-      style={localStyles.modalBackdrop}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <View style={localStyles.modalSheet}>
-        <View style={localStyles.modalHeader}>
-          <Text style={localStyles.modalTitle}>Service Addresses</Text>
-          <Pressable onPress={() => setAddressModalVisible(false)}>
-            <Ionicons name="close" size={24} color={COLORS.text} />
-          </Pressable>
-        </View>
-
-        <ScrollView
-          style={localStyles.modalScroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {addresses.map((addr) => {
-            const isSelected = selectedAddress?.id === addr.id;
-
-            return (
-              <View
-                key={addr.id}
-                style={[
-                  localStyles.addressItem,
-                  isSelected && localStyles.addressItemSelected,
-                ]}
-              >
-                <Pressable
-                  style={localStyles.addressInfo}
-                  onPress={() => {
-                    setSelectedAddress(addr);
-                    setAddressModalVisible(false);
-                  }}
-                >
-                  <Text style={localStyles.addressLabel}>
-                    {addr.label} {addr.isDefault ? '(Default)' : ''}
-                  </Text>
-
-                  <Text style={localStyles.addressText}>
-                    {addr.addressLine1}, {addr.city} - {addr.postalCode}
-                  </Text>
-                </Pressable>
-
-                <View style={localStyles.addressActions}>
-                  <Pressable
-                    style={localStyles.editButton}
-                    onPress={() => handleEditAddress(addr)}
-                    hitSlop={8}
-                  >
-                    <Ionicons name="pencil-outline" size={19} color="#22C55E" />
-                  </Pressable>
-
-                  <Pressable
-                    style={localStyles.deleteButton}
-                    onPress={() => void handleDeleteAddress(addr.id)}
-                    hitSlop={8}
-                  >
-                    <Ionicons name="trash-outline" size={19} color="#EF4444" />
-                  </Pressable>
-                </View>
+            </View>
+          ) : filteredCategories.length === 0 ? (
+            <View style={localStyles.searchEmptyState}>
+              <View style={localStyles.searchEmptyIcon}>
+                <Ionicons
+                  name="search-outline"
+                  size={36}
+                  color={COLORS.primary}
+                />
               </View>
-            );
-          })}
 
-          <Text style={localStyles.subHeading}>
-            {editingAddressId !== null ? 'Edit Address' : 'Add New Address'}
-          </Text>
+              <Text style={localStyles.searchEmptyTitle}>
+                No services found
+              </Text>
 
-          <TextInput
-            style={localStyles.input}
-            placeholder="Label (e.g. HOME, WORK)"
-            value={newLabel}
-            onChangeText={setNewLabel}
-          />
-          <TextInput
-            style={localStyles.input}
-            placeholder="Address line 1 (House, street, area)"
-            value={newLine1}
-            onChangeText={setNewLine1}
-          />
-          <TextInput
-            style={localStyles.input}
-            placeholder="City"
-            value={newCity}
-            onChangeText={(value) => {
-              setNewCity(value.replace(/[^a-zA-Z\s'-]/g, ''));
-            }}
-            autoCapitalize="words"
-          />
-          <TextInput
-            style={localStyles.input}
-            placeholder="Postal code"
-            value={newPostalCode}
-            onChangeText={(value) => {
-              setNewPostalCode(value.replace(/\D/g, '').slice(0, 6));
-            }}
-            keyboardType="number-pad"
-            maxLength={6}
-          />
-          {false && (
-            <View style={localStyles.coordRow}>
-              <TextInput
-                style={[localStyles.input, localStyles.coordInput]}
-                placeholder="Latitude"
-                value={newLatitude}
-                onChangeText={setNewLatitude}
-                keyboardType="numeric"
-              />
-              <TextInput
-                style={[localStyles.input, localStyles.coordInput]}
-                placeholder="Longitude"
-                value={newLongitude}
-                onChangeText={setNewLongitude}
-                keyboardType="numeric"
-              />
+              <Text style={localStyles.stateText}>
+                Try searching with a different keyword.
+              </Text>
+
+              <Pressable
+                style={localStyles.searchClearButton}
+                onPress={() => setSearchQuery('')}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+              >
+                <Text style={localStyles.retryText}>
+                  Clear search
+                </Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={styles.servicesGrid}>
+              {filteredCategories.map((category) => (
+                <ServiceCard
+                  key={category.id}
+                  title={category.name}
+                  rate={`₹${Math.round(category.startingHourlyRate)}`}
+                  icon={getCategoryIcon(category.name)}
+                  onPress={() => navigateToBooking(category)}
+                />
+              ))}
             </View>
           )}
 
-          <AppButton
-            title={editingAddressId !== null ? 'Update Address' : 'Validate & Save Address'}
-            onPress={() => void handleAddAddress()}
-            loading={isSavingAddress}
-            disabled={isSavingAddress}
-            fullWidth
-          />
-        </ScrollView>
-      </View>
-    </KeyboardAvoidingView>
-  </Modal>
-
-  {/* Notifications Modal */ }
-  <Modal
-    visible={notificationsModalVisible}
-    animationType="slide"
-    transparent
-    onRequestClose={() => setNotificationsModalVisible(false)}
-  >
-    <View style={localStyles.modalBackdrop}>
-      <View style={localStyles.modalSheet}>
-        <View style={localStyles.modalHeader}>
-          <Text style={localStyles.modalTitle}>Notifications</Text>
-          <Pressable onPress={() => setNotificationsModalVisible(false)}>
-            <Ionicons name="close" size={24} color={COLORS.text} />
-          </Pressable>
-        </View>
-
-        <ScrollView style={localStyles.modalScroll} showsVerticalScrollIndicator={false}>
-          {isLoadingNotifications ? (
-            <ActivityIndicator size="small" color={COLORS.primary} />
-          ) : notificationsError ? (
-            <Text style={localStyles.errorText}>{notificationsError}</Text>
-          ) : notifications.length === 0 ? (
-            <Text style={localStyles.stateText}>No notifications yet.</Text>
-          ) : (
-            notifications.map((n) => (
-              <View key={n.id} style={localStyles.notificationItem}>
-                <Text style={localStyles.notificationTitle}>
-                  {n.eventType} {n.bookingId ? `· Booking #${n.bookingId}` : ''}
-                </Text>
-                <Text style={localStyles.notificationMeta}>
-                  {n.channel} · {n.status} · {new Date(n.createdAt).toLocaleString()}
-                </Text>
-              </View>
-            ))
+          {!isSearching && (
+            <BrowseHelpersCard
+              onPress={() => {
+                releaseNavigationFocus();
+                router.push('/customer/cleaning-helpers');
+              }}
+            />
           )}
-        </ScrollView>
-      </View>
-    </View>
-  </Modal>
-  </SafeAreaView >
+        </BlurTargetView>
+      </ScrollView>
+
+      {/* Saved Addresses Modal */}
+      <Modal
+        visible={addressModalVisible}
+        animationType="slide"
+        transparent
+        statusBarTranslucent
+        navigationBarTranslucent
+        onRequestClose={() => setAddressModalVisible(false)}
+      >
+        <KeyboardAvoidingView
+          style={localStyles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <View style={localStyles.modalSheet}>
+            <View style={localStyles.modalHeader}>
+              <Text style={localStyles.modalTitle}>Service Addresses</Text>
+              <Pressable onPress={() => setAddressModalVisible(false)}>
+                <Ionicons name="close" size={24} color={COLORS.text} />
+              </Pressable>
+            </View>
+
+            <ScrollView
+              style={localStyles.modalScroll}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {addresses.map((addr) => {
+                const isSelected = selectedAddress?.id === addr.id;
+
+                return (
+                  <View
+                    key={addr.id}
+                    style={[
+                      localStyles.addressItem,
+                      isSelected && localStyles.addressItemSelected,
+                    ]}
+                  >
+                    <Pressable
+                      style={localStyles.addressInfo}
+                      onPress={() => {
+                        setSelectedAddress(addr);
+                        setAddressModalVisible(false);
+                      }}
+                    >
+                      <Text style={localStyles.addressLabel}>
+                        {addr.label} {addr.isDefault ? '(Default)' : ''}
+                      </Text>
+
+                      <Text style={localStyles.addressText}>
+                        {addr.addressLine1}, {addr.city} - {addr.postalCode}
+                      </Text>
+                    </Pressable>
+
+                    <View style={localStyles.addressActions}>
+                      <Pressable
+                        style={localStyles.editButton}
+                        onPress={() => handleEditAddress(addr)}
+                        hitSlop={8}
+                      >
+                        <Ionicons name="pencil-outline" size={19} color="#22C55E" />
+                      </Pressable>
+
+                      <Pressable
+                        style={localStyles.deleteButton}
+                        onPress={() => void handleDeleteAddress(addr.id)}
+                        hitSlop={8}
+                      >
+                        <Ionicons name="trash-outline" size={19} color="#EF4444" />
+                      </Pressable>
+                    </View>
+                  </View>
+                );
+              })}
+
+              <Text style={localStyles.subHeading}>
+                {editingAddressId !== null ? 'Edit Address' : 'Add New Address'}
+              </Text>
+
+              <TextInput
+                style={localStyles.input}
+                placeholder="Label (e.g. HOME, WORK)"
+                value={newLabel}
+                onChangeText={setNewLabel}
+              />
+              <TextInput
+                style={localStyles.input}
+                placeholder="Address line 1 (House, street, area)"
+                value={newLine1}
+                onChangeText={setNewLine1}
+              />
+              <TextInput
+                style={localStyles.input}
+                placeholder="City"
+                value={newCity}
+                onChangeText={(value) => {
+                  setNewCity(value.replace(/[^a-zA-Z\s'-]/g, ''));
+                }}
+                autoCapitalize="words"
+              />
+              <TextInput
+                style={localStyles.input}
+                placeholder="Postal code"
+                value={newPostalCode}
+                onChangeText={(value) => {
+                  setNewPostalCode(value.replace(/\D/g, '').slice(0, 6));
+                }}
+                keyboardType="number-pad"
+                maxLength={6}
+              />
+              {false && (
+                <View style={localStyles.coordRow}>
+                  <TextInput
+                    style={[localStyles.input, localStyles.coordInput]}
+                    placeholder="Latitude"
+                    value={newLatitude}
+                    onChangeText={setNewLatitude}
+                    keyboardType="numeric"
+                  />
+                  <TextInput
+                    style={[localStyles.input, localStyles.coordInput]}
+                    placeholder="Longitude"
+                    value={newLongitude}
+                    onChangeText={setNewLongitude}
+                    keyboardType="numeric"
+                  />
+                </View>
+              )}
+
+              <AppButton
+                title={editingAddressId !== null ? 'Update Address' : 'Validate & Save Address'}
+                onPress={() => void handleAddAddress()}
+                loading={isSavingAddress}
+                disabled={isSavingAddress}
+                fullWidth
+              />
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Notifications Modal */}
+      <Modal
+        visible={notificationsModalVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setNotificationsModalVisible(false)}
+      >
+        <View style={localStyles.modalBackdrop}>
+          <View style={localStyles.modalSheet}>
+            <View style={localStyles.modalHeader}>
+              <Text style={localStyles.modalTitle}>Notifications</Text>
+              <Pressable onPress={() => setNotificationsModalVisible(false)}>
+                <Ionicons name="close" size={24} color={COLORS.text} />
+              </Pressable>
+            </View>
+
+            <ScrollView style={localStyles.modalScroll} showsVerticalScrollIndicator={false}>
+              {isLoadingNotifications ? (
+                <ActivityIndicator size="small" color={COLORS.primary} />
+              ) : notificationsError ? (
+                <Text style={localStyles.errorText}>{notificationsError}</Text>
+              ) : notifications.length === 0 ? (
+                <Text style={localStyles.stateText}>No notifications yet.</Text>
+              ) : (
+                notifications.map((n) => (
+                  <View key={n.id} style={localStyles.notificationItem}>
+                    <Text style={localStyles.notificationTitle}>
+                      {n.eventType} {n.bookingId ? `· Booking #${n.bookingId}` : ''}
+                    </Text>
+                    <Text style={localStyles.notificationMeta}>
+                      {n.channel} · {n.status} · {new Date(n.createdAt).toLocaleString()}
+                    </Text>
+                  </View>
+                ))
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView >
   );
 }
 const localStyles = StyleSheet.create({

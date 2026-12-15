@@ -10,21 +10,16 @@ import {
   View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import ServiceSearchBar from './ServiceSearchBar';
 interface CustomerHeaderProps {
   serviceAddress?: string;
   onNotificationPress?: () => void;
   onLocationPress?: () => void;
-  searchQuery: string;
-  onSearchChange: (text: string) => void;
 }
 
 export default function CustomerHeader({
   serviceAddress = 'Choose your service location',
   onNotificationPress,
   onLocationPress,
-  searchQuery,
-  onSearchChange,
 }: CustomerHeaderProps) {
   const movement = useRef(new Animated.Value(0)).current;
 
@@ -85,7 +80,7 @@ export default function CustomerHeader({
   };
 
   return (
-    <View style={styles.container}>
+  <View style={[styles.container, { paddingBottom: 0 }]}>
       <Animated.View
         pointerEvents="none"
         style={[
@@ -139,14 +134,6 @@ export default function CustomerHeader({
           </Text>
         </View>
       </Pressable>
-
-      {/* Service Search Bar */}
-      <View style={{ marginTop: 16 }}>
-        <ServiceSearchBar
-          value={searchQuery}
-          onChangeText={onSearchChange}
-        />
-      </View>
     </View>
   );
 }
