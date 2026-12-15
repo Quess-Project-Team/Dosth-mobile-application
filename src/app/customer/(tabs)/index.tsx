@@ -15,6 +15,8 @@ import {
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  Animated,
+  Easing,
 } from 'react-native';
 
 import { router, useNavigation } from 'expo-router';
@@ -69,6 +71,11 @@ export default function CustomerHomeScreen() {
   const [isSearchSticky, setIsSearchSticky] = useState(false);
   const [isBottomNavVisible, setIsBottomNavVisible] = useState(true);
   const lastScrollY = useRef(0);
+  const bottomNavTranslateY = useRef(
+    new Animated.Value(0)
+  ).current;
+
+  const bottomNavHeight = tabStyles.tabBar.height;
   const handleHomeScroll = (
     event: NativeSyntheticEvent<NativeScrollEvent>
   ) => {
@@ -134,16 +141,59 @@ export default function CustomerHomeScreen() {
   const navigation = useNavigation<any>();
 
   useEffect(() => {
+    bottomNavTranslateY.stopAnimation();
+
+    if (addressModalVisible) {
+      navigation.setOptions({
+        tabBarStyle: { display: 'none' },
+      });
+
+      bottomNavTranslateY.setValue(bottomNavHeight + 16);
+      return;
+    }
+
     navigation.setOptions({
-      tabBarStyle:
-        addressModalVisible || !isBottomNavVisible
-          ? { display: 'none' }
-          : tabStyles.tabBar,
+      tabBarStyle: [
+        tabStyles.tabBar,
+        {
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          transform: [
+            { translateY: bottomNavTranslateY },
+          ],
+        },
+      ],
     });
+
+    const animation = Animated.timing(
+      bottomNavTranslateY,
+      {
+        toValue: isBottomNavVisible
+          ? 0
+          : bottomNavHeight + 16,
+        duration: 200,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: Platform.OS !== 'web',
+      }
+    );
+
+    animation.start(({ finished }) => {
+      if (finished && !isBottomNavVisible) {
+        navigation.setOptions({
+          tabBarStyle: { display: 'none' },
+        });
+      }
+    });
+
+    return () => animation.stop();
   }, [
     addressModalVisible,
     isBottomNavVisible,
     navigation,
+    bottomNavTranslateY,
+    bottomNavHeight,
   ]);
 
   useEffect(() => {
@@ -401,7 +451,10 @@ export default function CustomerHomeScreen() {
 
         <BlurTargetView
           ref={blurTargetRef}
-          style={styles.mainContent}
+          style={[
+            styles.mainContent,
+            { paddingBottom: bottomNavHeight + 24 },
+          ]}
           onLayout={(event) => {
             mainContentY.current = event.nativeEvent.layout.y;
           }}
