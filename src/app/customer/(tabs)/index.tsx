@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { styles } from '../../../styles/customer/customerHome.styles';
 import { styles as tabStyles } from '../../../styles/customer/customerTabs.styles';
+import { BlurView, BlurTargetView } from 'expo-blur';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -59,6 +60,11 @@ export default function CustomerHomeScreen() {
   const mainContentY = useRef(0);
   const servicesY = useRef(0);
   const stickySearchHeight = useRef(0);
+
+  const blurTargetRef =
+    useRef<React.ComponentRef<typeof View>>(null);
+
+  const [isSearchSticky, setIsSearchSticky] = useState(false);
 
   const scrollToServices = () => {
     scrollViewRef.current?.scrollTo({
@@ -312,6 +318,17 @@ export default function CustomerHomeScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        scrollEventThrottle={16}
+        onScroll={(event) => {
+          const scrollY = event.nativeEvent.contentOffset.y;
+
+          const stickyThreshold =
+            mainContentY.current - stickySearchHeight.current;
+
+          setIsSearchSticky(
+            stickyThreshold > 0 && scrollY >= stickyThreshold
+          );
+        }}
       >
         <CustomerHeader
           serviceAddress={formattedAddress}
@@ -320,19 +337,41 @@ export default function CustomerHomeScreen() {
         />
 
         <View
-          style={styles.stickySearchContainer}
+          style={[
+            styles.stickySearchContainer,
+            isSearchSticky && styles.stickySearchContainerActive,
+          ]}
           onLayout={(event) => {
             stickySearchHeight.current =
               event.nativeEvent.layout.height;
           }}
         >
+          {isSearchSticky && (
+            <>
+              <BlurView
+                blurTarget={blurTargetRef}
+                intensity={65}
+                tint="light"
+                blurMethod="dimezisBlurViewSdk31Plus"
+                style={styles.stickySearchBlur}
+                pointerEvents="none"
+              />
+
+              <View
+                style={styles.stickySearchTint}
+                pointerEvents="none"
+              />
+            </>
+          )}
+
           <ServiceSearchBar
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
         </View>
 
-        <View
+        <BlurTargetView
+          ref={blurTargetRef}
           style={styles.mainContent}
           onLayout={(event) => {
             mainContentY.current = event.nativeEvent.layout.y;
@@ -431,7 +470,7 @@ export default function CustomerHomeScreen() {
               }}
             />
           )}
-        </View>
+        </BlurTargetView>
       </ScrollView>
 
       {/* Saved Addresses Modal */}

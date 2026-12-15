@@ -22,12 +22,27 @@ export const styles = StyleSheet.create({
         backgroundColor: '#392276',
     },
 
-    stickySearchContainer: {
-        backgroundColor: '#392276',
-        paddingHorizontal: SPACING.md,
-        paddingTop: 16,
-        paddingBottom: 16,
-    },
+stickySearchContainer: {
+    backgroundColor: '#392276',
+    paddingHorizontal: SPACING.md,
+    paddingTop: 16,
+    paddingBottom: 16,
+    position: 'relative',
+    overflow: 'hidden',
+},
+
+stickySearchContainerActive: {
+    backgroundColor: 'transparent',
+},
+
+stickySearchBlur: {
+    ...StyleSheet.absoluteFill,
+},
+
+stickySearchTint: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+},
 
     mainContent: {
         flexGrow: 1,
