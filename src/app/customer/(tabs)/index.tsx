@@ -17,6 +17,7 @@ import {
   type NativeSyntheticEvent,
   Animated,
   Easing,
+  type ViewStyle,
 } from 'react-native';
 import { router, useNavigation, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -398,16 +399,23 @@ export default function CustomerHomeScreen() {
       },
     });
   };
-  const filteredCategories = categories.filter((category) => {
-    const name = category.name.toLowerCase();
-    const query = searchQuery.trim().toLowerCase();
+  const filteredCategories = categories
+    .filter((category) => {
+      const name = category.name.toLowerCase();
+      const query = searchQuery.trim().toLowerCase();
 
-    const searchableName = name.includes('emerg')
-      ? `${name} instant help by dosth`
-      : name;
+      const searchableName = name.includes('emerg')
+        ? `${name} instant help by dosth`
+        : name;
 
-    return searchableName.includes(query);
-  });
+      return searchableName.includes(query);
+    })
+    .sort((a, b) => {
+      const aPriority = a.name.toLowerCase().includes('emerg') ? 0 : 1;
+      const bPriority = b.name.toLowerCase().includes('emerg') ? 0 : 1;
+
+      return aPriority - bPriority;
+    });
 
   const formattedAddress = selectedAddress
     ? `${selectedAddress.label}: ${selectedAddress.addressLine1}, ${selectedAddress.city}`
@@ -421,7 +429,9 @@ export default function CustomerHomeScreen() {
         ref={scrollViewRef}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
-        stickyHeaderIndices={[1]}
+        stickyHeaderIndices={
+          Platform.OS === 'web' ? undefined : [1]
+        }
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -438,6 +448,12 @@ export default function CustomerHomeScreen() {
           style={[
             styles.stickySearchContainer,
             isSearchSticky && styles.stickySearchContainerActive,
+            Platform.OS === 'web' && ({
+              position: isSearchSticky ? 'sticky' : 'relative',
+              top: 0,
+              zIndex: 10,
+              flexShrink: 0,
+            } as unknown as ViewStyle),
           ]}
           onLayout={(event) => {
             stickySearchHeight.current =

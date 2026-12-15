@@ -18,8 +18,10 @@ export const styles = StyleSheet.create({
 
   tabBar: {
     backgroundColor: COLORS.surface,
-    borderTopColor: COLORS.border,
-    borderTopWidth: 1,
+    borderTopColor: 'transparent',
+    borderTopWidth: 0,
+    elevation: 0,
+    shadowOpacity: 0,
     height: COMPONENT_SIZES.bottomNavigationHeight + 12,
     paddingTop: 4,
     paddingBottom: 6,
