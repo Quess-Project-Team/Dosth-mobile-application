@@ -29,6 +29,12 @@ export const styles = StyleSheet.create({
         paddingBottom: 16,
         position: 'relative',
         overflow: 'hidden',
+        borderWidth: 0,
+        borderTopWidth: 0,
+        borderBottomWidth: 0,
+        borderColor: 'transparent',
+        elevation: 0,
+        shadowOpacity: 0,
     },
 
     stickySearchContainerActive: {
