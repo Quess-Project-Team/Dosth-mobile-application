@@ -13,6 +13,8 @@ import {
   Text,
   TextInput,
   View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 
 import { router, useNavigation } from 'expo-router';
@@ -65,7 +67,36 @@ export default function CustomerHomeScreen() {
     useRef<React.ComponentRef<typeof View>>(null);
 
   const [isSearchSticky, setIsSearchSticky] = useState(false);
+  const [isBottomNavVisible, setIsBottomNavVisible] = useState(true);
+  const lastScrollY = useRef(0);
+  const handleHomeScroll = (
+    event: NativeSyntheticEvent<NativeScrollEvent>
+  ) => {
+    const scrollY = Math.max(
+      0,
+      event.nativeEvent.contentOffset.y
+    );
 
+    const stickyThreshold =
+      mainContentY.current - stickySearchHeight.current;
+
+    setIsSearchSticky(
+      stickyThreshold > 0 && scrollY >= stickyThreshold
+    );
+
+    const scrollDifference = scrollY - lastScrollY.current;
+
+    if (scrollY <= 20) {
+      setIsBottomNavVisible(true);
+      lastScrollY.current = scrollY;
+      return;
+    }
+
+    if (Math.abs(scrollDifference) >= 10) {
+      setIsBottomNavVisible(scrollDifference < 0);
+      lastScrollY.current = scrollY;
+    }
+  };
   const scrollToServices = () => {
     scrollViewRef.current?.scrollTo({
       y: Math.max(
@@ -319,16 +350,7 @@ export default function CustomerHomeScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         scrollEventThrottle={16}
-        onScroll={(event) => {
-          const scrollY = event.nativeEvent.contentOffset.y;
-
-          const stickyThreshold =
-            mainContentY.current - stickySearchHeight.current;
-
-          setIsSearchSticky(
-            stickyThreshold > 0 && scrollY >= stickyThreshold
-          );
-        }}
+        onScroll={handleHomeScroll}
       >
         <CustomerHeader
           serviceAddress={formattedAddress}
