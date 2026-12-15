@@ -15,20 +15,23 @@ export const styles = StyleSheet.create({
 
   card: {
     flex: 1,
-    minHeight: 132,
+    minHeight: 156,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: BORDER_RADIUS.lg,
   },
 
   iconContainer: {
-    width: 52,
-    height: 52,
-    borderRadius: BORDER_RADIUS.lg,
-    backgroundColor: '#EDE5FA',
+    width: '100%',
+    height: 80,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.sm,
+  },
+
+  serviceImage: {
+    width: '100%',
+    height: '100%',
   },
 
   title: {
