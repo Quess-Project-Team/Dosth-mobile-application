@@ -20,22 +20,26 @@ export const styles = StyleSheet.create({
     },
 
     header: {
-        height: 52,
+        minHeight: 56,
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: SPACING.sm,
+        paddingVertical: SPACING.xs,
         backgroundColor: '#F8F6FC',
     },
 
 
     backButton: {
-        width: 40,
-        height: 44,
+        width: 48,
+        height: 48,
         justifyContent: 'center',
         alignItems: 'center',
+        flexShrink: 0,
     },
 
     headerTitle: {
+        flex: 1,
+        minWidth: 0,
         fontSize: 20,
         fontWeight: FONT_WEIGHT.bold,
         color: '#392276',
@@ -74,8 +78,10 @@ export const styles = StyleSheet.create({
     },
 
     taskChip: {
-        minHeight: 34,
+        minHeight: 48,
+        maxWidth: '100%',
         paddingHorizontal: 15,
+        paddingVertical: SPACING.sm,
         justifyContent: 'center',
         alignItems: 'center',
         borderRadius: BORDER_RADIUS.full,
@@ -107,7 +113,9 @@ export const styles = StyleSheet.create({
 
     bookingTypeButton: {
         flex: 1,
-        height: 36,
+        minHeight: 48,
+        paddingVertical: SPACING.sm,
+        paddingHorizontal: SPACING.xs,
         justifyContent: 'center',
         alignItems: 'center',
         borderWidth: 1,
@@ -234,6 +242,7 @@ export const styles = StyleSheet.create({
 
     hoursSection: {
         flexDirection: 'row',
+        flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'space-between',
         marginBottom: SPACING.md,
@@ -242,6 +251,7 @@ export const styles = StyleSheet.create({
 
     hoursDescription: {
         flex: 1,
+        minWidth: 140,
     },
 
     hoursSubtitle: {
@@ -256,8 +266,8 @@ export const styles = StyleSheet.create({
     },
 
     hoursButton: {
-        width: 38,
-        height: 40,
+        width: 48,
+        height: 48,
         borderWidth: 1,
         borderColor: '#CBBBEA',
         borderRadius: BORDER_RADIUS.md,
@@ -326,14 +336,21 @@ export const styles = StyleSheet.create({
     },
 
     footer: {
+        width: '100%',
+        maxWidth: 600,
+        alignSelf: 'center',
         paddingHorizontal: SPACING.md,
-        paddingVertical: SPACING.sm,
-        backgroundColor: '#F8F6FC',
-        borderTopWidth: 0,
+        paddingTop: SPACING.md,
+        paddingBottom: SPACING.sm,
+        backgroundColor: '#FFFFFF',
+        borderTopWidth: 1,
+        borderTopColor: '#E8E0F2',
+        borderTopLeftRadius: 16,
+        borderTopRightRadius: 16,
     },
 
     confirmButton: {
-        minHeight: 49,
+        minHeight: 52,
         borderRadius: BORDER_RADIUS.md,
         backgroundColor: '#392276',
     },

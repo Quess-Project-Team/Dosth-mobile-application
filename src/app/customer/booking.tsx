@@ -371,7 +371,12 @@ export default function CustomerBookingScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={localStyles.center}>
           <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={localStyles.loadingText}>Loading booking options...</Text>
+          <Text
+            style={localStyles.loadingText}
+            accessibilityLiveRegion="polite"
+          >
+            Loading booking options...
+          </Text>
         </View>
       </SafeAreaView>
     );
@@ -381,7 +386,13 @@ export default function CustomerBookingScreen() {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={localStyles.center}>
-          <Text style={localStyles.errorText}>{loadError}</Text>
+          <Text
+            style={localStyles.errorText}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
+            {loadError}
+          </Text>
           <AppButton title="Retry" onPress={() => void loadBookingSetup()} />
         </View>
       </SafeAreaView>
@@ -410,6 +421,7 @@ export default function CustomerBookingScreen() {
         {categoryId ? (
           <Pressable
             style={localStyles.browseLink}
+            accessibilityRole="button"
             onPress={() => {
               releaseNavigationFocus();
               router.push({
@@ -505,6 +517,7 @@ export default function CustomerBookingScreen() {
               <TextInput
                 style={styles.scheduleInput}
                 placeholder="Date: YYYY-MM-DD"
+                accessibilityLabel="Scheduled booking date"
                 placeholderTextColor={COLORS.textSecondary}
                 value={scheduledDate}
                 onChangeText={setScheduledDate}
@@ -512,6 +525,7 @@ export default function CustomerBookingScreen() {
               <TextInput
                 style={styles.scheduleInput}
                 placeholder="Time: HH:mm"
+                accessibilityLabel="Scheduled booking time"
                 placeholderTextColor={COLORS.textSecondary}
                 value={scheduledTime}
                 onChangeText={setScheduledTime}
@@ -534,6 +548,7 @@ export default function CustomerBookingScreen() {
                   key={addr.id}
                   style={localStyles.savedAddressChip}
                   onPress={() => selectSavedAddress(addr)}
+                  accessibilityRole="button"
                 >
                   <Text style={localStyles.savedAddressLabel}>{addr.label}</Text>
                   <Text style={localStyles.savedAddressText} numberOfLines={1}>
@@ -549,6 +564,7 @@ export default function CustomerBookingScreen() {
             value={serviceAddress}
             editable={false}
             placeholder="Select your service address"
+            accessibilityLabel="Selected service address"
             placeholderTextColor={COLORS.textSecondary}
             multiline
           />
@@ -577,6 +593,7 @@ export default function CustomerBookingScreen() {
             value={bookingInstructions}
             onChangeText={setBookingInstructions}
             placeholder="Optional instructions for helper"
+            accessibilityLabel="Optional booking instructions"
             placeholderTextColor={COLORS.textSecondary}
           />
         </View>
@@ -589,19 +606,41 @@ export default function CustomerBookingScreen() {
 
           <View style={styles.hoursControl}>
             <Pressable
-              style={styles.hoursButton}
+              style={[
+                styles.hoursButton,
+                estimatedHours <= minHours && { opacity: 0.45 },
+              ]}
               onPress={() => changeHours(-1)}
               disabled={estimatedHours <= minHours}
+              accessibilityRole="button"
+              accessibilityLabel="Decrease estimated hours"
+              accessibilityState={{
+                disabled: estimatedHours <= minHours,
+              }}
             >
               <Ionicons name="remove" size={20} color={COLORS.text} />
             </Pressable>
 
-            <Text style={styles.hoursValue}>{estimatedHours}</Text>
+            <Text
+              style={styles.hoursValue}
+              accessibilityLabel={`Estimated hours: ${estimatedHours}`}
+              accessibilityLiveRegion="polite"
+            >
+              {estimatedHours}
+            </Text>
 
             <Pressable
-              style={styles.hoursButton}
+              style={[
+                styles.hoursButton,
+                estimatedHours >= MAX_HOURS && { opacity: 0.45 },
+              ]}
               onPress={() => changeHours(1)}
               disabled={estimatedHours >= MAX_HOURS}
+              accessibilityRole="button"
+              accessibilityLabel="Increase estimated hours"
+              accessibilityState={{
+                disabled: estimatedHours >= MAX_HOURS,
+              }}
             >
               <Ionicons name="add" size={20} color={COLORS.text} />
             </Pressable>
@@ -611,7 +650,9 @@ export default function CustomerBookingScreen() {
         <View style={styles.estimateCard}>
           <View style={styles.estimateRow}>
             <Text style={styles.estimateLabel}>Rate</Text>
-            <Text style={styles.estimateValue}>₹{hourlyRate} / hour</Text>
+            <Text style={styles.estimateValue}>
+              ₹{hourlyRate} / hour
+            </Text>
           </View>
 
           <View style={styles.estimateRow}>
@@ -623,33 +664,42 @@ export default function CustomerBookingScreen() {
             <>
               <View style={styles.estimateRow}>
                 <Text style={styles.estimateLabel}>Base price</Text>
-                <Text style={styles.estimateValue}>₹{estimate.basePrice}</Text>
+                <Text style={styles.estimateValue}>
+                  ₹{estimate.basePrice}
+                </Text>
               </View>
+
               <View style={styles.estimateRow}>
-                <Text style={styles.estimateLabel}>Platform & tax est.</Text>
+                <Text style={styles.estimateLabel}>
+                  Platform & tax est.
+                </Text>
                 <Text style={styles.estimateValue}>
                   ₹{(Number(estimate.feeAmount) + Number(estimate.taxAmount)).toFixed(2)}
                 </Text>
               </View>
             </>
           )}
-
-          <View style={styles.estimateDivider} />
-
-          <View style={styles.estimateRow}>
-            <Text style={styles.totalLabel}>Estimated total</Text>
-            <Text style={styles.totalAmount}>
-              {isEstimating
-                ? 'Calculating...'
-                : totalEstimate !== null
-                  ? `₹${totalEstimate}`
-                  : 'Unavailable'}
-            </Text>
-          </View>
         </View>
       </ScrollView>
 
       <View style={styles.footer}>
+        <View style={styles.estimateRow}>
+          <Text style={styles.totalLabel}>
+            Estimated total
+          </Text>
+
+          <Text
+            style={styles.totalAmount}
+            accessibilityLiveRegion="polite"
+          >
+            {isEstimating
+              ? 'Calculating...'
+              : totalEstimate !== null
+                ? `₹${totalEstimate}`
+                : 'Unavailable'}
+          </Text>
+        </View>
+
         <AppButton
           title="Confirm and find helper"
           onPress={() => void handleConfirmBooking()}
@@ -684,6 +734,9 @@ const localStyles = StyleSheet.create({
   },
   browseLink: {
     marginLeft: 'auto',
+    minHeight: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
     paddingHorizontal: SPACING.sm,
     paddingVertical: SPACING.xs,
   },
@@ -696,6 +749,8 @@ const localStyles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   savedAddressChip: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     borderRadius: BORDER_RADIUS.md,
