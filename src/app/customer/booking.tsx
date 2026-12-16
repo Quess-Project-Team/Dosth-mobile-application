@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { sortCategoryTasks } from '../../utils/catalogOrdering';
+import { getActiveCategoryTasks } from '../../utils/catalogOrdering';
 import { resolveTaskSelection } from '../../utils/catalogTaskSelection';
 import { styles } from '../../styles/customer/customerBooking.styles';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
@@ -100,12 +100,9 @@ export default function CustomerBookingScreen() {
 
       setFormConfig(config);
       setCategoryName(config.categoryName);
-      const activeTasks = sortCategoryTasks(
-        categoryTasks.filter(
-          (task) =>
-            task.active &&
-            task.categoryId === resolvedCategoryId
-        )
+      const activeTasks = getActiveCategoryTasks(
+        categoryTasks,
+        resolvedCategoryId
       );
       setTasks(activeTasks);
 

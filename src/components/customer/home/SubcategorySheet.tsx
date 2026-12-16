@@ -12,7 +12,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { styles } from '../../../styles/customer/subcategorySheet.styles';
 import { customerCatalogService } from '../../../services/customerCatalogService';
-import { sortCategoryTasks } from '../../../utils/catalogOrdering';
+import { getActiveCategoryTasks } from '../../../utils/catalogOrdering';
 import { parseApiError } from '../../../utils/apiError';
 import { getServiceImage } from '../../../constants/serviceImages';
 
@@ -70,12 +70,9 @@ export default function SubcategorySheet({
                     );
                 if (!isActive) return;
 
-                const activeTasks = sortCategoryTasks(
-                    response.filter(
-                        (task) =>
-                            task.active &&
-                            task.categoryId === categoryId
-                    )
+                const activeTasks = getActiveCategoryTasks(
+                    response,
+                    categoryId
                 );
 
                 setLoadState({

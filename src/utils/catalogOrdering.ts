@@ -34,3 +34,16 @@ export const sortCategoryTasks = (
 ): CategoryTask[] => {
   return [...tasks].sort(compareDisplayOrder);
 };
+
+export const getActiveCategoryTasks = (
+  tasks: CategoryTask[],
+  categoryId: number
+): CategoryTask[] => {
+  return sortCategoryTasks(
+    tasks.filter(
+      (task) =>
+        task.active &&
+        task.categoryId === categoryId
+    )
+  );
+};
