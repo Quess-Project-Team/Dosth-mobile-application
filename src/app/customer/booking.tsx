@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { sortCategoryTasks } from '../../utils/catalogOrdering';
 import { styles } from '../../styles/customer/customerBooking.styles';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import {
@@ -95,7 +96,9 @@ export default function CustomerBookingScreen() {
 
       setFormConfig(config);
       setCategoryName(config.categoryName);
-      setTasks(categoryTasks.filter((t) => t.active));
+      setTasks(
+        sortCategoryTasks(categoryTasks.filter((t) => t.active))
+      );
       setSavedAddresses(addresses);
 
       const initialHours = Math.max(2, Math.ceil(Number(config.minimumHours) || 1));

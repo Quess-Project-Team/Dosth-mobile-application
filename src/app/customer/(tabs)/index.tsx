@@ -39,6 +39,7 @@ import type {
   ServiceCategory,
 } from '../../../types/customer';
 import { parseApiError } from '../../../utils/apiError';
+import { sortCategories } from '../../../utils/catalogOrdering';
 import { platformAlert } from '../../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../../utils/navigationFocus';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../../constants/theme';
@@ -230,7 +231,9 @@ export default function CustomerHomeScreen() {
         customerProfileService.listAddresses().catch(() => [] as CustomerAddress[]),
       ]);
 
-      const activeCats = catData.filter((c) => c.active);
+      const activeCats = sortCategories(
+        catData.filter((c) => c.active)
+      );
       setCategories(activeCats);
       setAddresses(addrData);
 
@@ -402,23 +405,17 @@ export default function CustomerHomeScreen() {
       },
     });
   };
-  const filteredCategories = categories
-    .filter((category) => {
-      const name = category.name.toLowerCase();
-      const query = searchQuery.trim().toLowerCase();
+  const filteredCategories = categories.filter((category) => {
+    const name = category.name.toLowerCase();
+    const query = searchQuery.trim().toLowerCase();
 
-      const searchableName = name.includes('emerg')
-        ? `${name} instant help by dosth`
-        : name;
+    const searchableName = name.includes('emerg')
+      ? `${name} instant help by dosth`
+      : name;
 
-      return searchableName.includes(query);
-    })
-    .sort((a, b) => {
-      const aPriority = a.name.toLowerCase().includes('emerg') ? 0 : 1;
-      const bPriority = b.name.toLowerCase().includes('emerg') ? 0 : 1;
+    return searchableName.includes(query);
+  });
 
-      return aPriority - bPriority;
-    });
 
   const formattedAddress = selectedAddress
     ? `${selectedAddress.label}: ${selectedAddress.addressLine1}, ${selectedAddress.city}`
