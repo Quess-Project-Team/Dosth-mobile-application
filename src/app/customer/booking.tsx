@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { sortCategoryTasks } from '../../utils/catalogOrdering';
+import { resolveTaskSelection } from '../../utils/catalogTaskSelection';
 import { styles } from '../../styles/customer/customerBooking.styles';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import {
@@ -108,28 +109,18 @@ export default function CustomerBookingScreen() {
       );
       setTasks(activeTasks);
 
-      const requestedTaskId = Number(params.taskId);
       const shouldApplyInitialTask = !hasAppliedInitialTask.current;
 
       hasAppliedInitialTask.current = true;
 
-      setSelectedTaskIds((previous) => {
-        const validSelections = previous.filter((id) =>
-          activeTasks.some((task) => task.id === id)
-        );
-
-        if (
-          shouldApplyInitialTask &&
-          validSelections.length === 0 &&
-          Number.isSafeInteger(requestedTaskId) &&
-          requestedTaskId > 0 &&
-          activeTasks.some((task) => task.id === requestedTaskId)
-        ) {
-          return [requestedTaskId];
-        }
-
-        return validSelections;
-      });
+      setSelectedTaskIds((previous) =>
+        resolveTaskSelection(
+          previous,
+          activeTasks,
+          params.taskId,
+          shouldApplyInitialTask
+        )
+      );
 
       setSavedAddresses(addresses);
 
