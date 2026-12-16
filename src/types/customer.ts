@@ -65,6 +65,8 @@ export interface ServiceCategory {
   active: boolean;
   startingHourlyRate: number;
   minimumHours: number;
+  imageUrl?: string | null;
+  displayOrder?: number | null;
 }
 
 export interface CategoryTask {
@@ -73,6 +75,8 @@ export interface CategoryTask {
   name: string;
   description: string | null;
   active: boolean;
+  imageUrl?: string | null;
+  displayOrder?: number | null;
 }
 
 export interface CategoryFormConfig {
