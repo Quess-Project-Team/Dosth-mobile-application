@@ -60,8 +60,8 @@ export default function CustomerBookingScreen() {
 
   const [bookingType, setBookingType] = useState<BookingType>('NOW');
   const [serviceAddress, setServiceAddress] = useState(params.addressText || '');
-  const [latitude, setLatitude] = useState(params.latitude || '17.4483');
-  const [longitude, setLongitude] = useState(params.longitude || '78.3915');
+  const [latitude, setLatitude] = useState(params.latitude || '');
+  const [longitude, setLongitude] = useState(params.longitude || '');
   const [bookingInstructions, setBookingInstructions] = useState('');
   const [estimatedHours, setEstimatedHours] = useState(2);
   const [scheduledDate, setScheduledDate] = useState('');
@@ -284,8 +284,8 @@ export default function CustomerBookingScreen() {
 
     if (!coordinates) {
       platformAlert.show(
-        'Invalid coordinates',
-        'Please enter valid latitude and longitude.'
+        'Location required',
+        'Please select a saved address or return to the home screen to set your service location.'
       );
       return;
     }
@@ -547,8 +547,8 @@ export default function CustomerBookingScreen() {
           <TextInput
             style={styles.addressInput}
             value={serviceAddress}
-            onChangeText={setServiceAddress}
-            placeholder="House, street, floor and landmark"
+            editable={false}
+            placeholder="Select your service address"
             placeholderTextColor={COLORS.textSecondary}
             multiline
           />
