@@ -115,7 +115,11 @@ export default function CustomerBookingScreen() {
   }, [categoryId, params.addressText]);
 
   useEffect(() => {
-    void loadBookingSetup();
+    const timeoutId = setTimeout(() => {
+      void loadBookingSetup();
+    }, 0);
+
+    return () => clearTimeout(timeoutId);
   }, [loadBookingSetup]);
 
   const fetchEstimate = useCallback(async () => {
@@ -144,7 +148,11 @@ export default function CustomerBookingScreen() {
 
   useEffect(() => {
     if (!isLoadingConfig && categoryId) {
-      void fetchEstimate();
+      const timeoutId = setTimeout(() => {
+        void fetchEstimate();
+      }, 0);
+
+      return () => clearTimeout(timeoutId);
     }
   }, [isLoadingConfig, categoryId, fetchEstimate]);
 

@@ -71,9 +71,9 @@ export default function CustomerHomeScreen() {
   const [isSearchSticky, setIsSearchSticky] = useState(false);
   const [isBottomNavVisible, setIsBottomNavVisible] = useState(true);
   const lastScrollY = useRef(0);
-  const bottomNavTranslateY = useRef(
-    new Animated.Value(0)
-  ).current;
+  const [bottomNavTranslateY] = useState(
+    () => new Animated.Value(0)
+  );
 
   const bottomNavHeight = tabStyles.tabBar.height;
   const handleHomeScroll = (
@@ -246,9 +246,12 @@ export default function CustomerHomeScreen() {
       setIsLoadingCategories(false);
     }
   }, []);
-
   useEffect(() => {
-    void loadHomeData();
+    const timeoutId = setTimeout(() => {
+      void loadHomeData();
+    }, 0);
+
+    return () => clearTimeout(timeoutId);
   }, [loadHomeData]);
 
   const openNotifications = async () => {
