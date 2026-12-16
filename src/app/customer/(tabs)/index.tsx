@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { styles } from '../../../styles/customer/customerHome.styles';
 import { styles as tabStyles } from '../../../styles/customer/customerTabs.styles';
 import { BlurView, BlurTargetView } from 'expo-blur';
+import SubcategorySheet from '../../../components/customer/home/SubcategorySheet';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -120,7 +121,8 @@ export default function CustomerHomeScreen() {
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
   const [categoriesError, setCategoriesError] = useState('');
-
+  const [selectedCategory, setSelectedCategory] =
+    useState<ServiceCategory | null>(null);
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
   const [selectedAddress, setSelectedAddress] = useState<CustomerAddress | null>(null);
   const [addressModalVisible, setAddressModalVisible] = useState(false);
@@ -159,7 +161,7 @@ export default function CustomerHomeScreen() {
   useEffect(() => {
     bottomNavTranslateY.stopAnimation();
 
-    if (addressModalVisible) {
+    if (addressModalVisible || selectedCategory !== null) {
       navigation.setOptions({
         tabBarStyle: { display: 'none' },
       });
@@ -206,6 +208,7 @@ export default function CustomerHomeScreen() {
     return () => animation.stop();
   }, [
     addressModalVisible,
+    selectedCategory,
     isBottomNavVisible,
     navigation,
     bottomNavTranslateY,
@@ -386,8 +389,10 @@ export default function CustomerHomeScreen() {
       platformAlert.show('Delete Failed', parseApiError(error).userMessage);
     }
   };
-
-  const navigateToBooking = (category?: ServiceCategory) => {
+  const navigateToBooking = (
+    category?: ServiceCategory,
+    taskId?: number
+  ) => {
     const target = category ?? categories[0];
     releaseNavigationFocus();
 
@@ -395,6 +400,9 @@ export default function CustomerHomeScreen() {
       pathname: '/customer/booking',
       params: {
         ...(target ? { categoryId: String(target.id), categoryName: target.name } : {}),
+        ...(target && taskId !== undefined
+          ? { taskId: String(taskId) }
+          : {}),
         ...(selectedAddress
           ? {
             addressText: `${selectedAddress.addressLine1}, ${selectedAddress.city} ${selectedAddress.postalCode}`,
@@ -574,7 +582,7 @@ export default function CustomerHomeScreen() {
                   rate={`₹${Math.round(category.startingHourlyRate)}`}
                   icon={getCategoryIcon(category.name)}
                   imageUrl={category.imageUrl}
-                  onPress={() => navigateToBooking(category)}
+                  onPress={() => setSelectedCategory(category)}
                 />
               ))}
             </View>
@@ -591,6 +599,24 @@ export default function CustomerHomeScreen() {
         </BlurTargetView>
       </ScrollView>
 
+      {/* Subcategory Selection Modal */}
+      {selectedCategory && (
+        <SubcategorySheet
+          key={selectedCategory.id}
+          category={selectedCategory}
+          onClose={() => setSelectedCategory(null)}
+          onSelectTask={(task) => {
+            const category = selectedCategory;
+            setSelectedCategory(null);
+            navigateToBooking(category, task.id);
+          }}
+          onContinue={() => {
+            const category = selectedCategory;
+            setSelectedCategory(null);
+            navigateToBooking(category);
+          }}
+        />
+      )}
       {/* Saved Addresses Modal */}
       <Modal
         visible={addressModalVisible}

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { sortCategoryTasks } from '../../utils/catalogOrdering';
 import { styles } from '../../styles/customer/customerBooking.styles';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
@@ -39,6 +39,7 @@ export default function CustomerBookingScreen() {
   const params = useLocalSearchParams<{
     categoryId?: string;
     categoryName?: string;
+    taskId?: string;
     addressText?: string;
     latitude?: string;
     longitude?: string;
@@ -51,6 +52,8 @@ export default function CustomerBookingScreen() {
   const [formConfig, setFormConfig] = useState<CategoryFormConfig | null>(null);
   const [tasks, setTasks] = useState<CategoryTask[]>([]);
   const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([]);
+  const hasAppliedInitialTask = useRef(false);
+  const estimateRequestId = useRef(0);
   const [savedAddresses, setSavedAddresses] = useState<CustomerAddress[]>([]);
 
   const [bookingType, setBookingType] = useState<BookingType>('NOW');
@@ -96,9 +99,38 @@ export default function CustomerBookingScreen() {
 
       setFormConfig(config);
       setCategoryName(config.categoryName);
-      setTasks(
-        sortCategoryTasks(categoryTasks.filter((t) => t.active))
+      const activeTasks = sortCategoryTasks(
+        categoryTasks.filter(
+          (task) =>
+            task.active &&
+            task.categoryId === resolvedCategoryId
+        )
       );
+      setTasks(activeTasks);
+
+      const requestedTaskId = Number(params.taskId);
+      const shouldApplyInitialTask = !hasAppliedInitialTask.current;
+
+      hasAppliedInitialTask.current = true;
+
+      setSelectedTaskIds((previous) => {
+        const validSelections = previous.filter((id) =>
+          activeTasks.some((task) => task.id === id)
+        );
+
+        if (
+          shouldApplyInitialTask &&
+          validSelections.length === 0 &&
+          Number.isSafeInteger(requestedTaskId) &&
+          requestedTaskId > 0 &&
+          activeTasks.some((task) => task.id === requestedTaskId)
+        ) {
+          return [requestedTaskId];
+        }
+
+        return validSelections;
+      });
+
       setSavedAddresses(addresses);
 
       const initialHours = Math.max(2, Math.ceil(Number(config.minimumHours) || 1));
@@ -115,7 +147,7 @@ export default function CustomerBookingScreen() {
     } finally {
       setIsLoadingConfig(false);
     }
-  }, [categoryId, params.addressText]);
+  }, [categoryId, params.addressText, params.taskId]);
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -126,12 +158,22 @@ export default function CustomerBookingScreen() {
   }, [loadBookingSetup]);
 
   const fetchEstimate = useCallback(async () => {
-    if (!categoryId) return;
+    const requestId = ++estimateRequestId.current;
+    if (!categoryId || isLoadingConfig || loadError) {
+      setIsEstimating(false);
+      return;
+    }
+
     const lat = Number(latitude);
     const lng = Number(longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      setIsEstimating(false);
+      return;
+    }
 
     setIsEstimating(true);
+
     try {
       const response = await customerBookingService.estimatePrice({
         categoryId,
@@ -141,23 +183,38 @@ export default function CustomerBookingScreen() {
         addressText: serviceAddress.trim() || undefined,
         estimatedHours,
       });
-      setEstimate(response);
+
+      if (requestId === estimateRequestId.current) {
+        setEstimate(response);
+      }
     } catch {
       // Keep previous estimate if transient estimation fails
     } finally {
-      setIsEstimating(false);
+      if (requestId === estimateRequestId.current) {
+        setIsEstimating(false);
+      }
     }
-  }, [categoryId, selectedTaskIds, latitude, longitude, serviceAddress, estimatedHours]);
+  }, [
+    categoryId,
+    selectedTaskIds,
+    latitude,
+    longitude,
+    serviceAddress,
+    estimatedHours,
+    isLoadingConfig,
+    loadError,
+  ]);
 
   useEffect(() => {
-    if (!isLoadingConfig && categoryId) {
-      const timeoutId = setTimeout(() => {
-        void fetchEstimate();
-      }, 0);
+    const timeoutId = setTimeout(() => {
+      void fetchEstimate();
+    }, 0);
 
-      return () => clearTimeout(timeoutId);
-    }
-  }, [isLoadingConfig, categoryId, fetchEstimate]);
+    return () => {
+      clearTimeout(timeoutId);
+      estimateRequestId.current += 1;
+    };
+  }, [fetchEstimate]);
 
   const toggleTask = (taskId: number) => {
     setSelectedTaskIds((current) =>
@@ -209,23 +266,44 @@ export default function CustomerBookingScreen() {
   };
 
   const handleConfirmBooking = async () => {
-    if (isSubmitting || !categoryId) return;
+    if (
+      isSubmitting ||
+      !categoryId ||
+      isLoadingConfig ||
+      loadError
+    ) return;
 
     if (!serviceAddress.trim()) {
-      platformAlert.show('Address required', 'Please enter your service address.');
+      platformAlert.show(
+        'Address required',
+        'Please enter your service address.'
+      );
       return;
     }
 
     const lat = Number(latitude);
     const lng = Number(longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-      platformAlert.show('Invalid coordinates', 'Please enter valid latitude and longitude.');
+
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      lat < -90 ||
+      lat > 90 ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      platformAlert.show(
+        'Invalid coordinates',
+        'Please enter valid latitude and longitude.'
+      );
       return;
     }
 
     let scheduledAtIso: string | undefined;
+
     if (bookingType === 'SCHEDULE') {
       const iso = getScheduledIso();
+
       if (!iso) {
         platformAlert.show(
           'Invalid schedule',
@@ -233,34 +311,45 @@ export default function CustomerBookingScreen() {
         );
         return;
       }
+
       scheduledAtIso = iso;
     }
 
     setIsSubmitting(true);
+
     try {
-      const locationValidation = await customerCatalogService.validateLocation({
-        latitude: lat,
-        longitude: lng,
-        addressText: serviceAddress.trim(),
-      });
+      const locationValidation =
+        await customerCatalogService.validateLocation({
+          latitude: lat,
+          longitude: lng,
+          addressText: serviceAddress.trim(),
+        });
 
       if (!locationValidation.serviceable) {
         platformAlert.show(
           'Location Outside Service Area',
-          locationValidation.message || 'DOSTH service is not available at this location.'
+          locationValidation.message ||
+          'DOSTH service is not available at this location.'
         );
         return;
       }
 
       const created = await customerBookingService.createBooking({
         categoryId,
-        taskIds: selectedTaskIds.length > 0 ? selectedTaskIds : undefined,
+        taskIds:
+          selectedTaskIds.length > 0
+            ? selectedTaskIds
+            : undefined,
         addressText: serviceAddress.trim(),
         latitude: lat,
         longitude: lng,
-        ...(scheduledAtIso ? { scheduledAt: scheduledAtIso } : {}),
+        ...(scheduledAtIso
+          ? { scheduledAt: scheduledAtIso }
+          : {}),
         estimatedHours,
-        ...(bookingInstructions.trim() ? { bookingInstructions: bookingInstructions.trim() } : {}),
+        ...(bookingInstructions.trim()
+          ? { bookingInstructions: bookingInstructions.trim() }
+          : {}),
       });
 
       releaseNavigationFocus();
@@ -277,7 +366,10 @@ export default function CustomerBookingScreen() {
         },
       });
     } catch (error) {
-      platformAlert.show('Booking Failed', parseApiError(error).userMessage);
+      platformAlert.show(
+        'Booking Failed',
+        parseApiError(error).userMessage
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -471,22 +563,22 @@ export default function CustomerBookingScreen() {
           />
 
           {false && (
-          <View style={localStyles.coordRow}>
-            <TextInput
-              style={localStyles.coordInput}
-              value={latitude}
-              onChangeText={setLatitude}
-              placeholder="Latitude"
-              keyboardType="numeric"
-            />
-            <TextInput
-              style={localStyles.coordInput}
-              value={longitude}
-              onChangeText={setLongitude}
-              placeholder="Longitude"
-              keyboardType="numeric"
-            />
-          </View>
+            <View style={localStyles.coordRow}>
+              <TextInput
+                style={localStyles.coordInput}
+                value={latitude}
+                onChangeText={setLatitude}
+                placeholder="Latitude"
+                keyboardType="numeric"
+              />
+              <TextInput
+                style={localStyles.coordInput}
+                value={longitude}
+                onChangeText={setLongitude}
+                placeholder="Longitude"
+                keyboardType="numeric"
+              />
+            </View>
           )}
 
           <TextInput
