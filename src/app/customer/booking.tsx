@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { styles } from '../../styles/customer/customerBooking.styles';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import {
@@ -29,6 +29,7 @@ import type {
 import { parseApiError } from '../../utils/apiError';
 import { platformAlert } from '../../utils/platformAlert';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
+import CustomerAddressModal from '../../components/customer/address';
 
 type BookingType = 'NOW' | 'SCHEDULE';
 
@@ -42,6 +43,15 @@ export default function CustomerBookingScreen() {
     latitude?: string;
     longitude?: string;
   }>();
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const whereSectionY = React.useRef(0);
+
+  const scrollToAddressSection = () => {
+    scrollViewRef.current?.scrollTo({
+      y: Math.max(0, whereSectionY.current - 20),
+      animated: true,
+    });
+  };
 
   const [categoryId, setCategoryId] = useState<number | null>(
     params.categoryId ? Number(params.categoryId) : null
@@ -51,11 +61,12 @@ export default function CustomerBookingScreen() {
   const [tasks, setTasks] = useState<CategoryTask[]>([]);
   const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([]);
   const [savedAddresses, setSavedAddresses] = useState<CustomerAddress[]>([]);
+  const [addressModalVisible, setAddressModalVisible] = useState(false);
 
   const [bookingType, setBookingType] = useState<BookingType>('NOW');
   const [serviceAddress, setServiceAddress] = useState(params.addressText || '');
-  const [latitude, setLatitude] = useState(params.latitude || '17.4483');
-  const [longitude, setLongitude] = useState(params.longitude || '78.3915');
+  const [latitude, setLatitude] = useState(params.latitude || '');
+  const [longitude, setLongitude] = useState(params.longitude || '');
   const [bookingInstructions, setBookingInstructions] = useState('');
   const [estimatedHours, setEstimatedHours] = useState(2);
   const [scheduledDate, setScheduledDate] = useState('');
@@ -119,10 +130,17 @@ export default function CustomerBookingScreen() {
   }, [loadBookingSetup]);
 
   const fetchEstimate = useCallback(async () => {
-    if (!categoryId) return;
+    if (!categoryId || !latitude.trim() || !longitude.trim()) return;
     const lat = Number(latitude);
     const lng = Number(longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      lat < -90 ||
+      lat > 90 ||
+      lng < -180 ||
+      lng > 180
+    ) return;
 
     setIsEstimating(true);
     try {
@@ -197,24 +215,78 @@ export default function CustomerBookingScreen() {
     }
   };
 
+  const handleAddressSaved = (address: CustomerAddress) => {
+    setSavedAddresses((current) => {
+      const exists = current.some((item) => item.id === address.id);
+      return exists
+        ? current.map((item) => (item.id === address.id ? address : item))
+        : [...current, address];
+    });
+
+    selectSavedAddress(address);
+    setAddressModalVisible(false);
+  };
+
+  const handleAddressDeleted = (addressId: number) => {
+    setSavedAddresses((current) =>
+      current.filter((item) => item.id !== addressId)
+    );
+
+    // Do not leave a deleted address selected for this booking.
+    const selectedWasDeleted =
+      savedAddresses.some((item) => item.id === addressId) &&
+      serviceAddress ===
+        (() => {
+          const deleted = savedAddresses.find((item) => item.id === addressId);
+          return deleted
+            ? `${deleted.addressLine1}, ${deleted.city} ${deleted.postalCode}`
+            : '';
+        })();
+
+    if (selectedWasDeleted) {
+      setServiceAddress('');
+      setLatitude('');
+      setLongitude('');
+    }
+  };
+
+  const handleAddressSelected = (address: CustomerAddress) => {
+    selectSavedAddress(address);
+  };
+
   const handleConfirmBooking = async () => {
     if (isSubmitting || !categoryId) return;
 
-    if (!serviceAddress.trim()) {
-      platformAlert.show('Address required', 'Please enter your service address.');
+    const address = serviceAddress.trim();
+    const lat = Number(latitude);
+    const lng = Number(longitude);
+
+    // Require a saved address with real coordinates. Open the shared
+    // address manager instead of showing an alert-only validation message.
+    if (!address || !latitude.trim() || !longitude.trim()) {
+      scrollToAddressSection();
+      setAddressModalVisible(true);
       return;
     }
 
-    const lat = Number(latitude);
-    const lng = Number(longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-      platformAlert.show('Invalid coordinates', 'Please enter valid latitude and longitude.');
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      lat < -90 ||
+      lat > 90 ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      scrollToAddressSection();
+      setAddressModalVisible(true);
       return;
     }
 
     let scheduledAtIso: string | undefined;
+
     if (bookingType === 'SCHEDULE') {
       const iso = getScheduledIso();
+
       if (!iso) {
         platformAlert.show(
           'Invalid schedule',
@@ -222,34 +294,51 @@ export default function CustomerBookingScreen() {
         );
         return;
       }
+
       scheduledAtIso = iso;
     }
 
     setIsSubmitting(true);
+
     try {
-      const locationValidation = await customerCatalogService.validateLocation({
-        latitude: lat,
-        longitude: lng,
-        addressText: serviceAddress.trim(),
-      });
+      const locationValidation =
+        await customerCatalogService.validateLocation({
+          latitude: lat,
+          longitude: lng,
+          addressText: address,
+        });
 
       if (!locationValidation.serviceable) {
+        scrollToAddressSection();
+
         platformAlert.show(
           'Location Outside Service Area',
-          locationValidation.message || 'DOSTH service is not available at this location.'
+          locationValidation.message ||
+            'DOSTH service is not available at this location.'
         );
+
         return;
       }
 
       const created = await customerBookingService.createBooking({
         categoryId,
-        taskIds: selectedTaskIds.length > 0 ? selectedTaskIds : undefined,
-        addressText: serviceAddress.trim(),
+        taskIds:
+          selectedTaskIds.length > 0
+            ? selectedTaskIds
+            : undefined,
+        addressText: address,
         latitude: lat,
         longitude: lng,
-        ...(scheduledAtIso ? { scheduledAt: scheduledAtIso } : {}),
+        ...(scheduledAtIso
+          ? { scheduledAt: scheduledAtIso }
+          : {}),
         estimatedHours,
-        ...(bookingInstructions.trim() ? { bookingInstructions: bookingInstructions.trim() } : {}),
+        ...(bookingInstructions.trim()
+          ? {
+              bookingInstructions:
+                bookingInstructions.trim(),
+            }
+          : {}),
       });
 
       releaseNavigationFocus();
@@ -266,7 +355,10 @@ export default function CustomerBookingScreen() {
         },
       });
     } catch (error) {
-      platformAlert.show('Booking Failed', parseApiError(error).userMessage);
+      platformAlert.show(
+        'Booking Failed',
+        parseApiError(error).userMessage
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -330,6 +422,7 @@ export default function CustomerBookingScreen() {
       </View>
 
       <ScrollView
+        ref={scrollViewRef}
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -426,7 +519,12 @@ export default function CustomerBookingScreen() {
           )}
         </View>
 
-        <View style={styles.section}>
+        <View
+          style={styles.section}
+          onLayout={(event) => {
+            whereSectionY.current = event.nativeEvent.layout.y;
+          }}
+        >
           <Text style={styles.sectionTitle}>Where</Text>
 
           {savedAddresses.length > 0 && (
@@ -450,33 +548,24 @@ export default function CustomerBookingScreen() {
             </ScrollView>
           )}
 
-          <TextInput
-            style={styles.addressInput}
-            value={serviceAddress}
-            onChangeText={setServiceAddress}
-            placeholder="House, street, floor and landmark"
-            placeholderTextColor={COLORS.textSecondary}
-            multiline
-          />
+          <Pressable
+            style={localStyles.addressPicker}
+            onPress={() => setAddressModalVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Choose or add service address"
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={localStyles.addressPickerLabel}>
+                {serviceAddress ? 'Selected service address' : 'Select service address'}
+              </Text>
+              <Text style={localStyles.addressPickerText}>
+                {serviceAddress || 'Choose a saved address or add a new one'}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={COLORS.primary} />
+          </Pressable>
 
-          {false && (
-          <View style={localStyles.coordRow}>
-            <TextInput
-              style={localStyles.coordInput}
-              value={latitude}
-              onChangeText={setLatitude}
-              placeholder="Latitude"
-              keyboardType="numeric"
-            />
-            <TextInput
-              style={localStyles.coordInput}
-              value={longitude}
-              onChangeText={setLongitude}
-              placeholder="Longitude"
-              keyboardType="numeric"
-            />
-          </View>
-          )}
+
 
           <TextInput
             style={localStyles.instructionsInput}
@@ -563,6 +652,20 @@ export default function CustomerBookingScreen() {
           style={styles.confirmButton}
         />
       </View>
+
+      <CustomerAddressModal
+        visible={addressModalVisible}
+        addresses={savedAddresses}
+        selectedAddressId={
+          savedAddresses.find((item) =>
+            serviceAddress === `${item.addressLine1}, ${item.city} ${item.postalCode}`
+          )?.id ?? null
+        }
+        onClose={() => setAddressModalVisible(false)}
+        onAddressSaved={handleAddressSaved}
+        onAddressDeleted={handleAddressDeleted}
+        onAddressSelected={handleAddressSelected}
+      />
     </SafeAreaView>
   );
 }
@@ -628,6 +731,27 @@ const localStyles = StyleSheet.create({
     paddingVertical: SPACING.sm,
     backgroundColor: COLORS.surface,
     color: COLORS.text,
+  },
+  addressPicker: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: BORDER_RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
+    backgroundColor: COLORS.surface,
+    gap: SPACING.sm,
+  },
+  addressPickerLabel: {
+    color: COLORS.primary,
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  addressPickerText: {
+    color: COLORS.text,
+    fontSize: 14,
   },
   instructionsInput: {
     borderWidth: 1,

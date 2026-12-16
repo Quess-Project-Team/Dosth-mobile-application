@@ -4,14 +4,12 @@ import { styles as tabStyles } from '../../../styles/customer/customerTabs.style
 import { BlurView, BlurTargetView } from 'expo-blur';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -29,7 +27,6 @@ import ServiceSearchBar from '../../../components/customer/home/ServiceSearchBar
 import QuickBookingCard from '../../../components/customer/home/QuickBookingCard';
 import ServiceCard from '../../../components/customer/home/ServiceCard';
 import BrowseHelpersCard from '../../../components/customer/home/BrowseHelpersCard';
-import AppButton from '../../../components/common/AppButton';
 
 import { customerCatalogService } from '../../../services/customerCatalogService';
 import { customerProfileService } from '../../../services/customerProfileService';
@@ -39,9 +36,9 @@ import type {
   ServiceCategory,
 } from '../../../types/customer';
 import { parseApiError } from '../../../utils/apiError';
-import { platformAlert } from '../../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../../utils/navigationFocus';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../../constants/theme';
+import CustomerAddressModal from '../../../components/customer/address';
 
 type ServiceIconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -123,16 +120,6 @@ export default function CustomerHomeScreen() {
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
   const [selectedAddress, setSelectedAddress] = useState<CustomerAddress | null>(null);
   const [addressModalVisible, setAddressModalVisible] = useState(false);
-  const [isSavingAddress, setIsSavingAddress] = useState(false);
-  const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
-
-  const [newLabel, setNewLabel] = useState('HOME');
-  const [newLine1, setNewLine1] = useState('');
-  const [newCity, setNewCity] = useState('');
-  const [newPostalCode, setNewPostalCode] = useState('');
-  const [newLatitude, setNewLatitude] = useState('17.4483');
-  const [newLongitude, setNewLongitude] = useState('78.3915');
-
   const [notificationsModalVisible, setNotificationsModalVisible] = useState(false);
   const [notifications, setNotifications] = useState<CustomerNotification[]>([]);
   const [isLoadingNotifications, setIsLoadingNotifications] = useState(false);
@@ -267,118 +254,30 @@ export default function CustomerHomeScreen() {
   };
 
 
-  const handleAddAddress = async () => {
-    if (isSavingAddress) return;
+  const handleAddressSaved = (address: CustomerAddress) => {
+    setAddresses((current) => {
+      const exists = current.some((item) => item.id === address.id);
+      return exists
+        ? current.map((item) => (item.id === address.id ? address : item))
+        : [...current, address];
+    });
+    setSelectedAddress(address);
+    setAddressModalVisible(false);
+  };
 
-    const line1 = newLine1.trim();
-    const city = newCity.trim();
-    const postalCode = newPostalCode.trim();
-    const lat = Number(newLatitude);
-    const lng = Number(newLongitude);
-
-    if (!line1 || !city || !postalCode) {
-      platformAlert.show('Missing fields', 'Please enter address line, city, and postal code.');
-      return;
-    }
-    if (!/^[a-zA-Z\s'-]+$/.test(city)) {
-      platformAlert.show('Invalid City', 'Please enter a valid city name without numbers.');
-      return;
-    }
-
-    if (!/^[1-9][0-9]{5}$/.test(postalCode)) {
-      platformAlert.show('Invalid Postal Code', 'Please enter a valid 6-digit postal code.');
-      return;
-    }
-
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-      platformAlert.show('Invalid coordinates', 'Please enter valid latitude and longitude.');
-      return;
-    }
-
-    setIsSavingAddress(true);
-
-    try {
-      const validation = await customerCatalogService.validateLocation({
-        latitude: lat,
-        longitude: lng,
-        addressText: `${line1}, ${city}`,
-        postalCode,
+  const handleAddressDeleted = (addressId: number) => {
+    setAddresses((current) => {
+      const updated = current.filter((item) => item.id !== addressId);
+      setSelectedAddress((selected) => {
+        if (selected?.id !== addressId) return selected;
+        return updated.find((item) => item.isDefault) ?? updated[0] ?? null;
       });
-
-      if (!validation.serviceable) {
-        platformAlert.show(
-          'Outside Service Area',
-          validation.message || 'Service is not available at these coordinates.'
-        );
-        return;
-      }
-
-      const existingAddress = addresses.find(
-        (address) => address.id === editingAddressId
-      );
-
-      const payload = {
-        label: newLabel.trim() || 'HOME',
-        addressLine1: line1,
-        addressLine2: existingAddress?.addressLine2 ?? undefined,
-        landmark: existingAddress?.landmark ?? undefined,
-        city,
-        postalCode,
-        latitude: lat,
-        longitude: lng,
-        isDefault: existingAddress?.isDefault ?? true,
-        bookingInstructions: existingAddress?.bookingInstructions ?? undefined,
-      };
-
-      if (editingAddressId !== null) {
-        await customerProfileService.updateAddress(editingAddressId, payload);
-      } else {
-        await customerProfileService.createAddress(payload);
-      }
-
-      const updatedList = await customerProfileService.listAddresses();
-      setAddresses(updatedList);
-
-      const updatedSelectedAddress =
-        updatedList.find((address) => address.id === editingAddressId) ??
-        updatedList.find((address) => address.isDefault) ??
-        updatedList[0] ??
-        null;
-
-      setSelectedAddress(updatedSelectedAddress);
-
-      setEditingAddressId(null);
-      setNewLabel('HOME');
-      setNewLine1('');
-      setNewCity('');
-      setNewPostalCode('');
-    } catch (error) {
-      platformAlert.show('Address Error', parseApiError(error).userMessage);
-    } finally {
-      setIsSavingAddress(false);
-    }
+      return updated;
+    });
   };
 
-  const handleEditAddress = (address: CustomerAddress) => {
-    setEditingAddressId(address.id);
-    setNewLabel(address.label);
-    setNewLine1(address.addressLine1);
-    setNewCity(address.city);
-    setNewPostalCode(address.postalCode);
-    setNewLatitude(String(address.latitude));
-    setNewLongitude(String(address.longitude));
-  };
-  const handleDeleteAddress = async (addressId: number) => {
-    try {
-      await customerProfileService.deleteAddress(addressId);
-      const updated = addresses.filter((a) => a.id !== addressId);
-      setAddresses(updated);
-      if (selectedAddress?.id === addressId) {
-        setSelectedAddress(updated[0] ?? null);
-      }
-    } catch (error) {
-      platformAlert.show('Delete Failed', parseApiError(error).userMessage);
-    }
+  const handleAddressSelected = (address: CustomerAddress) => {
+    setSelectedAddress(address);
   };
 
   const navigateToBooking = (category?: ServiceCategory) => {
@@ -590,145 +489,15 @@ export default function CustomerHomeScreen() {
         </BlurTargetView>
       </ScrollView>
 
-      {/* Saved Addresses Modal */}
-      <Modal
+      <CustomerAddressModal
         visible={addressModalVisible}
-        animationType="slide"
-        transparent
-        statusBarTranslucent
-        navigationBarTranslucent
-        onRequestClose={() => setAddressModalVisible(false)}
-      >
-        <KeyboardAvoidingView
-          style={localStyles.modalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={localStyles.modalSheet}>
-            <View style={localStyles.modalHeader}>
-              <Text style={localStyles.modalTitle}>Service Addresses</Text>
-              <Pressable onPress={() => setAddressModalVisible(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
-              </Pressable>
-            </View>
-
-            <ScrollView
-              style={localStyles.modalScroll}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              {addresses.map((addr) => {
-                const isSelected = selectedAddress?.id === addr.id;
-
-                return (
-                  <View
-                    key={addr.id}
-                    style={[
-                      localStyles.addressItem,
-                      isSelected && localStyles.addressItemSelected,
-                    ]}
-                  >
-                    <Pressable
-                      style={localStyles.addressInfo}
-                      onPress={() => {
-                        setSelectedAddress(addr);
-                        setAddressModalVisible(false);
-                      }}
-                    >
-                      <Text style={localStyles.addressLabel}>
-                        {addr.label} {addr.isDefault ? '(Default)' : ''}
-                      </Text>
-
-                      <Text style={localStyles.addressText}>
-                        {addr.addressLine1}, {addr.city} - {addr.postalCode}
-                      </Text>
-                    </Pressable>
-
-                    <View style={localStyles.addressActions}>
-                      <Pressable
-                        style={localStyles.editButton}
-                        onPress={() => handleEditAddress(addr)}
-                        hitSlop={8}
-                      >
-                        <Ionicons name="pencil-outline" size={19} color="#22C55E" />
-                      </Pressable>
-
-                      <Pressable
-                        style={localStyles.deleteButton}
-                        onPress={() => void handleDeleteAddress(addr.id)}
-                        hitSlop={8}
-                      >
-                        <Ionicons name="trash-outline" size={19} color="#EF4444" />
-                      </Pressable>
-                    </View>
-                  </View>
-                );
-              })}
-
-              <Text style={localStyles.subHeading}>
-                {editingAddressId !== null ? 'Edit Address' : 'Add New Address'}
-              </Text>
-
-              <TextInput
-                style={localStyles.input}
-                placeholder="Label (e.g. HOME, WORK)"
-                value={newLabel}
-                onChangeText={setNewLabel}
-              />
-              <TextInput
-                style={localStyles.input}
-                placeholder="Address line 1 (House, street, area)"
-                value={newLine1}
-                onChangeText={setNewLine1}
-              />
-              <TextInput
-                style={localStyles.input}
-                placeholder="City"
-                value={newCity}
-                onChangeText={(value) => {
-                  setNewCity(value.replace(/[^a-zA-Z\s'-]/g, ''));
-                }}
-                autoCapitalize="words"
-              />
-              <TextInput
-                style={localStyles.input}
-                placeholder="Postal code"
-                value={newPostalCode}
-                onChangeText={(value) => {
-                  setNewPostalCode(value.replace(/\D/g, '').slice(0, 6));
-                }}
-                keyboardType="number-pad"
-                maxLength={6}
-              />
-              {false && (
-                <View style={localStyles.coordRow}>
-                  <TextInput
-                    style={[localStyles.input, localStyles.coordInput]}
-                    placeholder="Latitude"
-                    value={newLatitude}
-                    onChangeText={setNewLatitude}
-                    keyboardType="numeric"
-                  />
-                  <TextInput
-                    style={[localStyles.input, localStyles.coordInput]}
-                    placeholder="Longitude"
-                    value={newLongitude}
-                    onChangeText={setNewLongitude}
-                    keyboardType="numeric"
-                  />
-                </View>
-              )}
-
-              <AppButton
-                title={editingAddressId !== null ? 'Update Address' : 'Validate & Save Address'}
-                onPress={() => void handleAddAddress()}
-                loading={isSavingAddress}
-                disabled={isSavingAddress}
-                fullWidth
-              />
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+        addresses={addresses}
+        selectedAddressId={selectedAddress?.id ?? null}
+        onClose={() => setAddressModalVisible(false)}
+        onAddressSaved={handleAddressSaved}
+        onAddressDeleted={handleAddressDeleted}
+        onAddressSelected={handleAddressSelected}
+      />
 
       {/* Notifications Modal */}
       <Modal
@@ -946,6 +715,51 @@ const localStyles = StyleSheet.create({
     marginBottom: SPACING.sm,
     backgroundColor: COLORS.background,
     color: COLORS.text,
+  },
+
+  reverseChoicesContainer: {
+    marginTop: SPACING.sm,
+    padding: SPACING.sm,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.surface,
+  },
+  reverseChoicesTitle: {
+    color: COLORS.text,
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: SPACING.xs,
+  },
+  reverseChoice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    paddingVertical: SPACING.sm,
+  },
+  reverseChoiceText: {
+    flex: 1,
+    color: COLORS.text,
+    fontSize: 13,
+  },
+  useLocationButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.sm,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.md,
+    marginBottom: SPACING.sm,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.primaryLight,
+  },
+
+  useLocationText: {
+    color: COLORS.primary,
+    fontSize: 14,
+    fontWeight: '700',
   },
 
   coordRow: {
