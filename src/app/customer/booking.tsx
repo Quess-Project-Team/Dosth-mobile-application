@@ -148,6 +148,7 @@ export default function CustomerBookingScreen() {
 
   const fetchEstimate = useCallback(async () => {
     const requestId = ++estimateRequestId.current;
+    setEstimate(null);
     if (!categoryId || isLoadingConfig || loadError) {
       setIsEstimating(false);
       return;
@@ -181,7 +182,9 @@ export default function CustomerBookingScreen() {
         setEstimate(response);
       }
     } catch {
-      // Keep previous estimate if transient estimation fails
+      if (requestId === estimateRequestId.current) {
+        setEstimate(null);
+      }
     } finally {
       if (requestId === estimateRequestId.current) {
         setIsEstimating(false);
@@ -386,7 +389,7 @@ export default function CustomerBookingScreen() {
   }
 
   const hourlyRate = estimate?.hourlyRate ?? formConfig?.hourlyRate ?? 0;
-  const totalEstimate = estimate?.totalEstimate ?? hourlyRate * estimatedHours;
+  const totalEstimate = estimate?.totalEstimate ?? null;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -636,7 +639,11 @@ export default function CustomerBookingScreen() {
           <View style={styles.estimateRow}>
             <Text style={styles.totalLabel}>Estimated total</Text>
             <Text style={styles.totalAmount}>
-              {isEstimating ? '...' : `₹${totalEstimate}`}
+              {isEstimating
+                ? 'Calculating...'
+                : totalEstimate !== null
+                  ? `₹${totalEstimate}`
+                  : 'Unavailable'}
             </Text>
           </View>
         </View>
