@@ -56,6 +56,9 @@ export default function CustomerLayout() {
       {/* Existing Customer Bottom Tabs */}
       <Stack.Screen name="(tabs)" />
 
+      {/* Individual Service Details */}
+      <Stack.Screen name="service-details" />
+
       {/* Page 4 - Booking Details */}
       <Stack.Screen name="booking" />
 

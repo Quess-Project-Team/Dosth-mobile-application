@@ -607,8 +607,25 @@ export default function CustomerHomeScreen() {
           onClose={() => setSelectedCategory(null)}
           onSelectTask={(task) => {
             const category = selectedCategory;
+
             setSelectedCategory(null);
-            navigateToBooking(category, task.id);
+            releaseNavigationFocus();
+
+            router.push({
+              pathname: '/customer/service-details',
+              params: {
+                categoryId: String(category.id),
+                taskId: String(task.id),
+
+                ...(selectedAddress
+                  ? {
+                    addressText: `${selectedAddress.addressLine1}, ${selectedAddress.city} ${selectedAddress.postalCode}`,
+                    latitude: String(selectedAddress.latitude),
+                    longitude: String(selectedAddress.longitude),
+                  }
+                  : {}),
+              },
+            });
           }}
           onContinue={() => {
             const category = selectedCategory;

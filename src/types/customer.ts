@@ -77,6 +77,8 @@ export interface CategoryTask {
   active: boolean;
   imageUrl?: string | null;
   displayOrder?: number | null;
+  inclusions?: string[] | null;
+  exclusions?: string[] | null;
 }
 
 export interface CategoryFormConfig {
