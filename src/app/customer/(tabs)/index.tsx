@@ -573,6 +573,7 @@ export default function CustomerHomeScreen() {
                   title={category.name}
                   rate={`₹${Math.round(category.startingHourlyRate)}`}
                   icon={getCategoryIcon(category.name)}
+                  imageUrl={category.imageUrl}
                   onPress={() => navigateToBooking(category)}
                 />
               ))}
