@@ -1,4 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { getActiveCategoryTasks } from '../../utils/catalogOrdering';
+import { resolveTaskSelection } from '../../utils/catalogTaskSelection';
+import { parseBookingCoordinates } from '../../utils/bookingCoordinates';
 import { styles } from '../../styles/customer/customerBooking.styles';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import {
@@ -38,6 +41,7 @@ export default function CustomerBookingScreen() {
   const params = useLocalSearchParams<{
     categoryId?: string;
     categoryName?: string;
+    taskId?: string;
     addressText?: string;
     latitude?: string;
     longitude?: string;
@@ -50,12 +54,14 @@ export default function CustomerBookingScreen() {
   const [formConfig, setFormConfig] = useState<CategoryFormConfig | null>(null);
   const [tasks, setTasks] = useState<CategoryTask[]>([]);
   const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([]);
+  const hasAppliedInitialTask = useRef(false);
+  const estimateRequestId = useRef(0);
   const [savedAddresses, setSavedAddresses] = useState<CustomerAddress[]>([]);
 
   const [bookingType, setBookingType] = useState<BookingType>('NOW');
   const [serviceAddress, setServiceAddress] = useState(params.addressText || '');
-  const [latitude, setLatitude] = useState(params.latitude || '17.4483');
-  const [longitude, setLongitude] = useState(params.longitude || '78.3915');
+  const [latitude, setLatitude] = useState(params.latitude || '');
+  const [longitude, setLongitude] = useState(params.longitude || '');
   const [bookingInstructions, setBookingInstructions] = useState('');
   const [estimatedHours, setEstimatedHours] = useState(2);
   const [scheduledDate, setScheduledDate] = useState('');
@@ -95,7 +101,25 @@ export default function CustomerBookingScreen() {
 
       setFormConfig(config);
       setCategoryName(config.categoryName);
-      setTasks(categoryTasks.filter((t) => t.active));
+      const activeTasks = getActiveCategoryTasks(
+        categoryTasks,
+        resolvedCategoryId
+      );
+      setTasks(activeTasks);
+
+      const shouldApplyInitialTask = !hasAppliedInitialTask.current;
+
+      hasAppliedInitialTask.current = true;
+
+      setSelectedTaskIds((previous) =>
+        resolveTaskSelection(
+          previous,
+          activeTasks,
+          params.taskId,
+          shouldApplyInitialTask
+        )
+      );
+
       setSavedAddresses(addresses);
 
       const initialHours = Math.max(2, Math.ceil(Number(config.minimumHours) || 1));
@@ -112,19 +136,38 @@ export default function CustomerBookingScreen() {
     } finally {
       setIsLoadingConfig(false);
     }
-  }, [categoryId, params.addressText]);
+  }, [categoryId, params.addressText, params.taskId]);
 
   useEffect(() => {
-    void loadBookingSetup();
+    const timeoutId = setTimeout(() => {
+      void loadBookingSetup();
+    }, 0);
+
+    return () => clearTimeout(timeoutId);
   }, [loadBookingSetup]);
 
   const fetchEstimate = useCallback(async () => {
-    if (!categoryId) return;
-    const lat = Number(latitude);
-    const lng = Number(longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    const requestId = ++estimateRequestId.current;
+    setEstimate(null);
+    if (!categoryId || isLoadingConfig || loadError) {
+      setIsEstimating(false);
+      return;
+    }
+
+    const coordinates = parseBookingCoordinates(
+      latitude,
+      longitude
+    );
+
+    if (!coordinates) {
+      setIsEstimating(false);
+      return;
+    }
+
+    const { latitude: lat, longitude: lng } = coordinates;
 
     setIsEstimating(true);
+
     try {
       const response = await customerBookingService.estimatePrice({
         categoryId,
@@ -134,19 +177,40 @@ export default function CustomerBookingScreen() {
         addressText: serviceAddress.trim() || undefined,
         estimatedHours,
       });
-      setEstimate(response);
+
+      if (requestId === estimateRequestId.current) {
+        setEstimate(response);
+      }
     } catch {
-      // Keep previous estimate if transient estimation fails
+      if (requestId === estimateRequestId.current) {
+        setEstimate(null);
+      }
     } finally {
-      setIsEstimating(false);
+      if (requestId === estimateRequestId.current) {
+        setIsEstimating(false);
+      }
     }
-  }, [categoryId, selectedTaskIds, latitude, longitude, serviceAddress, estimatedHours]);
+  }, [
+    categoryId,
+    selectedTaskIds,
+    latitude,
+    longitude,
+    serviceAddress,
+    estimatedHours,
+    isLoadingConfig,
+    loadError,
+  ]);
 
   useEffect(() => {
-    if (!isLoadingConfig && categoryId) {
+    const timeoutId = setTimeout(() => {
       void fetchEstimate();
-    }
-  }, [isLoadingConfig, categoryId, fetchEstimate]);
+    }, 0);
+
+    return () => {
+      clearTimeout(timeoutId);
+      estimateRequestId.current += 1;
+    };
+  }, [fetchEstimate]);
 
   const toggleTask = (taskId: number) => {
     setSelectedTaskIds((current) =>
@@ -198,23 +262,39 @@ export default function CustomerBookingScreen() {
   };
 
   const handleConfirmBooking = async () => {
-    if (isSubmitting || !categoryId) return;
+    if (
+      isSubmitting ||
+      !categoryId ||
+      isLoadingConfig ||
+      loadError
+    ) return;
 
     if (!serviceAddress.trim()) {
-      platformAlert.show('Address required', 'Please enter your service address.');
+      platformAlert.show(
+        'Address required',
+        'Please enter your service address.'
+      );
       return;
     }
 
-    const lat = Number(latitude);
-    const lng = Number(longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-      platformAlert.show('Invalid coordinates', 'Please enter valid latitude and longitude.');
+    const coordinates = parseBookingCoordinates(
+      latitude,
+      longitude
+    );
+
+    if (!coordinates) {
+      platformAlert.show(
+        'Location required',
+        'Please select a saved address or return to the home screen to set your service location.'
+      );
       return;
     }
-
+    const { latitude: lat, longitude: lng } = coordinates;
     let scheduledAtIso: string | undefined;
+
     if (bookingType === 'SCHEDULE') {
       const iso = getScheduledIso();
+
       if (!iso) {
         platformAlert.show(
           'Invalid schedule',
@@ -222,34 +302,45 @@ export default function CustomerBookingScreen() {
         );
         return;
       }
+
       scheduledAtIso = iso;
     }
 
     setIsSubmitting(true);
+
     try {
-      const locationValidation = await customerCatalogService.validateLocation({
-        latitude: lat,
-        longitude: lng,
-        addressText: serviceAddress.trim(),
-      });
+      const locationValidation =
+        await customerCatalogService.validateLocation({
+          latitude: lat,
+          longitude: lng,
+          addressText: serviceAddress.trim(),
+        });
 
       if (!locationValidation.serviceable) {
         platformAlert.show(
           'Location Outside Service Area',
-          locationValidation.message || 'DOSTH service is not available at this location.'
+          locationValidation.message ||
+          'DOSTH service is not available at this location.'
         );
         return;
       }
 
       const created = await customerBookingService.createBooking({
         categoryId,
-        taskIds: selectedTaskIds.length > 0 ? selectedTaskIds : undefined,
+        taskIds:
+          selectedTaskIds.length > 0
+            ? selectedTaskIds
+            : undefined,
         addressText: serviceAddress.trim(),
         latitude: lat,
         longitude: lng,
-        ...(scheduledAtIso ? { scheduledAt: scheduledAtIso } : {}),
+        ...(scheduledAtIso
+          ? { scheduledAt: scheduledAtIso }
+          : {}),
         estimatedHours,
-        ...(bookingInstructions.trim() ? { bookingInstructions: bookingInstructions.trim() } : {}),
+        ...(bookingInstructions.trim()
+          ? { bookingInstructions: bookingInstructions.trim() }
+          : {}),
       });
 
       releaseNavigationFocus();
@@ -266,7 +357,10 @@ export default function CustomerBookingScreen() {
         },
       });
     } catch (error) {
-      platformAlert.show('Booking Failed', parseApiError(error).userMessage);
+      platformAlert.show(
+        'Booking Failed',
+        parseApiError(error).userMessage
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -277,7 +371,12 @@ export default function CustomerBookingScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={localStyles.center}>
           <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={localStyles.loadingText}>Loading booking options...</Text>
+          <Text
+            style={localStyles.loadingText}
+            accessibilityLiveRegion="polite"
+          >
+            Loading booking options...
+          </Text>
         </View>
       </SafeAreaView>
     );
@@ -287,7 +386,13 @@ export default function CustomerBookingScreen() {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={localStyles.center}>
-          <Text style={localStyles.errorText}>{loadError}</Text>
+          <Text
+            style={localStyles.errorText}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
+            {loadError}
+          </Text>
           <AppButton title="Retry" onPress={() => void loadBookingSetup()} />
         </View>
       </SafeAreaView>
@@ -295,7 +400,7 @@ export default function CustomerBookingScreen() {
   }
 
   const hourlyRate = estimate?.hourlyRate ?? formConfig?.hourlyRate ?? 0;
-  const totalEstimate = estimate?.totalEstimate ?? hourlyRate * estimatedHours;
+  const totalEstimate = estimate?.totalEstimate ?? null;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -316,6 +421,7 @@ export default function CustomerBookingScreen() {
         {categoryId ? (
           <Pressable
             style={localStyles.browseLink}
+            accessibilityRole="button"
             onPress={() => {
               releaseNavigationFocus();
               router.push({
@@ -411,6 +517,7 @@ export default function CustomerBookingScreen() {
               <TextInput
                 style={styles.scheduleInput}
                 placeholder="Date: YYYY-MM-DD"
+                accessibilityLabel="Scheduled booking date"
                 placeholderTextColor={COLORS.textSecondary}
                 value={scheduledDate}
                 onChangeText={setScheduledDate}
@@ -418,6 +525,7 @@ export default function CustomerBookingScreen() {
               <TextInput
                 style={styles.scheduleInput}
                 placeholder="Time: HH:mm"
+                accessibilityLabel="Scheduled booking time"
                 placeholderTextColor={COLORS.textSecondary}
                 value={scheduledTime}
                 onChangeText={setScheduledTime}
@@ -440,6 +548,7 @@ export default function CustomerBookingScreen() {
                   key={addr.id}
                   style={localStyles.savedAddressChip}
                   onPress={() => selectSavedAddress(addr)}
+                  accessibilityRole="button"
                 >
                   <Text style={localStyles.savedAddressLabel}>{addr.label}</Text>
                   <Text style={localStyles.savedAddressText} numberOfLines={1}>
@@ -453,29 +562,30 @@ export default function CustomerBookingScreen() {
           <TextInput
             style={styles.addressInput}
             value={serviceAddress}
-            onChangeText={setServiceAddress}
-            placeholder="House, street, floor and landmark"
+            editable={false}
+            placeholder="Select your service address"
+            accessibilityLabel="Selected service address"
             placeholderTextColor={COLORS.textSecondary}
             multiline
           />
 
           {false && (
-          <View style={localStyles.coordRow}>
-            <TextInput
-              style={localStyles.coordInput}
-              value={latitude}
-              onChangeText={setLatitude}
-              placeholder="Latitude"
-              keyboardType="numeric"
-            />
-            <TextInput
-              style={localStyles.coordInput}
-              value={longitude}
-              onChangeText={setLongitude}
-              placeholder="Longitude"
-              keyboardType="numeric"
-            />
-          </View>
+            <View style={localStyles.coordRow}>
+              <TextInput
+                style={localStyles.coordInput}
+                value={latitude}
+                onChangeText={setLatitude}
+                placeholder="Latitude"
+                keyboardType="numeric"
+              />
+              <TextInput
+                style={localStyles.coordInput}
+                value={longitude}
+                onChangeText={setLongitude}
+                placeholder="Longitude"
+                keyboardType="numeric"
+              />
+            </View>
           )}
 
           <TextInput
@@ -483,6 +593,7 @@ export default function CustomerBookingScreen() {
             value={bookingInstructions}
             onChangeText={setBookingInstructions}
             placeholder="Optional instructions for helper"
+            accessibilityLabel="Optional booking instructions"
             placeholderTextColor={COLORS.textSecondary}
           />
         </View>
@@ -495,19 +606,41 @@ export default function CustomerBookingScreen() {
 
           <View style={styles.hoursControl}>
             <Pressable
-              style={styles.hoursButton}
+              style={[
+                styles.hoursButton,
+                estimatedHours <= minHours && { opacity: 0.45 },
+              ]}
               onPress={() => changeHours(-1)}
               disabled={estimatedHours <= minHours}
+              accessibilityRole="button"
+              accessibilityLabel="Decrease estimated hours"
+              accessibilityState={{
+                disabled: estimatedHours <= minHours,
+              }}
             >
               <Ionicons name="remove" size={20} color={COLORS.text} />
             </Pressable>
 
-            <Text style={styles.hoursValue}>{estimatedHours}</Text>
+            <Text
+              style={styles.hoursValue}
+              accessibilityLabel={`Estimated hours: ${estimatedHours}`}
+              accessibilityLiveRegion="polite"
+            >
+              {estimatedHours}
+            </Text>
 
             <Pressable
-              style={styles.hoursButton}
+              style={[
+                styles.hoursButton,
+                estimatedHours >= MAX_HOURS && { opacity: 0.45 },
+              ]}
               onPress={() => changeHours(1)}
               disabled={estimatedHours >= MAX_HOURS}
+              accessibilityRole="button"
+              accessibilityLabel="Increase estimated hours"
+              accessibilityState={{
+                disabled: estimatedHours >= MAX_HOURS,
+              }}
             >
               <Ionicons name="add" size={20} color={COLORS.text} />
             </Pressable>
@@ -517,7 +650,9 @@ export default function CustomerBookingScreen() {
         <View style={styles.estimateCard}>
           <View style={styles.estimateRow}>
             <Text style={styles.estimateLabel}>Rate</Text>
-            <Text style={styles.estimateValue}>₹{hourlyRate} / hour</Text>
+            <Text style={styles.estimateValue}>
+              ₹{hourlyRate} / hour
+            </Text>
           </View>
 
           <View style={styles.estimateRow}>
@@ -529,29 +664,42 @@ export default function CustomerBookingScreen() {
             <>
               <View style={styles.estimateRow}>
                 <Text style={styles.estimateLabel}>Base price</Text>
-                <Text style={styles.estimateValue}>₹{estimate.basePrice}</Text>
+                <Text style={styles.estimateValue}>
+                  ₹{estimate.basePrice}
+                </Text>
               </View>
+
               <View style={styles.estimateRow}>
-                <Text style={styles.estimateLabel}>Platform & tax est.</Text>
+                <Text style={styles.estimateLabel}>
+                  Platform & tax est.
+                </Text>
                 <Text style={styles.estimateValue}>
                   ₹{(Number(estimate.feeAmount) + Number(estimate.taxAmount)).toFixed(2)}
                 </Text>
               </View>
             </>
           )}
-
-          <View style={styles.estimateDivider} />
-
-          <View style={styles.estimateRow}>
-            <Text style={styles.totalLabel}>Estimated total</Text>
-            <Text style={styles.totalAmount}>
-              {isEstimating ? '...' : `₹${totalEstimate}`}
-            </Text>
-          </View>
         </View>
       </ScrollView>
 
       <View style={styles.footer}>
+        <View style={styles.estimateRow}>
+          <Text style={styles.totalLabel}>
+            Estimated total
+          </Text>
+
+          <Text
+            style={styles.totalAmount}
+            accessibilityLiveRegion="polite"
+          >
+            {isEstimating
+              ? 'Calculating...'
+              : totalEstimate !== null
+                ? `₹${totalEstimate}`
+                : 'Unavailable'}
+          </Text>
+        </View>
+
         <AppButton
           title="Confirm and find helper"
           onPress={() => void handleConfirmBooking()}
@@ -586,6 +734,9 @@ const localStyles = StyleSheet.create({
   },
   browseLink: {
     marginLeft: 'auto',
+    minHeight: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
     paddingHorizontal: SPACING.sm,
     paddingVertical: SPACING.xs,
   },
@@ -598,6 +749,8 @@ const localStyles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   savedAddressChip: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     borderRadius: BORDER_RADIUS.md,
