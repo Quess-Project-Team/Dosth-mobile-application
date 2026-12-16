@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getActiveCategoryTasks } from '../../utils/catalogOrdering';
 import { resolveTaskSelection } from '../../utils/catalogTaskSelection';
+import { parseBookingCoordinates } from '../../utils/bookingCoordinates';
 import { styles } from '../../styles/customer/customerBooking.styles';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import {
@@ -152,13 +153,17 @@ export default function CustomerBookingScreen() {
       return;
     }
 
-    const lat = Number(latitude);
-    const lng = Number(longitude);
+    const coordinates = parseBookingCoordinates(
+      latitude,
+      longitude
+    );
 
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    if (!coordinates) {
       setIsEstimating(false);
       return;
     }
+
+    const { latitude: lat, longitude: lng } = coordinates;
 
     setIsEstimating(true);
 
@@ -269,24 +274,19 @@ export default function CustomerBookingScreen() {
       return;
     }
 
-    const lat = Number(latitude);
-    const lng = Number(longitude);
+    const coordinates = parseBookingCoordinates(
+      latitude,
+      longitude
+    );
 
-    if (
-      !Number.isFinite(lat) ||
-      !Number.isFinite(lng) ||
-      lat < -90 ||
-      lat > 90 ||
-      lng < -180 ||
-      lng > 180
-    ) {
+    if (!coordinates) {
       platformAlert.show(
         'Invalid coordinates',
         'Please enter valid latitude and longitude.'
       );
       return;
     }
-
+    const { latitude: lat, longitude: lng } = coordinates;
     let scheduledAtIso: string | undefined;
 
     if (bookingType === 'SCHEDULE') {
