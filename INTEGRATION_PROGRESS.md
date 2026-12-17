@@ -51,9 +51,12 @@
 
 - **Task 9: Historical Pricing and Booking Lifecycle**
   - Verified `dynamicPricing` in `CustomerMobileDtos.java` and `HelperWorkflowDtos.java` (`dynamic_pricing` in DB projection).
-  - Added optional `dynamicPricing` / `dynamic_pricing` (`DynamicPriceBreakdown | null`) to `CustomerBookingDetail` (`src/types/customer.ts`) and `HelperJobOffer` (`src/types/helper.ts`).
   - Integrated `DynamicPriceBreakdown` with `isDynamicPriceBreakdown` runtime validation into `src/app/customer/booking-details.tsx` (preserving legacy `Hourly rate` / `Estimated amount` fallback).
-  - Added `tests/historicalPricingIntegration.test.mjs` (2 tests); full regression suite: `613/613` passing (`tsc --noEmit` exit `0`, ESLint exit `0`, `git diff --check` exit `0`).
+  - Integrated `resolveHistoricalPricingAliases` into `src/utils/bookingNormalizer.ts` so conflicting camelCase/snake_case aliases remain invalid rather than falling back to legacy.
+  - Added `tests/historicalPricingIntegration.test.mjs` and `tests/customerBookingNormalizerAlias.test.mjs`.
+- **Task 10: Final Verification & Handoff**
+  - Verified quote request serialization (`bookingMode`, not `mode`), quote invalidation/expiry/stale-response guards, confirmation idempotency, promotional banner/offer eligibility, and backend-authoritative pricing.
+  - Full regression suite: `641/641` passing (`tsc --noEmit` exit `0`, ESLint exit `0`, `git diff --check` exit `0`).
 
 ## Pending
-- Live authenticated end-to-end verification against seeded backend data.
+- Live authenticated end-to-end verification against seeded backend data and approved policy flags (`dynamic.booking.quote-policy-approved`, `dynamic.booking.confirmation-policy-approved`).
