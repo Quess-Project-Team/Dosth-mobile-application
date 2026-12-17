@@ -200,6 +200,9 @@ export default function CustomerAddressModal({
         // Backend formatted address remains the fallback.
       }
 
+      // Split the backend's formatted address into readable components.
+      // The backend response contract remains unchanged: it still returns
+      // formattedAddress, and no backend endpoint or payload is modified.
       const addressParts = bestPlace.formattedAddress
         .split(',')
         .map((part) => part.trim())
@@ -208,20 +211,71 @@ export default function CustomerAddressModal({
       const postalMatch =
         bestPlace.formattedAddress.match(/\b[1-9][0-9]{5}\b/);
 
-      const city =
-        nativeAddress?.city ||
-        nativeAddress?.district ||
-        nativeAddress?.subregion ||
-        (addressParts.length >= 3
-          ? addressParts[addressParts.length - 3]
-          : '');
-
       const postalCode =
         nativeAddress?.postalCode ||
         postalMatch?.[0] ||
         '';
 
-      setNewLine1(bestPlace.formattedAddress.trim());
+      // Prefer the device geocoder's structured locality fields. If those
+      // are unavailable, infer the city from the formatted address after
+      // removing the postal code and trailing country component.
+      const cityCandidates = [
+        nativeAddress?.city,
+        nativeAddress?.district,
+        nativeAddress?.subregion,
+      ].filter(
+        (value): value is string =>
+          typeof value === 'string' && value.trim().length > 0
+      );
+
+      const partsWithoutPostal = addressParts.filter(
+        (part) => !postalCode || !part.includes(postalCode)
+      );
+
+      const country = nativeAddress?.country?.trim().toLowerCase();
+      const fallbackParts =
+        country &&
+        partsWithoutPostal[partsWithoutPostal.length - 1]?.toLowerCase() === country
+          ? partsWithoutPostal.slice(0, -1)
+          : partsWithoutPostal;
+
+      const fallbackCity =
+        country && fallbackParts.length >= 2
+          ? fallbackParts[fallbackParts.length - 2]
+          : fallbackParts.length >= 3
+            ? fallbackParts[fallbackParts.length - 3]
+            : fallbackParts[fallbackParts.length - 1] || '';
+
+      const city = cityCandidates[0] || fallbackCity;
+
+      // Address Line 1 has no separate state/country fields in the current
+      // mobile form/API payload, so retain those components. Remove only
+      // the city and postal code because they have their own fields.
+      const excludedComponents = new Set(
+        [city, postalCode]
+          .filter(Boolean)
+          .map((value) => value.trim().toLocaleLowerCase())
+      );
+
+      const line1Parts = addressParts
+        .map((part) =>
+          postalCode
+            ? part.replace(
+                new RegExp(`\\b${postalCode}\\b`, 'g'),
+                ''
+              ).trim()
+            : part
+        )
+        .filter(
+          (part) =>
+            part.length > 0 &&
+            !excludedComponents.has(part.toLocaleLowerCase())
+        );
+
+      // Remove exact duplicate components without changing their order.
+      const addressLine1 = [...new Set(line1Parts)].join(', ');
+
+      setNewLine1(addressLine1);
       setNewCity(city);
       setNewPostalCode(postalCode);
 
