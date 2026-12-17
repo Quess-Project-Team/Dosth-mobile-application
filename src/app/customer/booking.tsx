@@ -32,6 +32,7 @@ import type {
 import { parseApiError } from '../../utils/apiError';
 import { platformAlert } from '../../utils/platformAlert';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
+import CustomerAddressModal from '../../components/customer/address';
 
 type BookingType = 'NOW' | 'SCHEDULE';
 
@@ -46,6 +47,15 @@ export default function CustomerBookingScreen() {
     latitude?: string;
     longitude?: string;
   }>();
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const whereSectionY = React.useRef(0);
+
+  const scrollToAddressSection = () => {
+    scrollViewRef.current?.scrollTo({
+      y: Math.max(0, whereSectionY.current - 20),
+      animated: true,
+    });
+  };
 
   const [categoryId, setCategoryId] = useState<number | null>(
     params.categoryId ? Number(params.categoryId) : null
@@ -57,6 +67,7 @@ export default function CustomerBookingScreen() {
   const hasAppliedInitialTask = useRef(false);
   const estimateRequestId = useRef(0);
   const [savedAddresses, setSavedAddresses] = useState<CustomerAddress[]>([]);
+  const [addressModalVisible, setAddressModalVisible] = useState(false);
 
   const [bookingType, setBookingType] = useState<BookingType>('NOW');
   const [serviceAddress, setServiceAddress] = useState(params.addressText || '');
@@ -261,6 +272,45 @@ export default function CustomerBookingScreen() {
     }
   };
 
+  const handleAddressSaved = (address: CustomerAddress) => {
+    setSavedAddresses((current) => {
+      const exists = current.some((item) => item.id === address.id);
+      return exists
+        ? current.map((item) => (item.id === address.id ? address : item))
+        : [...current, address];
+    });
+
+    selectSavedAddress(address);
+    setAddressModalVisible(false);
+  };
+
+  const handleAddressDeleted = (addressId: number) => {
+    setSavedAddresses((current) =>
+      current.filter((item) => item.id !== addressId)
+    );
+
+    // Do not leave a deleted address selected for this booking.
+    const selectedWasDeleted =
+      savedAddresses.some((item) => item.id === addressId) &&
+      serviceAddress ===
+        (() => {
+          const deleted = savedAddresses.find((item) => item.id === addressId);
+          return deleted
+            ? `${deleted.addressLine1}, ${deleted.city} ${deleted.postalCode}`
+            : '';
+        })();
+
+    if (selectedWasDeleted) {
+      setServiceAddress('');
+      setLatitude('');
+      setLongitude('');
+    }
+  };
+
+  const handleAddressSelected = (address: CustomerAddress) => {
+    selectSavedAddress(address);
+  };
+
   const handleConfirmBooking = async () => {
     if (
       isSubmitting ||
@@ -269,26 +319,17 @@ export default function CustomerBookingScreen() {
       loadError
     ) return;
 
-    if (!serviceAddress.trim()) {
-      platformAlert.show(
-        'Address required',
-        'Please enter your service address.'
-      );
+    const address = serviceAddress.trim();
+    const coordinates = parseBookingCoordinates(latitude, longitude);
+
+    // Require a selected address with valid coordinates. Open the shared
+    // address manager so the customer can choose or add a service address.
+    if (!address || !coordinates) {
+      scrollToAddressSection();
+      setAddressModalVisible(true);
       return;
     }
 
-    const coordinates = parseBookingCoordinates(
-      latitude,
-      longitude
-    );
-
-    if (!coordinates) {
-      platformAlert.show(
-        'Location required',
-        'Please select a saved address or return to the home screen to set your service location.'
-      );
-      return;
-    }
     const { latitude: lat, longitude: lng } = coordinates;
     let scheduledAtIso: string | undefined;
 
@@ -298,7 +339,7 @@ export default function CustomerBookingScreen() {
       if (!iso) {
         platformAlert.show(
           'Invalid schedule',
-          'Enter a valid future date (YYYY-MM-DD) and time (HH:mm).'
+          'Enter a valid future date (YYYY-MM-DD) and time (HH:MM).'
         );
         return;
       }
@@ -313,15 +354,18 @@ export default function CustomerBookingScreen() {
         await customerCatalogService.validateLocation({
           latitude: lat,
           longitude: lng,
-          addressText: serviceAddress.trim(),
+          addressText: address,
         });
 
       if (!locationValidation.serviceable) {
+        scrollToAddressSection();
+
         platformAlert.show(
           'Location Outside Service Area',
           locationValidation.message ||
-          'DOSTH service is not available at this location.'
+            'DOSTH service is not available at this location.'
         );
+
         return;
       }
 
@@ -331,7 +375,7 @@ export default function CustomerBookingScreen() {
           selectedTaskIds.length > 0
             ? selectedTaskIds
             : undefined,
-        addressText: serviceAddress.trim(),
+        addressText: address,
         latitude: lat,
         longitude: lng,
         ...(scheduledAtIso
@@ -436,6 +480,7 @@ export default function CustomerBookingScreen() {
       </View>
 
       <ScrollView
+        ref={scrollViewRef}
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -534,7 +579,12 @@ export default function CustomerBookingScreen() {
           )}
         </View>
 
-        <View style={styles.section}>
+        <View
+          style={styles.section}
+          onLayout={(event) => {
+            whereSectionY.current = event.nativeEvent.layout.y;
+          }}
+        >
           <Text style={styles.sectionTitle}>Where</Text>
 
           {savedAddresses.length > 0 && (
@@ -559,34 +609,24 @@ export default function CustomerBookingScreen() {
             </ScrollView>
           )}
 
-          <TextInput
-            style={styles.addressInput}
-            value={serviceAddress}
-            editable={false}
-            placeholder="Select your service address"
-            accessibilityLabel="Selected service address"
-            placeholderTextColor={COLORS.textSecondary}
-            multiline
-          />
-
-          {false && (
-            <View style={localStyles.coordRow}>
-              <TextInput
-                style={localStyles.coordInput}
-                value={latitude}
-                onChangeText={setLatitude}
-                placeholder="Latitude"
-                keyboardType="numeric"
-              />
-              <TextInput
-                style={localStyles.coordInput}
-                value={longitude}
-                onChangeText={setLongitude}
-                placeholder="Longitude"
-                keyboardType="numeric"
-              />
+          <Pressable
+            style={localStyles.addressPicker}
+            onPress={() => setAddressModalVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Choose or add service address"
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={localStyles.addressPickerLabel}>
+                {serviceAddress ? 'Selected service address' : 'Select service address'}
+              </Text>
+              <Text style={localStyles.addressPickerText}>
+                {serviceAddress || 'Choose a saved address or add a new one'}
+              </Text>
             </View>
-          )}
+            <Ionicons name="chevron-forward" size={20} color={COLORS.primary} />
+          </Pressable>
+
+
 
           <TextInput
             style={localStyles.instructionsInput}
@@ -711,6 +751,20 @@ export default function CustomerBookingScreen() {
           style={styles.confirmButton}
         />
       </View>
+
+      <CustomerAddressModal
+        visible={addressModalVisible}
+        addresses={savedAddresses}
+        selectedAddressId={
+          savedAddresses.find((item) =>
+            serviceAddress === `${item.addressLine1}, ${item.city} ${item.postalCode}`
+          )?.id ?? null
+        }
+        onClose={() => setAddressModalVisible(false)}
+        onAddressSaved={handleAddressSaved}
+        onAddressDeleted={handleAddressDeleted}
+        onAddressSelected={handleAddressSelected}
+      />
     </SafeAreaView>
   );
 }
@@ -781,6 +835,27 @@ const localStyles = StyleSheet.create({
     paddingVertical: SPACING.sm,
     backgroundColor: COLORS.surface,
     color: COLORS.text,
+  },
+  addressPicker: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: BORDER_RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
+    backgroundColor: COLORS.surface,
+    gap: SPACING.sm,
+  },
+  addressPickerLabel: {
+    color: COLORS.primary,
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  addressPickerText: {
+    color: COLORS.text,
+    fontSize: 14,
   },
   instructionsInput: {
     borderWidth: 1,

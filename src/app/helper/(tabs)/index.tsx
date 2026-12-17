@@ -363,7 +363,7 @@ export default function HelperHomeScreen() {
             <View style={[styles.content, styles.onlineContent]}>
               {!activeBooking && (
                 <AvailabilityCard
-                  isOnline={isOnline}
+                  availability={dashboard?.availability ?? null}
                   onToggle={(val) => void handleToggleAvailability(val)}
                 />
               )}
@@ -408,7 +408,7 @@ export default function HelperHomeScreen() {
 
             <View style={styles.content}>
               <AvailabilityCard
-                isOnline={isOnline}
+                availability={dashboard?.availability ?? null}
                 onToggle={(val) => void handleToggleAvailability(val)}
               />
 
