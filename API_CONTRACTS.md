@@ -22,7 +22,7 @@ Base URL: `http://localhost:8080/api/v1`
 - `POST /api/v1/bookings/confirm` — **JWT required (`ROLE_CUSTOMER`)**, `Cache-Control: no-store`. Request: `{ quoteId: UUID, idempotencyKey: string }`. Response: `{ bookingId: long, status: string, quoteId: string, createdAt: Instant }`. Returns `503 CONFIRMATION_POLICY_UNAPPROVED` when policy gate is not approved, `409 CONFLICT` on idempotency conflict or expired quote.
 
 ## 6. Promotional Banners (`BannerDeliveryController`)
-- `GET /api/v1/promotions/banners?placement={placement}` — **Public (no JWT required)**. Published banners (`Cache-Control: no-store`).
+- `GET /api/v1/promotions/banners?placement={placement}` — **Public (no JWT required)**, `Cache-Control: no-store`. Supported `placement` values: `CUSTOMER_HOME`, `SERVICE_DETAILS`, `BOOKING`. Returns active, in-window banners sorted by `displayOrder`.
 - `GET /api/v1/promotions/banners/{id}/image` — **Public (no JWT required)** (supports `?v=`, `If-None-Match`, `HEAD`).
 
 ## 7. Offer Eligibility (`OfferEligibilityController`)

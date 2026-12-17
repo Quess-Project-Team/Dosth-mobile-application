@@ -1,6 +1,11 @@
 import api from './api';
 import { parseDynamicBookingConfig } from '../utils/dynamicBookingConfig';
+import { getActivePromotionalBanners } from '../utils/dynamicPromotionValidation';
 import type { ServiceBookingConfig } from '../types/dynamicBooking';
+import type {
+  PromotionalBanner,
+  PromotionPlacement,
+} from '../types/dynamicPromotions';
 import type {
   CategoryFormConfig,
   CategoryTask,
@@ -72,5 +77,17 @@ export const customerCatalogService = {
   ): Promise<LocationValidationResponse> {
     const response = await api.post<LocationValidationResponse>('/locations/validate', payload);
     return response.data;
+  },
+
+  async listPromotionalBanners(
+    placement: PromotionPlacement
+  ): Promise<PromotionalBanner[]> {
+    const response = await api.get<unknown>('/promotions/banners', {
+      params: { placement },
+    });
+    if (!Array.isArray(response.data)) {
+      throw new Error('Invalid promotional banners response.');
+    }
+    return getActivePromotionalBanners(response.data, placement);
   },
 };

@@ -36,5 +36,11 @@
   - Connected idempotent confirmation, synchronous double-tap lock (`isConfirmingRef`), key reuse on retry (`confirmationAttemptRef`), and navigation to `/customer/finding-helper` in `src/app/customer/booking.tsx`.
   - Added `tests/dynamicBookingConfirmationIntegration.test.mjs` (2 tests); full regression suite: `607/607` passing (`tsc --noEmit` exit `0`, ESLint exit `0`, `git diff --check` exit `0`).
 
+- **Task 7: Promotional Banners and Carousel (R3)**
+  - Verified `GET /api/v1/promotions/banners?placement=CUSTOMER_HOME` (`200 []`, public, `Cache-Control: no-store`; supported placements: `CUSTOMER_HOME`, `SERVICE_DETAILS`, `BOOKING`).
+  - Added `customerCatalogService.listPromotionalBanners(placement)` with `getActivePromotionalBanners` validation.
+  - Connected `PromotionalCarousel` to `src/app/customer/(tabs)/index.tsx` with stale-response protection (`bannerRequestIdRef`), pull-to-refresh/focus refresh, and `CATEGORY` / `SERVICE` / `OFFER` action routing.
+  - Added `tests/promotionalBannersIntegration.test.mjs` (2 tests); full regression suite: `609/609` passing (`tsc --noEmit` exit `0`, ESLint exit `0`, `git diff --check` exit `0`).
+
 ## Pending
-- **Task 7**: R3 Promotional Banners, Offer Eligibility & Historical Pricing integration.
+- **Task 8**: R3 Offer Eligibility (`POST /api/v1/promotions/offers/eligibility`) & Historical Pricing (`GET /api/v1/bookings/{id}/bill`, `GET /api/v1/helpers/me/earnings`).
