@@ -339,7 +339,7 @@ export default function CustomerBookingScreen() {
       if (!iso) {
         platformAlert.show(
           'Invalid schedule',
-          'Enter a valid future date (YYYY-MM-DD) and time (HH:mm).'
+          'Enter a valid future date (YYYY-MM-DD) and time (HH:MM).'
         );
         return;
       }
