@@ -55,8 +55,11 @@
   - Integrated `resolveHistoricalPricingAliases` into `src/utils/bookingNormalizer.ts` so conflicting camelCase/snake_case aliases remain invalid rather than falling back to legacy.
   - Added `tests/historicalPricingIntegration.test.mjs` and `tests/customerBookingNormalizerAlias.test.mjs`.
 - **Task 10: Final Verification & Handoff**
-  - Verified quote request serialization (`bookingMode`, not `mode`), quote invalidation/expiry/stale-response guards, confirmation idempotency, promotional banner/offer eligibility, and backend-authoritative pricing.
-  - Full regression suite: `641/641` passing (`tsc --noEmit` exit `0`, ESLint exit `0`, `git diff --check` exit `0`).
+  - Added `src/utils/helperOfferPolling.ts` and `tests/helperOfferPollingReliability.test.mjs` for Helper offer expiration selection.
+  - Full regression suite: `645/645` passing across 35 suites (`tsc --noEmit` exit `0`, targeted ESLint exit `0`, `git diff --check` exit `0`).
+  - **Implemented & Unit-Tested**: R1–R3 mobile services, validation utilities, and `helperOfferPolling` selection logic.
+  - **Live-Verified (Unauthenticated)**: `GET /actuator/health` (`200`), `GET /api/v1/categories` (`200`), `GET /api/v1/categories/1/tasks` (`200 []`), `GET /api/v1/promotions/banners?placement=CUSTOMER_HOME` (`200 []`).
+  - **Pending Verification**: Asynchronous race-condition regression coverage, confirmation retry/remount behavior, `DynamicBookingReview` integration, promotional navigation, and authenticated live E2E flows (`POST /bookings/quote`, `POST /bookings/confirm`, `POST /promotions/offers/eligibility`, customer bills, helper earnings/polling) pending seeded backend data, JWTs, and approved policy flags.
 
 ## Pending
 - Live authenticated end-to-end verification against seeded backend data and approved policy flags (`dynamic.booking.quote-policy-approved`, `dynamic.booking.confirmation-policy-approved`).
