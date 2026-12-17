@@ -16,6 +16,7 @@ import {
   type NativeSyntheticEvent,
   Animated,
   Easing,
+  RefreshControl,
   type ViewStyle,
 } from 'react-native';
 import { router, useNavigation, useFocusEffect } from 'expo-router';
@@ -118,7 +119,10 @@ export default function CustomerHomeScreen() {
   };
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [categoriesError, setCategoriesError] = useState('');
+  const catalogRequestIdRef = useRef(0);
+  const hasLoadedCategoriesRef = useRef(false);
   const [selectedCategory, setSelectedCategory] =
     useState<ServiceCategory | null>(null);
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
@@ -130,22 +134,6 @@ export default function CustomerHomeScreen() {
   const [notificationsError, setNotificationsError] = useState('');
 
   const navigation = useNavigation<any>();
-  useFocusEffect(
-    useCallback(() => {
-      setIsBottomNavVisible(true);
-
-      return () => {
-        bottomNavTranslateY.stopAnimation();
-        bottomNavTranslateY.setValue(0);
-
-        setIsBottomNavVisible(true);
-
-        navigation.setOptions({
-          tabBarStyle: tabStyles.tabBar,
-        });
-      };
-    }, [navigation, bottomNavTranslateY])
-  );
   useEffect(() => {
     bottomNavTranslateY.stopAnimation();
 
@@ -212,9 +200,16 @@ export default function CustomerHomeScreen() {
   }, [navigation]);
 
 
-  const loadHomeData = useCallback(async () => {
-    setIsLoadingCategories(true);
-    setCategoriesError('');
+  const loadHomeData = useCallback(async (options?: { isRefresh?: boolean }) => {
+    const requestId = ++catalogRequestIdRef.current;
+    const isRefresh = options?.isRefresh ?? false;
+
+    if (isRefresh) {
+      setIsRefreshing(true);
+    } else if (!hasLoadedCategoriesRef.current) {
+      setIsLoadingCategories(true);
+      setCategoriesError('');
+    }
 
     try {
       const [catData, addrData] = await Promise.all([
@@ -222,10 +217,16 @@ export default function CustomerHomeScreen() {
         customerProfileService.listAddresses().catch(() => [] as CustomerAddress[]),
       ]);
 
+      if (requestId !== catalogRequestIdRef.current) {
+        return;
+      }
+
       const activeCats = sortCategories(
         catData.filter((c) => c.active)
       );
+      hasLoadedCategoriesRef.current = true;
       setCategories(activeCats);
+      setCategoriesError('');
       setAddresses(addrData);
 
       if (addrData.length > 0) {
@@ -235,11 +236,39 @@ export default function CustomerHomeScreen() {
         setSelectedAddress(null);
       }
     } catch (error) {
-      setCategoriesError(parseApiError(error).userMessage);
+      if (requestId !== catalogRequestIdRef.current) {
+        return;
+      }
+      if (!hasLoadedCategoriesRef.current) {
+        setCategoriesError(parseApiError(error).userMessage);
+      }
     } finally {
-      setIsLoadingCategories(false);
+      if (requestId === catalogRequestIdRef.current) {
+        setIsLoadingCategories(false);
+        setIsRefreshing(false);
+      }
     }
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      setIsBottomNavVisible(true);
+      if (hasLoadedCategoriesRef.current) {
+        void loadHomeData({ isRefresh: true });
+      }
+
+      return () => {
+        bottomNavTranslateY.stopAnimation();
+        bottomNavTranslateY.setValue(0);
+
+        setIsBottomNavVisible(true);
+
+        navigation.setOptions({
+          tabBarStyle: tabStyles.tabBar,
+        });
+      };
+    }, [navigation, bottomNavTranslateY, loadHomeData])
+  );
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       void loadHomeData();
@@ -347,6 +376,12 @@ export default function CustomerHomeScreen() {
         keyboardDismissMode="on-drag"
         scrollEventThrottle={16}
         onScroll={handleHomeScroll}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={() => void loadHomeData({ isRefresh: true })}
+          />
+        }
       >
         <CustomerHeader
           serviceAddress={formattedAddress}
