@@ -336,7 +336,7 @@ export default function HelperHomeScreen() {
   const completionPaidMinutes =
     activeBooking?.billing_summary?.billableMinutes ??
     activeBooking?.recorded_bill?.billableMinutes ??
-    completionActualMinutes;
+    undefined;
 
   const completionEarning =
     activeBooking?.posted_earnings?.totalEarned ??
