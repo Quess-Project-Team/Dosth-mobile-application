@@ -1,0 +1,33 @@
+# DOSTH Mobile API Contracts (R1–R3)
+
+Base URL: `http://localhost:8080/api/v1`
+
+## 1. Category & Task Discovery (`CustomerCatalogController`)
+- `GET /api/v1/categories` — **Public (no JWT required)**. List active categories.
+- `GET /api/v1/categories/{id}/tasks` — **Public (no JWT required)**. List tasks for a category.
+- `GET /api/v1/categories/{id}/form-config` — **Public (no JWT required)** (legacy/category-level form config).
+
+## 2. Catalog Media (`CatalogMediaController`)
+- `GET /api/v1/catalog-media/categories/{id}/image` — **Public (no JWT required)** (supports `?v=`, `If-None-Match`, `HEAD`).
+- `GET /api/v1/catalog-media/tasks/{id}/image` — **Public (no JWT required)** (supports `?v=`, `If-None-Match`, `HEAD`).
+
+## 3. Dynamic Task Form Configuration (`CustomerServiceConfigurationController`)
+- `GET /api/v1/categories/{category}/tasks/{task}/form-config` — Versioned service configuration for a specific category + task.
+
+## 4. Quote Creation & Retrieval (`BookingQuoteController`)
+- `POST /api/v1/bookings/quote` — **JWT required**. Request: `BookingQuoteService.Request` -> Response: `BookingQuoteService.Quote`.
+- `GET /api/v1/bookings/quotes/{id}` — **JWT required**. Retrieve authoritative quote by UUID.
+
+## 5. Idempotent Booking Confirmation (`BookingConfirmationController`)
+- `POST /api/v1/bookings/confirm` — **JWT required**. Request: `BookingConfirmationService.Request` -> Response: `BookingConfirmationService.Result`.
+
+## 6. Promotional Banners (`BannerDeliveryController`)
+- `GET /api/v1/promotions/banners?placement={placement}` — **Public (no JWT required)**. Published banners (`Cache-Control: no-store`).
+- `GET /api/v1/promotions/banners/{id}/image` — **Public (no JWT required)** (supports `?v=`, `If-None-Match`, `HEAD`).
+
+## 7. Offer Eligibility (`OfferEligibilityController`)
+- `POST /api/v1/promotions/offers/eligibility` — **JWT required**. Request: `OfferEligibility.Context` -> Response: eligible offers.
+
+## 8. Customer & Helper Historical Pricing
+- Customer Bill: `GET /api/v1/bookings/{id}/bill` (**JWT required**, `BookingBillController` -> `BookingBillResponse`).
+- Helper Earnings: `GET /api/v1/helpers/me/earnings` (**JWT required**, `HelperEarningsController` -> `HelperEarningsResponse`).
