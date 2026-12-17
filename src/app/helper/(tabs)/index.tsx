@@ -340,8 +340,7 @@ export default function HelperHomeScreen() {
 
   const completionEarning =
     activeBooking?.posted_earnings?.totalEarned ??
-    activeBooking?.billing_summary?.split?.helperEarning ??
-    activeBooking?.recorded_bill?.totalAmount;
+    activeBooking?.billing_summary?.split?.helperEarning;
 
   const completionPaymentStatus: 'Paid' | 'Pending' =
     activeBooking?.status === 'PAID' ||

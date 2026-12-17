@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   Animated,
@@ -22,6 +22,7 @@ import {
 } from '../../../constants/theme';
 
 import type { HelperWorkflowBooking } from '../../../types/helper';
+import { resolveHistoricalPricingAliases } from '../../../utils/historicalPricing';
 
 interface JobNavigationSheetProps {
   booking?: HelperWorkflowBooking | null;
@@ -35,19 +36,60 @@ export default function JobNavigationSheet({
   onCancel,
 }: JobNavigationSheetProps) {
   const { height } = useWindowDimensions();
+  const historicalPricing = resolveHistoricalPricingAliases(
+    booking?.dynamicPricing,
+    booking?.dynamic_pricing
+  );
 
+  const hourlyRate = Number(booking?.hourly_rate ?? NaN);
+  const estimatedHours = Number(
+    booking?.estimated_hours ?? NaN
+  );
+
+  const hasValidDuration =
+    Number.isFinite(estimatedHours) &&
+    estimatedHours > 0;
+
+  const isHourlyBooking =
+    !!booking &&
+    (
+      historicalPricing.status === 'LEGACY' ||
+      (
+        historicalPricing.status === 'VALID' &&
+        historicalPricing.pricingModel === 'HOURLY'
+      )
+    );
+
+  const pricingModelLabels = {
+    HOURLY: 'Hourly',
+    FIXED: 'Fixed',
+    QUANTITY: 'Quantity',
+    PACKAGE: 'Package',
+  };
+
+  const pricingDisplay = !booking
+    ? 'Unavailable'
+    : historicalPricing.status === 'INVALID'
+      ? 'Unavailable'
+      : isHourlyBooking
+        ? Number.isFinite(hourlyRate) && hourlyRate > 0
+          ? `₹${hourlyRate}/hr`
+          : 'Unavailable'
+        : historicalPricing.status === 'VALID'
+          ? pricingModelLabels[historicalPricing.pricingModel]
+          : 'Unavailable';
   const [cancelModalVisible, setCancelModalVisible] = useState(false);
 
   // Entrance animations
-  const sheetAnim = useRef(new Animated.Value(60)).current;
-  const opacityAnim = useRef(new Animated.Value(0)).current;
-  const contentAnim = useRef(new Animated.Value(0)).current;
+  const [sheetAnim] = useState(() => new Animated.Value(60));
+  const [opacityAnim] = useState(() => new Animated.Value(0));
+  const [contentAnim] = useState(() => new Animated.Value(0));
 
   // Navigation pulse
-  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const [pulseAnim] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
-    Animated.parallel([
+    const entranceAnimation = Animated.parallel([
       Animated.timing(sheetAnim, {
         toValue: 0,
         duration: 450,
@@ -66,9 +108,9 @@ export default function JobNavigationSheet({
         easing: Easing.out(Easing.quad),
         useNativeDriver: true,
       }),
-    ]).start();
+    ]);
 
-    Animated.loop(
+    const pulseAnimation = Animated.loop(
       Animated.sequence([
         Animated.timing(pulseAnim, {
           toValue: 1.12,
@@ -83,8 +125,16 @@ export default function JobNavigationSheet({
           useNativeDriver: true,
         }),
       ]),
-    ).start();
-  }, []);
+    );
+
+    entranceAnimation.start();
+    pulseAnimation.start();
+
+    return () => {
+      entranceAnimation.stop();
+      pulseAnimation.stop();
+    };
+  }, [sheetAnim, opacityAnim, contentAnim, pulseAnim]);
 
   const handleCall = async () => {
     Alert.alert('Customer Contact', 'Direct phone numbers are protected for privacy.');
@@ -213,7 +263,9 @@ export default function JobNavigationSheet({
               </Text>
               <Text style={styles.addressArea}>
                 {booking
-                  ? `${booking.category} · ${booking.estimated_hours} hrs estimated`
+                  ? hasValidDuration
+                    ? `${booking.category} · ${estimatedHours} hrs estimated`
+                    : booking.category
                   : 'Booking details'}
               </Text>
             </View>
@@ -224,9 +276,11 @@ export default function JobNavigationSheet({
           <View style={styles.routeInfoRow}>
             <View style={styles.routeInfoItem}>
               <Text style={styles.routeInfoValue}>
-                ₹{booking?.hourly_rate ?? 0}/hr
+                {pricingDisplay}
               </Text>
-              <Text style={styles.routeInfoLabel}>Rate</Text>
+              <Text style={styles.routeInfoLabel}>
+                {isHourlyBooking ? 'Rate' : 'Pricing'}
+              </Text>
             </View>
 
             <View style={styles.routeInfoDivider} />
@@ -242,7 +296,9 @@ export default function JobNavigationSheet({
 
             <View style={styles.routeInfoItem}>
               <Text style={styles.routeInfoValue}>
-                {booking?.estimated_hours ?? 2} hrs
+                {hasValidDuration
+                  ? `${estimatedHours} hrs`
+                  : 'Unavailable'}
               </Text>
               <Text style={styles.routeInfoLabel}>Job duration</Text>
             </View>

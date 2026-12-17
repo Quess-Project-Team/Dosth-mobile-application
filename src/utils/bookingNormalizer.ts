@@ -1,5 +1,6 @@
 import type { CustomerBookingDetail, PageResponse } from '../types/customer';
-
+import type { HistoricalPricingSnapshot } from '../types/dynamicPricing';
+import { resolveHistoricalPricingAliases } from './historicalPricing.ts';
 /**
  * Normalizes a booking payload from either:
  * - CustomerBookingLifecycleController / POST /bookings (camelCase CustomerBookingDetailResponse)
@@ -8,8 +9,23 @@ import type { CustomerBookingDetail, PageResponse } from '../types/customer';
 export function normalizeCustomerBookingDetail(raw: unknown): CustomerBookingDetail {
   const item = (raw && typeof raw === 'object' ? raw : {}) as Record<string, any>;
 
+  const aliasResolution = resolveHistoricalPricingAliases(
+    item.dynamicPricing,
+    item.dynamic_pricing
+  );
+  const dynamicPricing = (
+    aliasResolution.status === 'LEGACY'
+      ? null
+      : aliasResolution.status === 'INVALID'
+        ? {}
+        : (item.dynamicPricing ?? item.dynamic_pricing ?? null)
+  ) as HistoricalPricingSnapshot | null;
+
   if ('categoryName' in item || 'addressText' in item) {
-    return item as CustomerBookingDetail;
+    return {
+      ...item,
+      dynamicPricing,
+    } as CustomerBookingDetail;
   }
 
   const timeline =
@@ -47,13 +63,14 @@ export function normalizeCustomerBookingDetail(raw: unknown): CustomerBookingDet
     hourlyRate: Number(item.hourly_rate ?? pricePreview?.hourly_rate ?? 0),
     estimateAmount: Number(
       billingSummary?.totalAmount ??
-        recordedBill?.totalAmount ??
-        pricePreview?.gross_amount ??
-        0
+      recordedBill?.totalAmount ??
+      pricePreview?.gross_amount ??
+      0
     ),
     startedAt: item.started_at ?? timeline?.started_at ?? null,
     endedAt: item.ended_at ?? timeline?.completed_at ?? null,
     createdAt: String(timeline?.created_at ?? item.scheduled_at ?? ''),
+    dynamicPricing,
   };
 }
 
@@ -74,8 +91,8 @@ export function normalizeCustomerBookingPage(
     typeof data.totalPages === 'number'
       ? data.totalPages
       : size > 0
-      ? Math.ceil(totalElements / size)
-      : 0;
+        ? Math.ceil(totalElements / size)
+        : 0;
 
   return {
     content,

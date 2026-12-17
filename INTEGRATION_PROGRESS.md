@@ -49,5 +49,11 @@
   - Completed `SERVICE_DETAILS` (`service-details.tsx`) and `BOOKING` (`booking.tsx`) `PromotionalCarousel` placements.
   - Added `tests/offerEligibilityIntegration.test.mjs` (2 tests); full regression suite: `611/611` passing (`tsc --noEmit` exit `0`, ESLint exit `0`, `git diff --check` exit `0`).
 
+- **Task 9: Historical Pricing and Booking Lifecycle**
+  - Verified `dynamicPricing` in `CustomerMobileDtos.java` and `HelperWorkflowDtos.java` (`dynamic_pricing` in DB projection).
+  - Added optional `dynamicPricing` / `dynamic_pricing` (`DynamicPriceBreakdown | null`) to `CustomerBookingDetail` (`src/types/customer.ts`) and `HelperJobOffer` (`src/types/helper.ts`).
+  - Integrated `DynamicPriceBreakdown` with `isDynamicPriceBreakdown` runtime validation into `src/app/customer/booking-details.tsx` (preserving legacy `Hourly rate` / `Estimated amount` fallback).
+  - Added `tests/historicalPricingIntegration.test.mjs` (2 tests); full regression suite: `613/613` passing (`tsc --noEmit` exit `0`, ESLint exit `0`, `git diff --check` exit `0`).
+
 ## Pending
-- **Task 9**: Historical Pricing (`GET /api/v1/bookings/{id}/bill`, `GET /api/v1/helpers/me/earnings`).
+- Live authenticated end-to-end verification against seeded backend data.

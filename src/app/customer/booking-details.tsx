@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
@@ -13,9 +13,11 @@ import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import AppButton from '../../components/common/AppButton';
+import { DynamicPriceBreakdown } from '../../components/customer/booking/DynamicPriceBreakdown';
 import { customerBookingService } from '../../services/customerBookingService';
 import type { CustomerBookingDetail } from '../../types/customer';
 import { parseApiError } from '../../utils/apiError';
+import { resolveHistoricalPricing } from '../../utils/historicalPricing';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
 
 function getStatusColors(status: string) {
@@ -55,33 +57,75 @@ export default function BookingDetailsScreen() {
   const { bookingId: rawId } = useLocalSearchParams<{ bookingId?: string }>();
   const bookingId = rawId ? Number(rawId) : NaN;
 
-  const [booking, setBooking] = useState<CustomerBookingDetail | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
-  const loadBooking = useCallback(async () => {
-    if (!Number.isFinite(bookingId) || bookingId <= 0) {
-      setErrorMessage('Invalid booking ID.');
-      setIsLoading(false);
+  const [bookingResult, setBookingResult] = useState<{
+    bookingId: number;
+    retryCount: number;
+    booking: CustomerBookingDetail | null;
+    errorMessage: string;
+  } | null>(null);
+
+  const isValidBookingId =
+    Number.isSafeInteger(bookingId) && bookingId > 0;
+
+  const currentResult =
+    bookingResult?.bookingId === bookingId &&
+      bookingResult.retryCount === retryCount
+      ? bookingResult
+      : null;
+
+  const booking = currentResult?.booking ?? null;
+
+  const isLoading =
+    isValidBookingId && currentResult === null;
+
+  const errorMessage = !isValidBookingId
+    ? 'Invalid booking ID.'
+    : currentResult?.errorMessage ?? '';
+
+  useEffect(() => {
+    if (!isValidBookingId) {
       return;
     }
 
-    setIsLoading(true);
-    setErrorMessage('');
+    let cancelled = false;
 
-    try {
-      const data = await customerBookingService.getBookingDetails(bookingId);
-      setBooking(data);
-    } catch (error) {
-      setErrorMessage(parseApiError(error).userMessage);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [bookingId]);
+    const fetchBooking = async () => {
+      try {
+        const data =
+          await customerBookingService.getBookingDetails(bookingId);
 
-  useEffect(() => {
-    void loadBooking();
-  }, [loadBooking]);
+        if (!cancelled) {
+          setBookingResult({
+            bookingId,
+            retryCount,
+            booking: data,
+            errorMessage: '',
+          });
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setBookingResult({
+            bookingId,
+            retryCount,
+            booking: null,
+            errorMessage: parseApiError(error).userMessage,
+          });
+        }
+      }
+    };
+
+    void fetchBooking();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [bookingId, retryCount, isValidBookingId]);
+
+  const loadBooking = () => {
+    setRetryCount((previous) => previous + 1);
+  };
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -111,7 +155,7 @@ export default function BookingDetailsScreen() {
           <Text style={localStyles.errorText}>
             {errorMessage || 'Booking details unavailable.'}
           </Text>
-          <AppButton title="Retry" onPress={() => void loadBooking()} />
+          <AppButton title="Retry" onPress={loadBooking} />
           <Pressable onPress={handleBack} style={localStyles.backLink}>
             <Text style={localStyles.backText}>Go back</Text>
           </Pressable>
@@ -121,6 +165,9 @@ export default function BookingDetailsScreen() {
   }
 
   const badge = getStatusColors(booking.status);
+  const historicalPricing = resolveHistoricalPricing(
+    booking.dynamicPricing
+  );
 
   return (
     <SafeAreaView style={localStyles.safeArea} edges={['top', 'bottom']}>
@@ -174,16 +221,37 @@ export default function BookingDetailsScreen() {
           </View>
         </View>
 
-        <View style={localStyles.card}>
-          <Text style={localStyles.sectionTitle}>Estimate</Text>
-
-          <DetailRow label="Hourly rate" value={`₹${booking.hourlyRate}`} />
-          <DetailRow
-            label="Estimated amount"
-            value={`₹${booking.estimateAmount}`}
-            emphasized
+        {historicalPricing.status === 'VALID' ? (
+          <DynamicPriceBreakdown
+            breakdown={historicalPricing.breakdown}
           />
-        </View>
+        ) : historicalPricing.status === 'INVALID' ? (
+          <View style={localStyles.card}>
+            <Text style={localStyles.sectionTitle}>
+              Booking pricing
+            </Text>
+            <Text style={localStyles.detailLabel}>
+              Historical pricing is currently unavailable.
+            </Text>
+          </View>
+        ) : (
+          <View style={localStyles.card}>
+            <Text style={localStyles.sectionTitle}>
+              Estimate
+            </Text>
+
+            <DetailRow
+              label="Hourly rate"
+              value={`₹${booking.hourlyRate}`}
+            />
+
+            <DetailRow
+              label="Estimated amount"
+              value={`₹${booking.estimateAmount}`}
+              emphasized
+            />
+          </View>
+        )}
 
         {booking.status === 'CANCELLED' && (
           <View style={localStyles.notice}>

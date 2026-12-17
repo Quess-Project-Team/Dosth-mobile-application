@@ -12,4 +12,4 @@
 - **Test Data**: Unauthenticated read-only checks cannot verify seeded categories, tasks, service configs, or banners without a valid customer/helper JWT.
 
 ## Next Recommended Task
-- **Task 9**: Wire Historical Pricing (`GET /api/v1/bookings/{id}/bill`, `GET /api/v1/helpers/me/earnings`).
+- **Final PR Preparation / Live E2E Verification**: Verify authenticated R1–R3 flows once backend test data and policy flags are enabled.
