@@ -8,6 +8,8 @@ import {
   View,
 } from 'react-native';
 
+import type { HelperAvailability } from '../../../types/helper';
+
 import {
   COLORS,
   SPACING,
@@ -20,14 +22,18 @@ import {
 import AppButton from '../../common/AppButton';
 
 interface AvailabilityCardProps {
-  isOnline: boolean;
+  availability: HelperAvailability | null;
   onToggle: (value: boolean) => void;
 }
 
 export default function AvailabilityCard({
-  isOnline,
+  availability,
   onToggle,
 }: AvailabilityCardProps) {
+  const isOnline = availability?.status === 'ONLINE';
+  const isEligible = isOnline && availability?.eligible === true;
+  const locationIsFresh = availability?.location_fresh === true;
+
   const thumbPosition = useRef(
     new Animated.Value(isOnline ? 25 : 0),
   ).current;
@@ -54,9 +60,9 @@ export default function AvailabilityCard({
     }).start();
   }, [isOnline, thumbPosition, pulseOpacity]);
 
-  // Online pulse animation
+  // Pulse only when the helper is eligible to receive jobs
   useEffect(() => {
-    if (!isOnline) {
+    if (!isEligible) {
       pulseScale.setValue(1);
       return;
     }
@@ -81,13 +87,46 @@ export default function AvailabilityCard({
     pulseAnimation.start();
 
     return () => pulseAnimation.stop();
-  }, [isOnline, pulseScale]);
+  }, [isEligible, pulseScale]);
+
+  // Convert backend reason codes into readable text without
+  // assuming what an unknown reason means.
+  const formatReason = (reason: string) =>
+    reason
+      .replace(/[_-]+/g, ' ')
+      .toLowerCase()
+      .replace(/\b\w/g, (char) => char.toUpperCase());
+
+  const eligibilityReasons = availability?.reasons ?? [];
+
+  const getTitle = () => {
+    if (!isOnline) return "You're offline";
+    if (isEligible) return "You're online!";
+    return "You're online, but not ready for jobs";
+  };
+
+  const getDescription = () => {
+    if (!isOnline) {
+      return "Go online whenever you're ready to start earning.";
+    }
+
+    if (isEligible) {
+      return "You're eligible to receive job requests. Stay ready for your next job!";
+    }
+
+    if (!locationIsFresh) {
+      return "Your location information is not currently fresh. Update your location to improve availability.";
+    }
+
+    return "Your account is online, but currently not eligible to receive job requests.";
+  };
 
   return (
     <View
       style={[
         styles.card,
         isOnline && styles.cardOnline,
+        isOnline && !isEligible && styles.cardWarning,
       ]}
     >
       {/* Status Header */}
@@ -96,7 +135,7 @@ export default function AvailabilityCard({
           <View style={styles.statusRow}>
             {/* Animated Status Indicator */}
             <View style={styles.statusIndicatorContainer}>
-              {isOnline && (
+              {isEligible && (
                 <Animated.View
                   style={[
                     styles.statusPulse,
@@ -112,6 +151,7 @@ export default function AvailabilityCard({
                 style={[
                   styles.statusDot,
                   isOnline && styles.statusDotOnline,
+                  isOnline && !isEligible && styles.statusDotWarning,
                   { opacity: pulseOpacity },
                 ]}
               />
@@ -121,20 +161,21 @@ export default function AvailabilityCard({
               style={[
                 styles.statusLabel,
                 isOnline && styles.statusLabelOnline,
+                isOnline && !isEligible && styles.statusLabelWarning,
               ]}
             >
-              {isOnline ? 'ACTIVE STATUS' : 'YOUR STATUS'}
+              {!isOnline
+                ? 'YOUR STATUS'
+                : isEligible
+                  ? 'ACTIVE STATUS'
+                  : 'ACTION REQUIRED'}
             </Text>
           </View>
 
-          <Text style={styles.title}>
-            {isOnline ? "You're online!" : "You're offline"}
-          </Text>
+          <Text style={styles.title}>{getTitle()}</Text>
 
           <Text style={styles.description}>
-            {isOnline
-              ? "You're visible to customers nearby. Stay ready for your next job!"
-              : "Go online whenever you're ready to start earning."}
+            {getDescription()}
           </Text>
         </View>
 
@@ -161,21 +202,56 @@ export default function AvailabilityCard({
         </Pressable>
       </View>
 
-      {/* Online Search Information */}
-      {isOnline && (
+      {/* Eligible Online Information */}
+      {isEligible && (
         <View style={styles.onlineInfo}>
           <View style={styles.onlineInfoIcon}>
             <Text style={styles.onlineInfoIconText}>✓</Text>
           </View>
 
           <Text style={styles.onlineInfoText}>
-            Searching for jobs within{' '}
-            <Text style={styles.distance}>3 km</Text>
+            Ready to receive job requests
           </Text>
 
           <View style={styles.searchingIndicator}>
             <View style={styles.searchingDot} />
             <Text style={styles.searchingText}>LIVE</Text>
+          </View>
+        </View>
+      )}
+
+      {/* Online but Ineligible Information */}
+      {isOnline && !isEligible && (
+        <View style={styles.warningInfo}>
+          <View style={styles.warningIcon}>
+            <Text style={styles.warningIconText}>!</Text>
+          </View>
+
+          <View style={styles.warningContent}>
+            <Text style={styles.warningTitle}>
+              Job requests unavailable
+            </Text>
+
+            {eligibilityReasons.length > 0 ? (
+              eligibilityReasons.map((reason, index) => (
+                <Text
+                  key={`${reason}-${index}`}
+                  style={styles.reasonText}
+                >
+                  • {formatReason(reason)}
+                </Text>
+              ))
+            ) : (
+              <Text style={styles.reasonText}>
+                Your account is currently not eligible to receive jobs.
+              </Text>
+            )}
+
+            {!locationIsFresh && (
+              <Text style={styles.locationWarning}>
+                Your location may need to be refreshed.
+              </Text>
+            )}
           </View>
         </View>
       )}
@@ -207,6 +283,11 @@ const styles = StyleSheet.create({
   cardOnline: {
     borderColor: COLORS.primaryMuted,
     backgroundColor: '#F5F1FC',
+  },
+
+  cardWarning: {
+    borderColor: '#E5B85C',
+    backgroundColor: '#FFFBF2',
   },
 
   header: {
@@ -253,6 +334,10 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.success,
   },
 
+  statusDotWarning: {
+    backgroundColor: '#D99A24',
+  },
+
   statusLabel: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.xxs,
@@ -262,6 +347,10 @@ const styles = StyleSheet.create({
 
   statusLabelOnline: {
     color: COLORS.primary,
+  },
+
+  statusLabelWarning: {
+    color: '#A36C12',
   },
 
   title: {
@@ -299,7 +388,7 @@ const styles = StyleSheet.create({
     ...SHADOWS.medium,
   },
 
-  // Online Search Information
+  // Eligible Online Information
   onlineInfo: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -334,11 +423,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
-  distance: {
-    color: COLORS.primary,
-    fontWeight: FONT_WEIGHT.bold,
-  },
-
   searchingIndicator: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -362,6 +446,58 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: FONT_WEIGHT.extrabold,
     letterSpacing: 0.5,
+  },
+
+  // Ineligible Warning
+  warningInfo: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: '#FFF5DF',
+    borderWidth: 1,
+    borderColor: '#F0D69D',
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.md,
+    marginTop: SPACING.lg,
+  },
+
+  warningIcon: {
+    width: 22,
+    height: 22,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: '#F8E5B8',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: SPACING.sm,
+  },
+
+  warningIconText: {
+    color: '#A36C12',
+    fontSize: FONT_SIZE.xs,
+    fontWeight: FONT_WEIGHT.bold,
+  },
+
+  warningContent: {
+    flex: 1,
+  },
+
+  warningTitle: {
+    color: '#8A5B0B',
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.bold,
+    marginBottom: SPACING.xs,
+  },
+
+  reasonText: {
+    color: '#8A6B32',
+    fontSize: FONT_SIZE.xs,
+    lineHeight: 19,
+  },
+
+  locationWarning: {
+    color: '#8A5B0B',
+    fontSize: FONT_SIZE.xs,
+    marginTop: SPACING.sm,
+    fontWeight: FONT_WEIGHT.semibold,
   },
 
   // CTA
