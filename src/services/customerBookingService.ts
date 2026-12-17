@@ -1,5 +1,7 @@
 import api from './api';
 import { parseDynamicBookingQuote } from '../utils/dynamicQuoteValidation';
+import { getAvailableBookingOffers } from '../utils/dynamicPromotionValidation';
+import type { BookingOfferEligibility } from '../types/dynamicPromotions';
 import type {
   DynamicBookingConfirmationRequest,
   DynamicBookingConfirmationResponse,
@@ -149,6 +151,23 @@ export const customerBookingService = {
       throw new Error('Invalid booking confirmation response.');
     }
     return data;
+  },
+
+  async evaluateOfferEligibility(payload: {
+    categoryId?: number;
+    taskId?: number;
+    bookingMode?: 'INSTANT' | 'SCHEDULED';
+    scheduledAt?: string;
+    quoteId?: string;
+  }): Promise<BookingOfferEligibility[]> {
+    const response = await api.post<unknown>(
+      '/promotions/offers/eligibility',
+      payload
+    );
+    if (!Array.isArray(response.data)) {
+      throw new Error('Invalid offer eligibility response.');
+    }
+    return getAvailableBookingOffers(response.data);
   },
 
   async createDispute(

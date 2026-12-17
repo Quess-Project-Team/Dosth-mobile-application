@@ -26,7 +26,7 @@ Base URL: `http://localhost:8080/api/v1`
 - `GET /api/v1/promotions/banners/{id}/image` — **Public (no JWT required)** (supports `?v=`, `If-None-Match`, `HEAD`).
 
 ## 7. Offer Eligibility (`OfferEligibilityController`)
-- `POST /api/v1/promotions/offers/eligibility` — **JWT required**. Request: `OfferEligibility.Context` -> Response: eligible offers.
+- `POST /api/v1/promotions/offers/eligibility` — **JWT required (`ROLE_CUSTOMER`)**, `Cache-Control: no-store`. Request: `{ categoryId?, taskId?, bookingMode?: "INSTANT" | "SCHEDULED", scheduledAt?, quoteId?: UUID }`. Response: array of offers with `eligibility: { status: "ELIGIBLE" | "INELIGIBLE", reason?: string }`.
 
 ## 8. Customer & Helper Historical Pricing
 - Customer Bill: `GET /api/v1/bookings/{id}/bill` (**JWT required**, `BookingBillController` -> `BookingBillResponse`).

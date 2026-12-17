@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -9,6 +9,11 @@ import {
 } from 'react-native';
 
 import { router, useLocalSearchParams } from 'expo-router';
+import PromotionalCarousel from '../../components/customer/promotions/PromotionalCarousel';
+import type {
+  PromotionAction,
+  PromotionalBannerState,
+} from '../../types/dynamicPromotions';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -106,6 +111,44 @@ export default function ServiceDetailsScreen() {
     });
 
   const [retryCount, setRetryCount] = useState(0);
+  const [bannerState, setBannerState] = useState<PromotionalBannerState>({
+    status: 'IDLE',
+  });
+  const bannerRequestIdRef = useRef(0);
+
+  useEffect(() => {
+    const requestId = ++bannerRequestIdRef.current;
+    void Promise.resolve().then(() => {
+      if (requestId !== bannerRequestIdRef.current) return;
+      setBannerState({ status: 'LOADING' });
+      void customerCatalogService
+        .listPromotionalBanners('SERVICE_DETAILS')
+        .then((items) => {
+          if (requestId !== bannerRequestIdRef.current) return;
+          setBannerState({ status: 'READY', items });
+        })
+        .catch(() => {
+          if (requestId !== bannerRequestIdRef.current) return;
+          setBannerState({ status: 'READY', items: [] });
+        });
+    });
+  }, []);
+
+  const handleBannerAction = useCallback(
+    (action: PromotionAction) => {
+      if (action.type === 'OFFER' && loadState.status === 'success') {
+        router.push({
+          pathname: '/customer/booking',
+          params: {
+            categoryId: String(loadState.category.id),
+            taskId: String(loadState.task.id),
+            offerId: action.offerId,
+          },
+        });
+      }
+    },
+    [loadState]
+  );
 
   useEffect(() => {
     let isActive = true;
@@ -354,6 +397,13 @@ export default function ServiceDetailsScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        {bannerState.status === 'READY' && bannerState.items.length === 0 ? null : (
+          <PromotionalCarousel
+            state={bannerState}
+            placement="SERVICE_DETAILS"
+            onAction={handleBannerAction}
+          />
+        )}
         <View style={styles.heroCard}>
           <View style={styles.imageContainer}>
             <CatalogServiceImage

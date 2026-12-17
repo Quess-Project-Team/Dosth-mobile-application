@@ -42,5 +42,12 @@
   - Connected `PromotionalCarousel` to `src/app/customer/(tabs)/index.tsx` with stale-response protection (`bannerRequestIdRef`), pull-to-refresh/focus refresh, and `CATEGORY` / `SERVICE` / `OFFER` action routing.
   - Added `tests/promotionalBannersIntegration.test.mjs` (2 tests); full regression suite: `609/609` passing (`tsc --noEmit` exit `0`, ESLint exit `0`, `git diff --check` exit `0`).
 
+- **Task 8: Offer Eligibility and Discounted Quotes (R3)**
+  - Verified `POST /api/v1/promotions/offers/eligibility` (`OfferEligibilityController`, `ROLE_CUSTOMER` JWT required, `Cache-Control: no-store`).
+  - Added `customerBookingService.evaluateOfferEligibility` with `getAvailableBookingOffers` validation.
+  - Integrated `BookingOfferSelector`, `offerId` quote re-evaluation, and stale-response guards (`offerRequestIdRef`) in `src/app/customer/booking.tsx`.
+  - Completed `SERVICE_DETAILS` (`service-details.tsx`) and `BOOKING` (`booking.tsx`) `PromotionalCarousel` placements.
+  - Added `tests/offerEligibilityIntegration.test.mjs` (2 tests); full regression suite: `611/611` passing (`tsc --noEmit` exit `0`, ESLint exit `0`, `git diff --check` exit `0`).
+
 ## Pending
-- **Task 8**: R3 Offer Eligibility (`POST /api/v1/promotions/offers/eligibility`) & Historical Pricing (`GET /api/v1/bookings/{id}/bill`, `GET /api/v1/helpers/me/earnings`).
+- **Task 9**: Historical Pricing (`GET /api/v1/bookings/{id}/bill`, `GET /api/v1/helpers/me/earnings`).
