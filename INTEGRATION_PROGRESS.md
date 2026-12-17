@@ -24,6 +24,12 @@
   - Added `tests/dynamicServiceConfigIntegration.test.mjs` (3 tests) covering all 4 pricing models, schemaVersion rejection, defaults, and validation.
   - Full regression suite: `602/602` passing (`tsc --noEmit` exit `0`, ESLint exit `0`, `git diff --check` exit `0`).
 
+- **Task 5: Authoritative Quote Integration (R2)**
+  - Verified `POST /api/v1/bookings/quote` and `GET /api/v1/bookings/quotes/{id}` (`BookingQuoteController`, `ROLE_CUSTOMER` JWT required, `Cache-Control: no-store`).
+  - Added `customerBookingService.createBookingQuote` and `customerBookingService.getBookingQuote` with `parseDynamicBookingQuote` validation.
+  - Connected quote lifecycle (`IDLE`, `LOADING`, `READY`, `EXPIRED`, `UNAVAILABLE`, `ERROR`) to `src/app/customer/booking.tsx` using `DynamicQuoteStatus` and `DynamicPriceBreakdown`.
+  - Added `tests/dynamicQuoteIntegration.test.mjs` (3 tests); full regression suite: `605/605` passing (`tsc --noEmit` exit `0`, ESLint exit `0`, `git diff --check` exit `0`).
+
 ## Pending
-- **Task 5**: R2 Quote Creation/Retrieval (`POST /api/v1/bookings/quote`, `GET /api/v1/bookings/quotes/{id}`) and Idempotent Booking Confirmation (`POST /api/v1/bookings/confirm`).
-- **Task 6**: R3 Promotional Banners, Offer Eligibility & Historical Pricing integration.
+- **Task 6**: Idempotent Booking Confirmation (`POST /api/v1/bookings/confirm`).
+- **Task 7**: R3 Promotional Banners, Offer Eligibility & Historical Pricing integration.

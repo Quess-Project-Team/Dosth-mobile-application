@@ -1,4 +1,9 @@
 import api from './api';
+import { parseDynamicBookingQuote } from '../utils/dynamicQuoteValidation';
+import type {
+  DynamicBookingQuote,
+  DynamicQuoteRequest,
+} from '../types/dynamicPricing';
 import {
   normalizeCustomerBookingDetail,
   normalizeCustomerBookingPage,
@@ -97,6 +102,28 @@ export const customerBookingService = {
     payload: CustomerRatingRequest
   ): Promise<void> {
     await api.post<void>(`/bookings/${bookingId}/rating`, payload);
+  },
+
+  async createBookingQuote(
+    payload: DynamicQuoteRequest
+  ): Promise<DynamicBookingQuote> {
+    const response = await api.post<unknown>('/bookings/quote', payload);
+    const parsed = parseDynamicBookingQuote(response.data);
+    if (!parsed) {
+      throw new Error('Invalid booking quote response.');
+    }
+    return parsed;
+  },
+
+  async getBookingQuote(
+    quoteId: string
+  ): Promise<DynamicBookingQuote> {
+    const response = await api.get<unknown>(`/bookings/quotes/${quoteId}`);
+    const parsed = parseDynamicBookingQuote(response.data);
+    if (!parsed) {
+      throw new Error('Invalid booking quote response.');
+    }
+    return parsed;
   },
 
   async createDispute(

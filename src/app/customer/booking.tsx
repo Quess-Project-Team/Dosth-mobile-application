@@ -34,13 +34,20 @@ import { platformAlert } from '../../utils/platformAlert';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
 import CustomerAddressModal from '../../components/customer/address';
 import DynamicBookingForm from '../../components/customer/booking/DynamicBookingForm';
+import DynamicQuoteStatus from '../../components/customer/booking/DynamicQuoteStatus';
+import DynamicPriceBreakdown from '../../components/customer/booking/DynamicPriceBreakdown';
 import type {
   DynamicBookingDraft,
   DynamicBookingErrors,
   ServiceBookingConfig,
 } from '../../types/dynamicBooking';
+import type {
+  DynamicQuoteRequest,
+  DynamicQuoteState,
+} from '../../types/dynamicPricing';
 import { createDynamicBookingDraft } from '../../utils/dynamicBookingDraft';
 import { validateDynamicBookingDraft } from '../../utils/dynamicBookingValidation';
+import { isQuoteExpired } from '../../utils/dynamicQuoteValidation';
 
 type BookingType = 'NOW' | 'SCHEDULE';
 
@@ -76,6 +83,9 @@ export default function CustomerBookingScreen() {
   const [dynamicDraft, setDynamicDraft] = useState<DynamicBookingDraft | null>(null);
   const [dynamicErrors, setDynamicErrors] = useState<DynamicBookingErrors>({});
   const dynamicConfigRequestIdRef = useRef(0);
+  const [quoteState, setQuoteState] = useState<DynamicQuoteState>({ status: 'IDLE' });
+  const [quoteRefreshNonce, setQuoteRefreshNonce] = useState(0);
+  const quoteRequestIdRef = useRef(0);
   const hasAppliedInitialTask = useRef(false);
   const estimateRequestId = useRef(0);
   const [savedAddresses, setSavedAddresses] = useState<CustomerAddress[]>([]);
@@ -351,6 +361,68 @@ export default function CustomerBookingScreen() {
         setDynamicErrors({});
       });
   }, [categoryId, selectedTaskIds]);
+
+  useEffect(() => {
+    const requestId = ++quoteRequestIdRef.current;
+    if (!dynamicConfig || !dynamicDraft || !serviceAddress.trim()) {
+      void Promise.resolve().then(() => {
+        if (requestId !== quoteRequestIdRef.current) return;
+        setQuoteState({ status: 'IDLE' });
+      });
+      return;
+    }
+
+    const validationErrors = validateDynamicBookingDraft(dynamicConfig, dynamicDraft);
+    const coords = parseBookingCoordinates(latitude, longitude);
+    if (Object.keys(validationErrors).length > 0 || !coords) {
+      void Promise.resolve().then(() => {
+        if (requestId !== quoteRequestIdRef.current) return;
+        setQuoteState({ status: 'IDLE' });
+      });
+      return;
+    }
+
+    const quoteRequest: DynamicQuoteRequest = {
+      bookingDraft: dynamicDraft,
+      bookingMode: bookingType === 'NOW' ? 'INSTANT' : 'SCHEDULED',
+      addressText: serviceAddress.trim(),
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+    };
+
+    void Promise.resolve().then(() => {
+      if (requestId !== quoteRequestIdRef.current) return;
+      setQuoteState({ status: 'LOADING' });
+      void customerBookingService
+        .createBookingQuote(quoteRequest)
+        .then((quote) => {
+          if (requestId !== quoteRequestIdRef.current) return;
+          if (isQuoteExpired(quote)) {
+            setQuoteState({ status: 'EXPIRED', quote });
+          } else {
+            setQuoteState({ status: 'READY', quote });
+          }
+        })
+        .catch((error) => {
+          if (requestId !== quoteRequestIdRef.current) return;
+          const parsed = parseApiError(error);
+          if (parsed.status === 503 || parsed.status === 404) {
+            setQuoteState({ status: 'UNAVAILABLE', message: parsed.userMessage });
+          } else {
+            setQuoteState({ status: 'ERROR', message: parsed.userMessage });
+          }
+        });
+    });
+  }, [
+    dynamicConfig,
+    dynamicDraft,
+    bookingType,
+    serviceAddress,
+    latitude,
+    longitude,
+    scheduledDate,
+    quoteRefreshNonce,
+  ]);
 
   const handleConfirmBooking = async () => {
     if (dynamicConfig && dynamicDraft) {
@@ -682,15 +754,24 @@ export default function CustomerBookingScreen() {
 
 
           {dynamicConfig && dynamicDraft ? (
-            <DynamicBookingForm
-              config={dynamicConfig}
-              draft={dynamicDraft}
-              errors={dynamicErrors}
-              onChange={(next) => {
-                setDynamicDraft(next);
-                setDynamicErrors({});
-              }}
-            />
+            <>
+              <DynamicBookingForm
+                config={dynamicConfig}
+                draft={dynamicDraft}
+                errors={dynamicErrors}
+                onChange={(next) => {
+                  setDynamicDraft(next);
+                  setDynamicErrors({});
+                }}
+              />
+              <DynamicQuoteStatus
+                state={quoteState}
+                onRefresh={() => setQuoteRefreshNonce((n) => n + 1)}
+              />
+              {quoteState.status === 'READY' ? (
+                <DynamicPriceBreakdown breakdown={quoteState.quote.breakdown} />
+              ) : null}
+            </>
           ) : null}
 
           <TextInput

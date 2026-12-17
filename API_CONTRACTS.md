@@ -15,8 +15,8 @@ Base URL: `http://localhost:8080/api/v1`
 - `GET /api/v1/categories/{category}/tasks/{task}/form-config` — **Public (no JWT required)**. Returns versioned service configuration (`schemaVersion`, `categoryId`, `taskId`, `pricingModel`: `HOURLY | FIXED | QUANTITY | PACKAGE`, `supportsInstant`, `supportsScheduled`, `fields`, plus `duration` / `quantity` / `packages`). Returns `404 SERVICE_CONFIGURATION_NOT_FOUND` when no published configuration exists.
 
 ## 4. Quote Creation & Retrieval (`BookingQuoteController`)
-- `POST /api/v1/bookings/quote` — **JWT required**. Request: `BookingQuoteService.Request` -> Response: `BookingQuoteService.Quote`.
-- `GET /api/v1/bookings/quotes/{id}` — **JWT required**. Retrieve authoritative quote by UUID.
+- `POST /api/v1/bookings/quote` — **JWT required (`ROLE_CUSTOMER`)**, `Cache-Control: no-store`. Request: `{ bookingDraft, bookingMode: "INSTANT" | "SCHEDULED", addressText, latitude, longitude, scheduledAt?, offerId? }`. Response: `{ quoteId, schemaVersion, categoryId, taskId, pricingModel, bookingMode, createdAt, expiresAt, breakdown, appliedOffer }`. Returns `503 QUOTE_POLICY_UNAPPROVED` when policy gate is not approved, `404 SERVICE_CONFIGURATION_NOT_FOUND` when unpublished.
+- `GET /api/v1/bookings/quotes/{id}` — **JWT required (`ROLE_CUSTOMER`)**, `Cache-Control: no-store`. Retrieve authoritative quote by UUID.
 
 ## 5. Idempotent Booking Confirmation (`BookingConfirmationController`)
 - `POST /api/v1/bookings/confirm` — **JWT required**. Request: `BookingConfirmationService.Request` -> Response: `BookingConfirmationService.Result`.
