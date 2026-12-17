@@ -1,4 +1,6 @@
 import api from './api';
+import { parseDynamicBookingConfig } from '../utils/dynamicBookingConfig';
+import type { ServiceBookingConfig } from '../types/dynamicBooking';
 import type {
   CategoryFormConfig,
   CategoryTask,
@@ -24,6 +26,20 @@ export const customerCatalogService = {
   async getCategoryFormConfig(categoryId: number): Promise<CategoryFormConfig> {
     const response = await api.get<CategoryFormConfig>(`/categories/${categoryId}/form-config`);
     return response.data;
+  },
+
+  async getTaskFormConfig(
+    categoryId: number,
+    taskId: number
+  ): Promise<ServiceBookingConfig> {
+    const response = await api.get<unknown>(
+      `/categories/${categoryId}/tasks/${taskId}/form-config`
+    );
+    const parsed = parseDynamicBookingConfig(response.data);
+    if (!parsed) {
+      throw new Error('Invalid service configuration response.');
+    }
+    return parsed;
   },
 
   async discoverHelpers(params?: {

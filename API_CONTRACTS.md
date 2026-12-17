@@ -12,7 +12,7 @@ Base URL: `http://localhost:8080/api/v1`
 - `GET /api/v1/catalog-media/tasks/{id}/image` — **Public (no JWT required)** (supports `?v=`, `If-None-Match`, `HEAD`).
 
 ## 3. Dynamic Task Form Configuration (`CustomerServiceConfigurationController`)
-- `GET /api/v1/categories/{category}/tasks/{task}/form-config` — Versioned service configuration for a specific category + task.
+- `GET /api/v1/categories/{category}/tasks/{task}/form-config` — **Public (no JWT required)**. Returns versioned service configuration (`schemaVersion`, `categoryId`, `taskId`, `pricingModel`: `HOURLY | FIXED | QUANTITY | PACKAGE`, `supportsInstant`, `supportsScheduled`, `fields`, plus `duration` / `quantity` / `packages`). Returns `404 SERVICE_CONFIGURATION_NOT_FOUND` when no published configuration exists.
 
 ## 4. Quote Creation & Retrieval (`BookingQuoteController`)
 - `POST /api/v1/bookings/quote` — **JWT required**. Request: `BookingQuoteService.Request` -> Response: `BookingQuoteService.Quote`.

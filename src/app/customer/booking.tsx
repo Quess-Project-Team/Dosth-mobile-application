@@ -33,6 +33,14 @@ import { parseApiError } from '../../utils/apiError';
 import { platformAlert } from '../../utils/platformAlert';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
 import CustomerAddressModal from '../../components/customer/address';
+import DynamicBookingForm from '../../components/customer/booking/DynamicBookingForm';
+import type {
+  DynamicBookingDraft,
+  DynamicBookingErrors,
+  ServiceBookingConfig,
+} from '../../types/dynamicBooking';
+import { createDynamicBookingDraft } from '../../utils/dynamicBookingDraft';
+import { validateDynamicBookingDraft } from '../../utils/dynamicBookingValidation';
 
 type BookingType = 'NOW' | 'SCHEDULE';
 
@@ -64,6 +72,10 @@ export default function CustomerBookingScreen() {
   const [formConfig, setFormConfig] = useState<CategoryFormConfig | null>(null);
   const [tasks, setTasks] = useState<CategoryTask[]>([]);
   const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([]);
+  const [dynamicConfig, setDynamicConfig] = useState<ServiceBookingConfig | null>(null);
+  const [dynamicDraft, setDynamicDraft] = useState<DynamicBookingDraft | null>(null);
+  const [dynamicErrors, setDynamicErrors] = useState<DynamicBookingErrors>({});
+  const dynamicConfigRequestIdRef = useRef(0);
   const hasAppliedInitialTask = useRef(false);
   const estimateRequestId = useRef(0);
   const [savedAddresses, setSavedAddresses] = useState<CustomerAddress[]>([]);
@@ -311,7 +323,48 @@ export default function CustomerBookingScreen() {
     selectSavedAddress(address);
   };
 
+  useEffect(() => {
+    const requestId = ++dynamicConfigRequestIdRef.current;
+    if (!categoryId || selectedTaskIds.length !== 1) {
+      void Promise.resolve().then(() => {
+        if (requestId !== dynamicConfigRequestIdRef.current) return;
+        setDynamicConfig(null);
+        setDynamicDraft(null);
+        setDynamicErrors({});
+      });
+      return;
+    }
+
+    const taskId = selectedTaskIds[0];
+    void customerCatalogService
+      .getTaskFormConfig(categoryId, taskId)
+      .then((cfg) => {
+        if (requestId !== dynamicConfigRequestIdRef.current) return;
+        setDynamicConfig(cfg);
+        setDynamicDraft(createDynamicBookingDraft(cfg));
+        setDynamicErrors({});
+      })
+      .catch(() => {
+        if (requestId !== dynamicConfigRequestIdRef.current) return;
+        setDynamicConfig(null);
+        setDynamicDraft(null);
+        setDynamicErrors({});
+      });
+  }, [categoryId, selectedTaskIds]);
+
   const handleConfirmBooking = async () => {
+    if (dynamicConfig && dynamicDraft) {
+      const validationErrors = validateDynamicBookingDraft(dynamicConfig, dynamicDraft);
+      setDynamicErrors(validationErrors);
+      if (Object.keys(validationErrors).length > 0) {
+        return;
+      }
+      platformAlert.show(
+        'Quote Required',
+        'Dynamic booking quote and confirmation will be enabled in the next integration step.'
+      );
+      return;
+    }
     if (
       isSubmitting ||
       !categoryId ||
@@ -627,6 +680,18 @@ export default function CustomerBookingScreen() {
           </Pressable>
 
 
+
+          {dynamicConfig && dynamicDraft ? (
+            <DynamicBookingForm
+              config={dynamicConfig}
+              draft={dynamicDraft}
+              errors={dynamicErrors}
+              onChange={(next) => {
+                setDynamicDraft(next);
+                setDynamicErrors({});
+              }}
+            />
+          ) : null}
 
           <TextInput
             style={localStyles.instructionsInput}

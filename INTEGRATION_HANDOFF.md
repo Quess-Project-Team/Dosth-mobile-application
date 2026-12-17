@@ -12,4 +12,4 @@
 - **Test Data**: Unauthenticated read-only checks cannot verify seeded categories, tasks, service configs, or banners without a valid customer/helper JWT.
 
 ## Next Recommended Task
-- **Task 4**: Wire R2 Dynamic Form Config, Quote Creation/Retrieval (`POST /api/v1/bookings/quote`, `GET /api/v1/bookings/quotes/{id}`), and Idempotent Booking Confirmation (`POST /api/v1/bookings/confirm`).
+- **Task 5**: Wire R2 Quote Creation/Retrieval (`POST /api/v1/bookings/quote`, `GET /api/v1/bookings/quotes/{id}`) and Idempotent Booking Confirmation (`POST /api/v1/bookings/confirm`) in `customerBookingService.ts` and `booking.tsx`.

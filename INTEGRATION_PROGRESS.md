@@ -17,6 +17,13 @@
   - Full regression suite: `599/599` passing (`595` existing + `4` new).
   - Populated-catalog runtime testing remains pending (local DB currently has no tasks for category 1).
 
+- **Task 4: Dynamic Booking Configuration and Forms (R2)**
+  - Verified `GET /api/v1/categories/{category}/tasks/{task}/form-config` (`CustomerServiceConfigurationController`, public, returns `404 SERVICE_CONFIGURATION_NOT_FOUND` when unpublished).
+  - Added `customerCatalogService.getTaskFormConfig(categoryId, taskId)` with strict `parseDynamicBookingConfig` validation.
+  - Wired `DynamicBookingForm` into `src/app/customer/booking.tsx` for single-task dynamic booking with stale-response protection and legacy-submit guard.
+  - Added `tests/dynamicServiceConfigIntegration.test.mjs` (3 tests) covering all 4 pricing models, schemaVersion rejection, defaults, and validation.
+  - Full regression suite: `602/602` passing (`tsc --noEmit` exit `0`, ESLint exit `0`, `git diff --check` exit `0`).
+
 ## Pending
-- **Task 4**: R2 Dynamic Form Config, Quote & Idempotent Booking Confirmation integration.
-- **Task 5**: R3 Promotional Banners, Offer Eligibility & Historical Pricing integration.
+- **Task 5**: R2 Quote Creation/Retrieval (`POST /api/v1/bookings/quote`, `GET /api/v1/bookings/quotes/{id}`) and Idempotent Booking Confirmation (`POST /api/v1/bookings/confirm`).
+- **Task 6**: R3 Promotional Banners, Offer Eligibility & Historical Pricing integration.
