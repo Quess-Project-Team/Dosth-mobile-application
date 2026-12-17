@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 
+import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -23,6 +24,7 @@ import { COLORS, SPACING, BORDER_RADIUS } from '../../../constants/theme';
 
 export default function CustomerProfileScreen() {
   const { user, logout } = useAuth();
+
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const [isEditingName, setIsEditingName] = useState(false);
@@ -33,6 +35,7 @@ export default function CustomerProfileScreen() {
 
   const loadProfile = useCallback(async () => {
     setIsLoadingProfile(true);
+
     try {
       const data = await customerProfileService.getProfile();
       setProfile(data);
@@ -49,14 +52,40 @@ export default function CustomerProfileScreen() {
     void loadProfile();
   }, [loadProfile]);
 
+  // Navigate to Customer Terms and Conditions
+  const handleTermsPress = () => {
+    router.push({
+      pathname: '/legal',
+      params: {
+        audience: 'customer',
+        type: 'terms',
+      },
+    });
+  };
+
+  // Navigate to Customer Privacy Policy
+  const handlePrivacyPress = () => {
+    router.push({
+      pathname: '/legal',
+      params: {
+        audience: 'customer',
+        type: 'privacy',
+      },
+    });
+  };
+
   const handleSaveName = async () => {
     if (isSavingName) return;
+
     setNameError(null);
+
     const normalized = draftName.trim().replace(/\s+/g, ' ');
+
     if (!normalized) {
       setNameError('Full name is required.');
       return;
     }
+
     if (
       normalized.length < 2 ||
       normalized.length > 150 ||
@@ -75,14 +104,20 @@ export default function CustomerProfileScreen() {
     }
 
     setIsSavingName(true);
+
     try {
-      const updated = await customerProfileService.updateProfile({ fullName: normalized });
+      const updated = await customerProfileService.updateProfile({
+        fullName: normalized,
+      });
+
       setProfile(updated);
       setDraftName(updated.fullName || normalized);
       setIsEditingName(false);
     } catch (error) {
       const parsed = parseApiError(error);
-      const fieldMsg = parsed.fieldErrors.fullName || parsed.fieldErrors.name;
+      const fieldMsg =
+        parsed.fieldErrors.fullName || parsed.fieldErrors.name;
+
       if (fieldMsg) {
         setNameError(fieldMsg);
       } else {
@@ -120,7 +155,10 @@ export default function CustomerProfileScreen() {
 
   const customerName =
     profile?.fullName?.trim() || user?.name?.trim() || 'Dosth Customer';
-  const phoneNumber = profile?.phone || user?.phoneNumber || 'Not available';
+
+  const phoneNumber =
+    profile?.phone || user?.phoneNumber || 'Not available';
+
   const emailAddress = profile?.email || user?.email;
 
   return (
@@ -134,6 +172,7 @@ export default function CustomerProfileScreen() {
       >
         <Text style={styles.headerTitle}>Profile</Text>
 
+        {/* Profile Card */}
         <View style={styles.profileCard}>
           <View style={styles.avatar}>
             <Ionicons name="person-outline" size={32} color="#6D4DB3" />
@@ -149,8 +188,10 @@ export default function CustomerProfileScreen() {
           )}
         </View>
 
+        {/* Account Details Header */}
         <View style={localStyles.sectionHeader}>
           <Text style={styles.sectionTitle}>Account details</Text>
+
           {!isEditingName && (
             <Pressable
               onPress={() => {
@@ -163,10 +204,14 @@ export default function CustomerProfileScreen() {
           )}
         </View>
 
+        {/* Edit Name */}
         {isEditingName && (
           <View style={localStyles.editBox}>
             <TextInput
-              style={[localStyles.editInput, nameError ? localStyles.editInputError : null]}
+              style={[
+                localStyles.editInput,
+                nameError ? localStyles.editInputError : null,
+              ]}
               value={draftName}
               onChangeText={(value) => {
                 setDraftName(value);
@@ -175,7 +220,11 @@ export default function CustomerProfileScreen() {
               placeholder="Enter full name"
               maxLength={150}
             />
-            {nameError && <Text style={localStyles.errorText}>{nameError}</Text>}
+
+            {nameError && (
+              <Text style={localStyles.errorText}>{nameError}</Text>
+            )}
+
             <View style={localStyles.editActions}>
               <Pressable
                 onPress={() => {
@@ -185,6 +234,7 @@ export default function CustomerProfileScreen() {
               >
                 <Text style={localStyles.cancelText}>Cancel</Text>
               </Pressable>
+
               <Pressable
                 style={localStyles.saveBtn}
                 onPress={() => void handleSaveName()}
@@ -198,11 +248,13 @@ export default function CustomerProfileScreen() {
           </View>
         )}
 
+        {/* Profile Details */}
         <View style={styles.detailsCard}>
           <View style={styles.detailRow}>
             <View style={styles.detailIcon}>
               <Ionicons name="person-outline" size={20} color="#6D4DB3" />
             </View>
+
             <View style={styles.detailContent}>
               <Text style={styles.detailLabel}>Full name</Text>
               <Text style={styles.detailValue}>{customerName}</Text>
@@ -215,6 +267,7 @@ export default function CustomerProfileScreen() {
             <View style={styles.detailIcon}>
               <Ionicons name="call-outline" size={20} color="#6D4DB3" />
             </View>
+
             <View style={styles.detailContent}>
               <Text style={styles.detailLabel}>Mobile number</Text>
               <Text style={styles.detailValue}>{phoneNumber}</Text>
@@ -224,10 +277,12 @@ export default function CustomerProfileScreen() {
           {emailAddress ? (
             <>
               <View style={styles.rowDivider} />
+
               <View style={styles.detailRow}>
                 <View style={styles.detailIcon}>
                   <Ionicons name="mail-outline" size={20} color="#6D4DB3" />
                 </View>
+
                 <View style={styles.detailContent}>
                   <Text style={styles.detailLabel}>Email</Text>
                   <Text style={styles.detailValue}>{emailAddress}</Text>
@@ -240,8 +295,13 @@ export default function CustomerProfileScreen() {
 
           <View style={styles.detailRow}>
             <View style={styles.detailIcon}>
-              <Ionicons name="shield-checkmark-outline" size={20} color="#6D4DB3" />
+              <Ionicons
+                name="shield-checkmark-outline"
+                size={20}
+                color="#6D4DB3"
+              />
             </View>
+
             <View style={styles.detailContent}>
               <Text style={styles.detailLabel}>Account type</Text>
               <Text style={styles.detailValue}>Customer</Text>
@@ -249,8 +309,12 @@ export default function CustomerProfileScreen() {
           </View>
         </View>
 
+        {/* Logout Button */}
         <Pressable
-          style={[styles.logoutButton, isLoggingOut && styles.disabledButton]}
+          style={[
+            styles.logoutButton,
+            isLoggingOut && styles.disabledButton,
+          ]}
           onPress={handleLogout}
           disabled={isLoggingOut}
           accessibilityRole="button"
@@ -261,11 +325,40 @@ export default function CustomerProfileScreen() {
             <ActivityIndicator color={COLORS.error} />
           ) : (
             <>
-              <Ionicons name="log-out-outline" size={20} color={COLORS.error} />
+              <Ionicons
+                name="log-out-outline"
+                size={20}
+                color={COLORS.error}
+              />
               <Text style={styles.logoutText}>Log out</Text>
             </>
           )}
         </Pressable>
+
+        {/* Legal Links */}
+        <View style={localStyles.legalLinksContainer}>
+          <Pressable
+            onPress={handleTermsPress}
+            accessibilityRole="link"
+            accessibilityLabel="Terms and Conditions"
+          >
+            <Text style={localStyles.legalLink}>
+              Terms and Conditions
+            </Text>
+          </Pressable>
+
+          <Text style={localStyles.legalSeparator}>•</Text>
+
+          <Pressable
+            onPress={handlePrivacyPress}
+            accessibilityRole="link"
+            accessibilityLabel="Privacy Policy"
+          >
+            <Text style={localStyles.legalLink}>
+              Privacy Policy
+            </Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -277,11 +370,13 @@ const localStyles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+
   editLink: {
     color: COLORS.primary,
     fontWeight: '700',
     fontSize: 13,
   },
+
   editBox: {
     backgroundColor: COLORS.surface,
     padding: SPACING.md,
@@ -291,6 +386,7 @@ const localStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
   },
+
   editInput: {
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -299,31 +395,66 @@ const localStyles = StyleSheet.create({
     paddingVertical: SPACING.xs,
     color: COLORS.text,
   },
+
   editInputError: {
     borderColor: '#DC2626',
   },
+
   errorText: {
     color: '#DC2626',
     fontSize: 12,
   },
+
   editActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     alignItems: 'center',
     gap: SPACING.md,
   },
+
   cancelText: {
     color: COLORS.textSecondary,
     fontWeight: '600',
   },
+
   saveBtn: {
     backgroundColor: COLORS.primary,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
     borderRadius: BORDER_RADIUS.sm,
   },
+
   saveText: {
     color: COLORS.white,
     fontWeight: '600',
+  },
+
+  // Legal Links
+  legalLinksContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    marginTop: SPACING.lg,
+    marginBottom: SPACING.sm,
+    gap: SPACING.sm,
+  },
+
+  legalLink: {
+    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+
+  legalSeparator: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+  },
+
+  versionText: {
+    color: COLORS.textSecondary,
+    fontSize: 11,
+    textAlign: 'center',
+    marginBottom: SPACING.lg,
   },
 });

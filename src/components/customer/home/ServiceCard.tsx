@@ -1,20 +1,22 @@
 import React from 'react';
 import { styles } from '../../../styles/customer/serviceCard.styles';
-import { COLORS } from '../../../constants/theme';
 import {
   Image,
   Pressable,
   Text,
   View,
 } from 'react-native';
+
 import {
   getServiceImage,
   INSTANT_HELP_IMAGES,
 } from '../../../constants/serviceImages';
 
+import CatalogServiceImage from './CatalogServiceImage';
 import RotatingServiceImage from './RotatingServiceImage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AppCard from '../../common/AppCard';
+
 type ServiceIconName = React.ComponentProps<
   typeof Ionicons
 >['name'];
@@ -23,6 +25,7 @@ interface ServiceCardProps {
   title: string;
   rate: string;
   icon: ServiceIconName;
+  imageUrl?: string | null;
   onPress: () => void;
 }
 
@@ -30,6 +33,7 @@ export default function ServiceCard({
   title,
   rate,
   icon,
+  imageUrl,
   onPress,
 }: ServiceCardProps) {
   const serviceImage = getServiceImage(title);
@@ -42,6 +46,26 @@ export default function ServiceCard({
   const displayTitle = isInstantHelp
     ? 'Instant Help by Dosth'
     : title;
+
+  const fallbackImage = isInstantHelp ? (
+    <RotatingServiceImage
+      images={INSTANT_HELP_IMAGES}
+      intervalMs={3000}
+    />
+  ) : serviceImage ? (
+    <Image
+      source={serviceImage}
+      style={styles.serviceImage}
+      resizeMode="contain"
+      accessible={false}
+    />
+  ) : (
+    <Ionicons
+      name={icon}
+      size={28}
+      color="#6D4DB3"
+    />
+  );
 
   return (
     <Pressable
@@ -57,25 +81,11 @@ export default function ServiceCard({
         elevated={false}
       >
         <View style={styles.iconContainer}>
-          {isInstantHelp ? (
-            <RotatingServiceImage
-              images={INSTANT_HELP_IMAGES}
-              intervalMs={3000}
-            />
-          ) : serviceImage ? (
-            <Image
-              source={serviceImage}
-              style={styles.serviceImage}
-              resizeMode="contain"
-              accessible={false}
-            />
-          ) : (
-            <Ionicons
-              name={icon}
-              size={28}
-              color="#6D4DB3"
-            />
-          )}
+          <CatalogServiceImage
+            imageUrl={imageUrl}
+            style={styles.serviceImage}
+            fallback={fallbackImage}
+          />
         </View>
 
         <Text

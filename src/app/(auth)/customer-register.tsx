@@ -7,12 +7,12 @@ import {
   ScrollView,
   Text,
   View,
-  Linking,
 } from 'react-native';
 
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { styles } from '../../styles/auth/customerRegister.styles';
 import AppButton from '../../components/common/AppButton';
 import AppTextInput from '../../components/common/AppTextInput';
@@ -39,20 +39,13 @@ const emptyErrors: FormErrors = {
   confirmPassword: '',
 };
 
-const handleTermsPress = async () => {
-  await Linking.openURL("TERMS_URL");
-};
-
-const handlePrivacyPress = async () => {
-  await Linking.openURL("PRIVACY_URL");
-};
-
 // Validation patterns matching backend AuthInputNormalizer and CustomerRegisterRequest
 const USERNAME_REGEX = /^[A-Za-z][A-Za-z0-9_.]{3,29}$/;
 const NAME_REGEX = /^[A-Za-z][A-Za-z .-]{0,149}$/;
 const INDIAN_10_DIGIT_PHONE_REGEX = /^[6-9]\d{9}$/;
 const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
-const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s])\S{8,72}$/;
+const PASSWORD_REGEX =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s])\S{8,72}$/;
 
 export default function CustomerRegisterScreen() {
   const [fullName, setFullName] = useState('');
@@ -67,6 +60,27 @@ export default function CustomerRegisterScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [errors, setErrors] = useState<FormErrors>(emptyErrors);
+
+  // Navigate to the shared legal screen for Customer documents
+  const handleTermsPress = () => {
+    router.push({
+      pathname: '/legal',
+      params: {
+        audience: 'customer',
+        type: 'terms',
+      },
+    });
+  };
+
+  const handlePrivacyPress = () => {
+    router.push({
+      pathname: '/legal',
+      params: {
+        audience: 'customer',
+        type: 'privacy',
+      },
+    });
+  };
 
   const validateForm = (): { isValid: boolean; newErrors: FormErrors } => {
     const trimmedFullName = fullName.trim();
@@ -202,16 +216,20 @@ export default function CustomerRegisterScreen() {
         backendErrors.fullName =
           parsed.fieldErrors.name || parsed.fieldErrors.fullName;
       }
+
       if (parsed.fieldErrors.phone || parsed.fieldErrors.mobile) {
         backendErrors.mobile =
           parsed.fieldErrors.phone || parsed.fieldErrors.mobile;
       }
+
       if (parsed.fieldErrors.username) {
         backendErrors.username = parsed.fieldErrors.username;
       }
+
       if (parsed.fieldErrors.email) {
         backendErrors.email = parsed.fieldErrors.email;
       }
+
       if (parsed.fieldErrors.password) {
         backendErrors.password = parsed.fieldErrors.password;
       }
@@ -221,6 +239,7 @@ export default function CustomerRegisterScreen() {
         backendErrors.username =
           'This username is already taken. Please choose another.';
       }
+
       if (parsed.code === 'PHONE_ALREADY_REGISTERED') {
         backendErrors.mobile =
           'This phone number is already registered. Please log in instead.';
@@ -228,16 +247,20 @@ export default function CustomerRegisterScreen() {
 
       setErrors(backendErrors);
 
-      // Display alert banner for general, unmapped, network, or server errors
+      // Display alert for general, unmapped, network, or server errors
       const hasMappedFieldError = Boolean(
         backendErrors.fullName ||
-        backendErrors.username ||
-        backendErrors.mobile ||
-        backendErrors.email ||
-        backendErrors.password
+          backendErrors.username ||
+          backendErrors.mobile ||
+          backendErrors.email ||
+          backendErrors.password
       );
 
-      if (!hasMappedFieldError || parsed.isServerError || parsed.isNetworkError) {
+      if (
+        !hasMappedFieldError ||
+        parsed.isServerError ||
+        parsed.isNetworkError
+      ) {
         platformAlert.show('Registration Failed', parsed.userMessage);
       }
     } finally {
@@ -253,10 +276,7 @@ export default function CustomerRegisterScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={styles.safeArea}
-      edges={['top']}
-    >
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StatusBar style="light" />
 
       <KeyboardAvoidingView
@@ -272,7 +292,9 @@ export default function CustomerRegisterScreen() {
             title="Create your customer account"
             subtitle="Join Dosth to find trusted help nearby."
           />
+
           <View style={styles.headerExtension} />
+
           <View style={styles.formPanel}>
             <View style={styles.form}>
               <AppTextInput
@@ -415,7 +437,11 @@ export default function CustomerRegisterScreen() {
                   }
                 >
                   <Ionicons
-                    name={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
+                    name={
+                      showConfirmPassword
+                        ? 'eye-off-outline'
+                        : 'eye-outline'
+                    }
                     size={20}
                     color="#6D4DB3"
                   />
@@ -447,6 +473,8 @@ export default function CustomerRegisterScreen() {
                 </Pressable>
               </View>
             </View>
+
+            {/* Terms and Privacy */}
             <Text style={styles.termsText}>
               By creating an account, you agree to Dosth's{' '}
               <Text
@@ -454,16 +482,16 @@ export default function CustomerRegisterScreen() {
                 onPress={handleTermsPress}
                 accessibilityRole="link"
               >
-              Terms
-            </Text>
-            {' and '}
-            <Text
-              style={styles.termsLink}
+                Terms and Conditions
+              </Text>
+              {' and '}
+              <Text
+                style={styles.termsLink}
                 onPress={handlePrivacyPress}
                 accessibilityRole="link"
-            >
-              Privacy Policy
-            </Text>
+              >
+                Privacy Policy
+              </Text>
               .
             </Text>
           </View>
