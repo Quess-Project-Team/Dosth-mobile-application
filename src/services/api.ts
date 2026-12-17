@@ -1,4 +1,5 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import axios, { create, AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { Platform } from 'react-native';
 import { tokenStorage } from './tokenStorage';
 import {
   BackendUserAuthResponse,
@@ -7,9 +8,13 @@ import {
 import { parseApiError, getErrorMessage } from '../utils/apiError';
 
 const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+  (Platform.OS === 'web'
+    ? process.env.EXPO_PUBLIC_API_URL_WEB
+    : process.env.EXPO_PUBLIC_API_URL_NATIVE) ||
+  process.env.EXPO_PUBLIC_API_URL ||
+  'http://localhost:8080/api/v1';
 
-const api = axios.create({
+const api = create({
   baseURL: API_BASE_URL,
   timeout: 10000,
   headers: {

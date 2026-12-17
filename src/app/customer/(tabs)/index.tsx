@@ -16,6 +16,7 @@ import {
   type NativeSyntheticEvent,
   Animated,
   Easing,
+  RefreshControl,
   type ViewStyle,
 } from 'react-native';
 import { router, useNavigation, useFocusEffect } from 'expo-router';
@@ -42,6 +43,11 @@ import { platformAlert } from '../../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../../utils/navigationFocus';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../../constants/theme';
 import CustomerAddressModal from '../../../components/customer/address';
+import PromotionalCarousel from '../../../components/customer/promotions/PromotionalCarousel';
+import type {
+  PromotionAction,
+  PromotionalBannerState,
+} from '../../../types/dynamicPromotions';
 
 type ServiceIconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -118,7 +124,15 @@ export default function CustomerHomeScreen() {
   };
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [categoriesError, setCategoriesError] = useState('');
+  const catalogRequestIdRef = useRef(0);
+  const hasLoadedCategoriesRef = useRef(false);
+  const [bannerState, setBannerState] = useState<PromotionalBannerState>({
+    status: 'IDLE',
+  });
+  const bannerRequestIdRef = useRef(0);
+  const hasLoadedBannersRef = useRef(false);
   const [selectedCategory, setSelectedCategory] =
     useState<ServiceCategory | null>(null);
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
@@ -130,22 +144,6 @@ export default function CustomerHomeScreen() {
   const [notificationsError, setNotificationsError] = useState('');
 
   const navigation = useNavigation<any>();
-  useFocusEffect(
-    useCallback(() => {
-      setIsBottomNavVisible(true);
-
-      return () => {
-        bottomNavTranslateY.stopAnimation();
-        bottomNavTranslateY.setValue(0);
-
-        setIsBottomNavVisible(true);
-
-        navigation.setOptions({
-          tabBarStyle: tabStyles.tabBar,
-        });
-      };
-    }, [navigation, bottomNavTranslateY])
-  );
   useEffect(() => {
     bottomNavTranslateY.stopAnimation();
 
@@ -212,20 +210,50 @@ export default function CustomerHomeScreen() {
   }, [navigation]);
 
 
-  const loadHomeData = useCallback(async () => {
-    setIsLoadingCategories(true);
-    setCategoriesError('');
+  const loadHomeData = useCallback(async (options?: { isRefresh?: boolean }) => {
+    const requestId = ++catalogRequestIdRef.current;
+    const bannerRequestId = ++bannerRequestIdRef.current;
+    const isRefresh = options?.isRefresh ?? false;
+
+    if (isRefresh) {
+      setIsRefreshing(true);
+    } else if (!hasLoadedCategoriesRef.current) {
+      setIsLoadingCategories(true);
+      setCategoriesError('');
+    }
+    if (!hasLoadedBannersRef.current) {
+      setBannerState({ status: 'LOADING' });
+    }
 
     try {
-      const [catData, addrData] = await Promise.all([
+      const [catData, addrData, bannerData] = await Promise.all([
         customerCatalogService.listCategories(),
         customerProfileService.listAddresses().catch(() => [] as CustomerAddress[]),
+        customerCatalogService.listPromotionalBanners('CUSTOMER_HOME').catch(() => null),
       ]);
+
+      if (bannerRequestId === bannerRequestIdRef.current) {
+        if (bannerData !== null) {
+          hasLoadedBannersRef.current = true;
+          setBannerState({ status: 'READY', items: bannerData });
+        } else if (!hasLoadedBannersRef.current) {
+          setBannerState({
+            status: 'ERROR',
+            message: 'Unable to load promotions.',
+          });
+        }
+      }
+
+      if (requestId !== catalogRequestIdRef.current) {
+        return;
+      }
 
       const activeCats = sortCategories(
         catData.filter((c) => c.active)
       );
+      hasLoadedCategoriesRef.current = true;
       setCategories(activeCats);
+      setCategoriesError('');
       setAddresses(addrData);
 
       if (addrData.length > 0) {
@@ -235,11 +263,39 @@ export default function CustomerHomeScreen() {
         setSelectedAddress(null);
       }
     } catch (error) {
-      setCategoriesError(parseApiError(error).userMessage);
+      if (requestId !== catalogRequestIdRef.current) {
+        return;
+      }
+      if (!hasLoadedCategoriesRef.current) {
+        setCategoriesError(parseApiError(error).userMessage);
+      }
     } finally {
-      setIsLoadingCategories(false);
+      if (requestId === catalogRequestIdRef.current) {
+        setIsLoadingCategories(false);
+        setIsRefreshing(false);
+      }
     }
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      setIsBottomNavVisible(true);
+      if (hasLoadedCategoriesRef.current) {
+        void loadHomeData({ isRefresh: true });
+      }
+
+      return () => {
+        bottomNavTranslateY.stopAnimation();
+        bottomNavTranslateY.setValue(0);
+
+        setIsBottomNavVisible(true);
+
+        navigation.setOptions({
+          tabBarStyle: tabStyles.tabBar,
+        });
+      };
+    }, [navigation, bottomNavTranslateY, loadHomeData])
+  );
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       void loadHomeData();
@@ -315,6 +371,42 @@ export default function CustomerHomeScreen() {
       },
     });
   };
+  const handleBannerAction = useCallback(
+    (action: PromotionAction) => {
+      if (action.type === 'CATEGORY') {
+        const target = categories.find(
+          (c) => c.id === action.categoryId && c.active
+        );
+        if (target) {
+          setSelectedCategory(target);
+        }
+        return;
+      }
+      if (action.type === 'SERVICE') {
+        const target = categories.find(
+          (c) => c.id === action.categoryId && c.active
+        );
+        if (target) {
+          router.push({
+            pathname: '/customer/service-details',
+            params: {
+              categoryId: String(action.categoryId),
+              taskId: String(action.taskId),
+            },
+          });
+        }
+        return;
+      }
+      if (action.type === 'OFFER') {
+        router.push({
+          pathname: '/customer/booking',
+          params: { offerId: action.offerId },
+        });
+      }
+    },
+    [categories]
+  );
+
   const filteredCategories = categories.filter((category) => {
     const name = category.name.toLowerCase();
     const query = searchQuery.trim().toLowerCase();
@@ -347,6 +439,12 @@ export default function CustomerHomeScreen() {
         keyboardDismissMode="on-drag"
         scrollEventThrottle={16}
         onScroll={handleHomeScroll}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={() => void loadHomeData({ isRefresh: true })}
+          />
+        }
       >
         <CustomerHeader
           serviceAddress={formattedAddress}
@@ -427,6 +525,15 @@ export default function CustomerHomeScreen() {
             </Text>
             <Text style={styles.hourlyRateLabel}>Hourly rate</Text>
           </View>
+
+          {bannerState.status === 'READY' && bannerState.items.length === 0 ? null : (
+            <PromotionalCarousel
+              state={bannerState}
+              placement="CUSTOMER_HOME"
+              onAction={handleBannerAction}
+              onRetry={() => void loadHomeData({ isRefresh: true })}
+            />
+          )}
 
           {isLoadingCategories ? (
             <View style={localStyles.centerState}>

@@ -49,7 +49,14 @@ export interface AppliedBookingOffer {
   description?: string | null;
   discountMinor: number;
 }
-
+export interface HistoricalPricingSnapshot {
+  quoteId: string;
+  pricingModel: ServicePricingModel;
+  bookingDraft: DynamicBookingDraft;
+  configurationSnapshot: Record<string, unknown>;
+  breakdown: DynamicPriceBreakdown;
+  appliedOffer?: AppliedBookingOffer | null;
+}
 export interface DynamicBookingQuote {
   quoteId: string;
   schemaVersion: number;
@@ -78,16 +85,16 @@ export type DynamicQuoteStatus =
 
 export type DynamicQuoteState =
   | {
-      status: 'IDLE' | 'LOADING';
-    }
+    status: 'IDLE' | 'LOADING';
+  }
   | {
-      status: 'READY' | 'EXPIRED';
-      quote: DynamicBookingQuote;
-    }
+    status: 'READY' | 'EXPIRED';
+    quote: DynamicBookingQuote;
+  }
   | {
-      status: 'UNAVAILABLE' | 'ERROR';
-      message: string;
-    };
+    status: 'UNAVAILABLE' | 'ERROR';
+    message: string;
+  };
 
 export interface DynamicBookingConfirmationRequest {
   quoteId: string;

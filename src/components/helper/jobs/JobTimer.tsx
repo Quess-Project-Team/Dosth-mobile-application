@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   Animated,
@@ -22,6 +22,7 @@ import AppButton from '../../common/AppButton';
 import AppBadge from '../../common/AppBadge';
 
 import type { HelperWorkflowBooking } from '../../../types/helper';
+import { resolveHistoricalPricingAliases } from '../../../utils/historicalPricing';
 
 interface JobTimerProps {
   booking?: HelperWorkflowBooking | null;
@@ -36,9 +37,48 @@ export default function JobTimer({
   onRequestOvertime,
   onReportDispute,
 }: JobTimerProps) {
-  const hourlyRate = Number(booking?.hourly_rate ?? 300);
-  const estimatedHoursValue = Number(booking?.estimated_hours ?? 2);
-  const estimatedMinutes = Math.round(estimatedHoursValue * 60);
+const historicalPricing = resolveHistoricalPricingAliases(
+  booking?.dynamicPricing,
+  booking?.dynamic_pricing
+);
+
+  const isHourlyBooking =
+    !!booking &&
+    (
+      historicalPricing.status === 'LEGACY' ||
+      (
+        historicalPricing.status === 'VALID' &&
+        historicalPricing.pricingModel === 'HOURLY'
+      )
+    );
+
+  const hourlyRate = Number(booking?.hourly_rate ?? NaN);
+
+  const estimatedHoursValue = Number(
+    booking?.estimated_hours ?? NaN
+  );
+
+  const estimatedMinutes = Math.round(
+    estimatedHoursValue * 60
+  );
+
+  const canShowHourlyEstimate =
+    isHourlyBooking &&
+    Number.isFinite(hourlyRate) &&
+    hourlyRate > 0;
+
+  const canRequestOvertime =
+    isHourlyBooking &&
+    Number.isFinite(estimatedMinutes) &&
+    estimatedMinutes > 0 &&
+    !!onRequestOvertime &&
+    (
+      historicalPricing.status === 'LEGACY' ||
+      (
+        historicalPricing.status === 'VALID' &&
+        historicalPricing.breakdown.discountMinor === 0
+      )
+    );
 
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [startedAt] = useState(() =>
@@ -47,25 +87,28 @@ export default function JobTimer({
   const [extensionRequested, setExtensionRequested] = useState(false);
 
   // Animation values
-  const screenAnim = useRef(new Animated.Value(0)).current;
-  const timerPulse = useRef(new Animated.Value(1)).current;
-  const timerGlow = useRef(new Animated.Value(0)).current;
-  const earningAnim = useRef(new Animated.Value(0)).current;
-  const extensionAnim = useRef(new Animated.Value(0)).current;
+  const [screenAnim] = useState(() => new Animated.Value(0));
+  const [timerPulse] = useState(() => new Animated.Value(1));
+  const [timerGlow] = useState(() => new Animated.Value(0));
+  const [earningAnim] = useState(() => new Animated.Value(0));
 
   // Entrance animation
   useEffect(() => {
-    Animated.timing(screenAnim, {
+    const animation = Animated.timing(screenAnim, {
       toValue: 1,
       duration: 500,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
-    }).start();
-  }, []);
+    });
+
+    animation.start();
+
+    return () => animation.stop();
+  }, [screenAnim]);
 
   // Timer pulse
   useEffect(() => {
-    Animated.loop(
+    const animation = Animated.loop(
       Animated.sequence([
         Animated.timing(timerPulse, {
           toValue: 1.015,
@@ -80,8 +123,12 @@ export default function JobTimer({
           useNativeDriver: true,
         }),
       ]),
-    ).start();
-  }, []);
+    );
+
+    animation.start();
+
+    return () => animation.stop();
+  }, [timerPulse]);
 
   // Live timer
   useEffect(() => {
@@ -94,13 +141,16 @@ export default function JobTimer({
 
   // Animate earnings indicator
   useEffect(() => {
-    Animated.timing(earningAnim, {
+    const animation = Animated.timing(earningAnim, {
       toValue: 1,
       duration: 400,
       useNativeDriver: true,
-    }).start();
-  }, []);
+    });
 
+    animation.start();
+
+    return () => animation.stop();
+  }, [earningAnim]);
   // Format elapsed time
   const hours = Math.floor(elapsedSeconds / 3600);
   const minutes = Math.floor((elapsedSeconds % 3600) / 60);
@@ -112,9 +162,9 @@ export default function JobTimer({
   const elapsedTime = `${formatTime(hours)}:${formatTime(minutes)}:${formatTime(seconds)}`;
 
   // Calculate earnings
-  const earnedAmount = Math.floor(
-    (elapsedSeconds / 3600) * hourlyRate,
-  );
+  const earnedAmount = canShowHourlyEstimate
+    ? Math.floor((elapsedSeconds / 3600) * hourlyRate)
+    : null;
 
   const startedTime = startedAt.toLocaleTimeString([], {
     hour: 'numeric',
@@ -128,6 +178,9 @@ export default function JobTimer({
 
   // Extension request
   const handleExtensionRequest = async () => {
+    if (!canRequestOvertime) {
+      return;
+    }
     if (onRequestOvertime) {
       try {
         await onRequestOvertime(30);
@@ -307,7 +360,9 @@ export default function JobTimer({
           <View style={styles.detailContent}>
             <Text style={styles.detailLabel}>Estimated duration</Text>
             <Text style={styles.detailValue}>
-              {estimatedHours} hours
+              {Number.isFinite(estimatedHours) && estimatedHours > 0
+                ? `${estimatedHours} hours`
+                : 'Not available'}
             </Text>
           </View>
         </View>
@@ -332,20 +387,29 @@ export default function JobTimer({
           ]}
         >
           <View>
-            <Text style={styles.earningLabel}>Earned so far</Text>
+            <Text style={styles.earningLabel}>
+              {canShowHourlyEstimate
+                ? 'Estimated service amount'
+                : 'Job earnings'}
+            </Text>
+
             <Text style={styles.earningCaption}>
-              Based on time worked
+              {canShowHourlyEstimate
+                ? 'Based on time worked, before settlement'
+                : 'Calculated by the backend'}
             </Text>
           </View>
 
           <Text style={styles.earnedValue}>
-            ₹{earnedAmount.toLocaleString('en-IN')}
+            {earnedAmount !== null
+              ? `₹${earnedAmount.toLocaleString('en-IN')}`
+              : 'Pending'}
           </Text>
         </Animated.View>
       </View>
 
       {/* Additional time */}
-      {isPastEstimate && (
+      {canRequestOvertime && isPastEstimate && (
         <View style={styles.extensionCard}>
           <View style={styles.extensionHeader}>
             <View style={styles.extensionTitleRow}>
