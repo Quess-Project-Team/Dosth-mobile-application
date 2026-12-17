@@ -12,4 +12,4 @@
 - **Test Data**: Unauthenticated read-only checks cannot verify seeded categories, tasks, service configs, or banners without a valid customer/helper JWT.
 
 ## Next Recommended Task
-- **Task 6**: Wire Idempotent Booking Confirmation (`POST /api/v1/bookings/confirm`) in `customerBookingService.ts` and `booking.tsx`.
+- **Task 7**: Wire R3 Promotional Banners (`GET /api/v1/promotions/banners`), Offer Eligibility (`POST /api/v1/promotions/offers/eligibility`), and Historical Pricing (`GET /api/v1/bookings/{id}/bill`, `GET /api/v1/helpers/me/earnings`).

@@ -30,6 +30,11 @@
   - Connected quote lifecycle (`IDLE`, `LOADING`, `READY`, `EXPIRED`, `UNAVAILABLE`, `ERROR`) to `src/app/customer/booking.tsx` using `DynamicQuoteStatus` and `DynamicPriceBreakdown`.
   - Added `tests/dynamicQuoteIntegration.test.mjs` (3 tests); full regression suite: `605/605` passing (`tsc --noEmit` exit `0`, ESLint exit `0`, `git diff --check` exit `0`).
 
+- **Task 6: Booking Review and Idempotent Confirmation (R2)**
+  - Verified `POST /api/v1/bookings/confirm` (`BookingConfirmationController`, `ROLE_CUSTOMER` JWT required, `Cache-Control: no-store`).
+  - Added `customerBookingService.confirmDynamicBooking` with strict response validation (`bookingId`, `status`, `quoteId`).
+  - Connected idempotent confirmation, synchronous double-tap lock (`isConfirmingRef`), key reuse on retry (`confirmationAttemptRef`), and navigation to `/customer/finding-helper` in `src/app/customer/booking.tsx`.
+  - Added `tests/dynamicBookingConfirmationIntegration.test.mjs` (2 tests); full regression suite: `607/607` passing (`tsc --noEmit` exit `0`, ESLint exit `0`, `git diff --check` exit `0`).
+
 ## Pending
-- **Task 6**: Idempotent Booking Confirmation (`POST /api/v1/bookings/confirm`).
 - **Task 7**: R3 Promotional Banners, Offer Eligibility & Historical Pricing integration.

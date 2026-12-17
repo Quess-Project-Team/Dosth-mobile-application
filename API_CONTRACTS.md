@@ -19,7 +19,7 @@ Base URL: `http://localhost:8080/api/v1`
 - `GET /api/v1/bookings/quotes/{id}` — **JWT required (`ROLE_CUSTOMER`)**, `Cache-Control: no-store`. Retrieve authoritative quote by UUID.
 
 ## 5. Idempotent Booking Confirmation (`BookingConfirmationController`)
-- `POST /api/v1/bookings/confirm` — **JWT required**. Request: `BookingConfirmationService.Request` -> Response: `BookingConfirmationService.Result`.
+- `POST /api/v1/bookings/confirm` — **JWT required (`ROLE_CUSTOMER`)**, `Cache-Control: no-store`. Request: `{ quoteId: UUID, idempotencyKey: string }`. Response: `{ bookingId: long, status: string, quoteId: string, createdAt: Instant }`. Returns `503 CONFIRMATION_POLICY_UNAPPROVED` when policy gate is not approved, `409 CONFLICT` on idempotency conflict or expired quote.
 
 ## 6. Promotional Banners (`BannerDeliveryController`)
 - `GET /api/v1/promotions/banners?placement={placement}` — **Public (no JWT required)**. Published banners (`Cache-Control: no-store`).

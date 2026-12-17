@@ -86,6 +86,11 @@ export default function CustomerBookingScreen() {
   const [quoteState, setQuoteState] = useState<DynamicQuoteState>({ status: 'IDLE' });
   const [quoteRefreshNonce, setQuoteRefreshNonce] = useState(0);
   const quoteRequestIdRef = useRef(0);
+  const isConfirmingRef = useRef(false);
+  const confirmationAttemptRef = useRef<{
+    quoteId: string;
+    idempotencyKey: string;
+  } | null>(null);
   const hasAppliedInitialTask = useRef(false);
   const estimateRequestId = useRef(0);
   const [savedAddresses, setSavedAddresses] = useState<CustomerAddress[]>([]);
@@ -426,15 +431,62 @@ export default function CustomerBookingScreen() {
 
   const handleConfirmBooking = async () => {
     if (dynamicConfig && dynamicDraft) {
+      if (isConfirmingRef.current) {
+        return;
+      }
+
       const validationErrors = validateDynamicBookingDraft(dynamicConfig, dynamicDraft);
       setDynamicErrors(validationErrors);
       if (Object.keys(validationErrors).length > 0) {
         return;
       }
-      platformAlert.show(
-        'Quote Required',
-        'Dynamic booking quote and confirmation will be enabled in the next integration step.'
-      );
+
+      if (quoteState.status !== 'READY' || isQuoteExpired(quoteState.quote)) {
+        platformAlert.show(
+          'Quote Required',
+          'Please wait for a valid quote before confirming your booking.'
+        );
+        return;
+      }
+
+      const activeQuote = quoteState.quote;
+      const idempotencyKey =
+        confirmationAttemptRef.current?.quoteId === activeQuote.quoteId
+          ? confirmationAttemptRef.current.idempotencyKey
+          : `confirm-${activeQuote.quoteId}-${Date.now()}`;
+
+      confirmationAttemptRef.current = {
+        quoteId: activeQuote.quoteId,
+        idempotencyKey,
+      };
+
+      isConfirmingRef.current = true;
+      setIsSubmitting(true);
+      try {
+        const confirmed = await customerBookingService.confirmDynamicBooking({
+          quoteId: activeQuote.quoteId,
+          idempotencyKey,
+        });
+        confirmationAttemptRef.current = null;
+        releaseNavigationFocus();
+        router.push({
+          pathname: '/customer/finding-helper',
+          params: {
+            bookingId: String(confirmed.bookingId),
+            service: categoryName,
+            bookingType,
+            address: serviceAddress.trim(),
+          },
+        });
+      } catch (error) {
+        platformAlert.show(
+          'Confirmation Failed',
+          parseApiError(error).userMessage
+        );
+      } finally {
+        isConfirmingRef.current = false;
+        setIsSubmitting(false);
+      }
       return;
     }
     if (

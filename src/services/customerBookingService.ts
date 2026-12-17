@@ -1,6 +1,8 @@
 import api from './api';
 import { parseDynamicBookingQuote } from '../utils/dynamicQuoteValidation';
 import type {
+  DynamicBookingConfirmationRequest,
+  DynamicBookingConfirmationResponse,
   DynamicBookingQuote,
   DynamicQuoteRequest,
 } from '../types/dynamicPricing';
@@ -124,6 +126,29 @@ export const customerBookingService = {
       throw new Error('Invalid booking quote response.');
     }
     return parsed;
+  },
+
+  async confirmDynamicBooking(
+    payload: DynamicBookingConfirmationRequest
+  ): Promise<DynamicBookingConfirmationResponse> {
+    const response = await api.post<DynamicBookingConfirmationResponse>(
+      '/bookings/confirm',
+      payload
+    );
+    const data = response.data;
+    if (
+      !data ||
+      typeof data.bookingId !== 'number' ||
+      !Number.isSafeInteger(data.bookingId) ||
+      data.bookingId <= 0 ||
+      typeof data.status !== 'string' ||
+      !data.status.trim() ||
+      typeof data.quoteId !== 'string' ||
+      data.quoteId !== payload.quoteId
+    ) {
+      throw new Error('Invalid booking confirmation response.');
+    }
+    return data;
   },
 
   async createDispute(
