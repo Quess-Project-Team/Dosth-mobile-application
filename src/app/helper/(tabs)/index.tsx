@@ -51,41 +51,45 @@ export default function HelperHomeScreen() {
   const [dashboardError, setDashboardError] = useState('');
   const [isTogglingAvailability, setIsTogglingAvailability] = useState(false);
 
-  const [currentOffer, setCurrentOffer] = useState<HelperJobOffer | null>(null);
+  const [pendingOffer, setCurrentOffer] = useState<HelperJobOffer | null>(null);
   const [activeBooking, setActiveBooking] = useState<HelperWorkflowBooking | null>(null);
   const [jobStage, setJobStage] = useState<JobStage>('navigation');
   const [countdownSeconds, setCountdownSeconds] = useState(30);
+  const currentOffer = countdownSeconds > 0 ? pendingOffer : null;
   const [isSubmittingJobAction, setIsSubmittingJobAction] = useState(false);
   const [workflowsDisabled, setWorkflowsDisabled] = useState(false);
 
   const isOnline = dashboard?.availability?.status === 'ONLINE';
 
-  const loadDashboard = useCallback(async () => {
-    setDashboardError('');
-    try {
-      const data = await helperService.getDashboard();
-      setDashboard(data);
+  const loadDashboard = useCallback(() => {
+    return helperService
+      .getDashboard()
+      .then(async (data) => {
+        setDashboardError('');
+        setDashboard(data);
 
-      // Resume an active booking if helper already has one assigned
-      if (data.active_bookings && data.active_bookings.length > 0 && !activeBooking) {
-        const firstActive = data.active_bookings[0];
-        try {
-          const fullBooking = await helperService.getBookingDetails(firstActive.booking_id);
-          setActiveBooking(fullBooking);
-          if (fullBooking.status === 'STARTED') {
-            setJobStage('active');
-          } else {
-            setJobStage('navigation');
+        // Resume an active booking if helper already has one assigned
+        if (data.active_bookings && data.active_bookings.length > 0 && !activeBooking) {
+          const firstActive = data.active_bookings[0];
+          try {
+            const fullBooking = await helperService.getBookingDetails(firstActive.booking_id);
+            setActiveBooking(fullBooking);
+            if (fullBooking.status === 'STARTED') {
+              setJobStage('active');
+            } else {
+              setJobStage('navigation');
+            }
+          } catch {
+            // HelperWorkflowController may be disabled on backend
           }
-        } catch {
-          // HelperWorkflowController may be disabled on backend
         }
-      }
-    } catch (error) {
-      setDashboardError(parseApiError(error).userMessage);
-    } finally {
-      setIsLoadingDashboard(false);
-    }
+      })
+      .catch((error) => {
+        setDashboardError(parseApiError(error).userMessage);
+      })
+      .finally(() => {
+        setIsLoadingDashboard(false);
+      });
   }, [activeBooking]);
 
   useEffect(() => {
@@ -179,12 +183,6 @@ export default function HelperHomeScreen() {
 
     return () => clearInterval(interval);
   }, [currentOffer]);
-
-  useEffect(() => {
-    if (currentOffer && countdownSeconds <= 0) {
-      setCurrentOffer(null);
-    }
-  }, [currentOffer, countdownSeconds]);
 
   const handleReject = async () => {
     if (!currentOffer || isSubmittingJobAction) return;
