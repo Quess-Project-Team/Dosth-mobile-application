@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -17,6 +17,7 @@ import type {
   HelperWorkflowBooking,
 } from '../../../types/helper';
 import { parseApiError } from '../../../utils/apiError';
+import { selectNextValidOffer } from '../../../utils/helperOfferPolling';
 import { platformAlert } from '../../../utils/platformAlert';
 
 import {
@@ -60,11 +61,28 @@ export default function HelperHomeScreen() {
   const [workflowsDisabled, setWorkflowsDisabled] = useState(false);
 
   const isOnline = dashboard?.availability?.status === 'ONLINE';
+  const isMountedRef = useRef(true);
+  const dashboardRequestIdRef = useRef(0);
+  const offerPollEpochRef = useRef(0);
+  const offerPollInFlightIdRef = useRef(0);
+  const offerPollSequenceRef = useRef(0);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      offerPollEpochRef.current += 1;
+    };
+  }, []);
 
   const loadDashboard = useCallback(() => {
+    const requestId = ++dashboardRequestIdRef.current;
     return helperService
       .getDashboard()
       .then(async (data) => {
+        if (!isMountedRef.current || requestId !== dashboardRequestIdRef.current) {
+          return;
+        }
         setDashboardError('');
         setDashboard(data);
 
@@ -73,6 +91,9 @@ export default function HelperHomeScreen() {
           const firstActive = data.active_bookings[0];
           try {
             const fullBooking = await helperService.getBookingDetails(firstActive.booking_id);
+            if (!isMountedRef.current || requestId !== dashboardRequestIdRef.current) {
+              return;
+            }
             setActiveBooking(fullBooking);
             if (fullBooking.status === 'STARTED') {
               setJobStage('active');
@@ -85,15 +106,23 @@ export default function HelperHomeScreen() {
         }
       })
       .catch((error) => {
+        if (!isMountedRef.current || requestId !== dashboardRequestIdRef.current) {
+          return;
+        }
         setDashboardError(parseApiError(error).userMessage);
       })
       .finally(() => {
-        setIsLoadingDashboard(false);
+        if (isMountedRef.current && requestId === dashboardRequestIdRef.current) {
+          setIsLoadingDashboard(false);
+        }
       });
   }, [activeBooking]);
 
   useEffect(() => {
     void loadDashboard();
+    return () => {
+      dashboardRequestIdRef.current += 1;
+    };
   }, [loadDashboard]);
 
   const sendCurrentLocation = useCallback(async () => {
@@ -129,7 +158,9 @@ export default function HelperHomeScreen() {
         setWorkflowsDisabled(false);
         void sendCurrentLocation();
       } else {
+        offerPollEpochRef.current += 1;
         setCurrentOffer(null);
+        setCountdownSeconds(0);
       }
     } catch (error) {
       platformAlert.show('Availability Error', parseApiError(error).userMessage);
@@ -145,22 +176,32 @@ export default function HelperHomeScreen() {
     }
 
     const pollOffers = async () => {
+      if (offerPollInFlightIdRef.current !== 0) {
+        return;
+      }
+      const pollId = ++offerPollSequenceRef.current;
+      const requestEpoch = offerPollEpochRef.current;
+      offerPollInFlightIdRef.current = pollId;
       try {
         const page = await helperService.getJobRequests(0, 5);
-        const pendingOffer = page.content.find(
-          (o) => o.status === 'PENDING' || o.status === 'OFFERED'
-        );
-        if (pendingOffer) {
-          setCurrentOffer(pendingOffer);
-          setCountdownSeconds(Math.max(1, Math.round(pendingOffer.expires_in_seconds || 30)));
-        } else {
-          setCurrentOffer(null);
+        if (!isMountedRef.current || requestEpoch !== offerPollEpochRef.current) {
+          return;
         }
+        const { offer, countdownSeconds: nextCountdown } = selectNextValidOffer(page.content);
+        setCurrentOffer(offer);
+        setCountdownSeconds(nextCountdown);
       } catch (error) {
+        if (!isMountedRef.current || requestEpoch !== offerPollEpochRef.current) {
+          return;
+        }
         const parsed = parseApiError(error);
         if (parsed.status === 404) {
           // HelperWorkflowController is conditional on helper.workflows.enabled=true
           setWorkflowsDisabled(true);
+        }
+      } finally {
+        if (offerPollInFlightIdRef.current === pollId) {
+          offerPollInFlightIdRef.current = 0;
         }
       }
     };
@@ -170,7 +211,11 @@ export default function HelperHomeScreen() {
       void pollOffers();
     }, 6000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      offerPollEpochRef.current += 1;
+      offerPollInFlightIdRef.current = 0;
+    };
   }, [isOnline, activeBooking, workflowsDisabled]);
 
   // Countdown tick when offer is visible
@@ -189,7 +234,9 @@ export default function HelperHomeScreen() {
     setIsSubmittingJobAction(true);
     try {
       await helperService.rejectBooking(currentOffer.booking_id);
+      offerPollEpochRef.current += 1;
       setCurrentOffer(null);
+      setCountdownSeconds(0);
     } catch (error) {
       platformAlert.show('Reject Failed', parseApiError(error).userMessage);
     } finally {
@@ -202,7 +249,9 @@ export default function HelperHomeScreen() {
     setIsSubmittingJobAction(true);
     try {
       const booking = await helperService.acceptBooking(currentOffer.booking_id);
+      offerPollEpochRef.current += 1;
       setCurrentOffer(null);
+      setCountdownSeconds(0);
       setActiveBooking(booking);
       setJobStage('navigation');
       void loadDashboard();
