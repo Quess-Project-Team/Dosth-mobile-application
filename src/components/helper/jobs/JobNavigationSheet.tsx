@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Animated,
   Easing,
@@ -27,12 +28,14 @@ interface JobNavigationSheetProps {
   booking?: HelperWorkflowBooking | null;
   onArrived: () => void;
   onCancel: () => void;
+  isArriving?: boolean;
 }
 
 export default function JobNavigationSheet({
   booking,
   onArrived,
   onCancel,
+  isArriving = false,
 }: JobNavigationSheetProps) {
   const { height } = useWindowDimensions();
 
@@ -305,14 +308,21 @@ export default function JobNavigationSheet({
             pressed && styles.arrivedButtonPressed,
           ]}
           onPress={onArrived}
+          disabled={isArriving}
           accessibilityRole="button"
+          accessibilityState={{ disabled: isArriving, busy: isArriving }}
         >
-          <Text style={styles.arrivedButtonText}>
-            I have arrived
-          </Text>
-          <View style={styles.arrivedArrow}>
+          {isArriving ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm }}>
+              <ActivityIndicator color={COLORS.white} />
+              <Text style={styles.arrivedButtonText}>Getting location…</Text>
+            </View>
+          ) : (
+            <Text style={styles.arrivedButtonText}>I have arrived</Text>
+          )}
+          {!isArriving ? <View style={styles.arrivedArrow}>
             <Text style={styles.arrivedArrowText}>→</Text>
-          </View>
+          </View> : null}
         </Pressable>
 
         {/* Cancellation */}

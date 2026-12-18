@@ -32,6 +32,7 @@ export interface HelperLocation {
 export interface HelperAvailability {
   status: 'ONLINE' | 'OFFLINE' | string;
   eligible: boolean;
+  dispatch_ready?: boolean;
   reasons: string[];
   expires_at: string | null;
   location_fresh: boolean;
@@ -157,6 +158,8 @@ export interface HelperJobOfferPricePreview {
   hourly_rate: number;
   estimated_hours: number;
   estimate_amount: number;
+  helper_net?: number | null;
+  currency?: string | null;
 }
 
 export interface HelperJobOffer {
@@ -197,6 +200,10 @@ export interface HelperWorkflowBooking {
   ended_at: string | null;
   // Optional fields included when HelperBookingViewService.View is returned
   display_state?: string;
+  assignment_generation?: number;
+  timeline?: {
+    arrived_at?: string | null;
+  } | null;
   elapsed_seconds?: number;
   recorded_bill?: {
     id?: number;

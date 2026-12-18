@@ -77,6 +77,13 @@ export const customerBookingService = {
     return response.data;
   },
 
+  async confirmReadiness(bookingId: number, expectedGeneration: number): Promise<CustomerJobStartOtp> {
+    const response = await api.post<CustomerJobStartOtp>(`/bookings/${bookingId}/readiness`, {
+      expected_generation: expectedGeneration,
+    });
+    return response.data;
+  },
+
   async getPendingOvertime(bookingId: number): Promise<CustomerOvertimeResponse> {
     const response = await api.get<CustomerOvertimeResponse>(
       `/bookings/${bookingId}/overtime-request`

@@ -40,8 +40,11 @@ export default function HelperOnWayScreen() {
   const [otpNote, setOtpNote] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [isLoadingOtp, setIsLoadingOtp] = useState(false);
   const hasNavigatedRef = useRef(false);
   const hasShownErrorRef = useRef(false);
+  const otpRequestInFlightRef = useRef(false);
+  const otpRequestedBookingRef = useRef<number | null>(null);
 
   const mapHeight = Math.max(160, Math.min(height * 0.31, 300));
 
@@ -63,6 +66,24 @@ export default function HelperOnWayScreen() {
         hasShownErrorRef.current = false;
         setBooking(detail);
         setTracking(track);
+
+        const hasArrived = detail.displayState === 'ARRIVED' || Boolean(detail.timeline?.arrivedAt);
+        if (hasArrived && !startOtp && otpRequestedBookingRef.current !== detail.id && !otpRequestInFlightRef.current) {
+          otpRequestInFlightRef.current = true;
+          otpRequestedBookingRef.current = detail.id;
+          setIsLoadingOtp(true);
+          setOtpNote('');
+          void customerBookingService.getStartCode(detail.id)
+            .then(setStartOtp)
+            .catch((error) => {
+              otpRequestedBookingRef.current = null;
+              setOtpNote(parseApiError(error).userMessage);
+            })
+            .finally(() => {
+              otpRequestInFlightRef.current = false;
+              setIsLoadingOtp(false);
+            });
+        }
 
         if (hasNavigatedRef.current) return;
 
@@ -113,14 +134,6 @@ export default function HelperOnWayScreen() {
           return;
         }
 
-        try {
-          const otp = await customerBookingService.getStartCode(bookingId);
-          setStartOtp(otp);
-          setOtpNote('');
-        } catch (otpError) {
-          const parsed = parseApiError(otpError);
-          setOtpNote(parsed.userMessage);
-        }
       } catch (error) {
         if (!isBackgroundPoll && !hasShownErrorRef.current) {
           hasShownErrorRef.current = true;
@@ -130,11 +143,11 @@ export default function HelperOnWayScreen() {
         setIsLoading(false);
       }
     },
-    [bookingId]
+    [bookingId, startOtp]
   );
 
   useEffect(() => {
-    void loadTracking(false);
+    void Promise.resolve().then(() => loadTracking(false));
     if (!Number.isFinite(bookingId) || bookingId <= 0) return;
 
     const timer = setInterval(() => {
@@ -193,8 +206,9 @@ export default function HelperOnWayScreen() {
     );
   };
 
-  const currentStatus = tracking?.status || booking?.status || 'ASSIGNED';
-  const completedStepIndex = currentStatus === 'EN_ROUTE' ? 1 : currentStatus === 'STARTED' ? 2 : 0;
+  const currentStatus = booking?.displayState || tracking?.status || booking?.status || 'ASSIGNED';
+  const hasArrived = currentStatus === 'ARRIVED' || Boolean(booking?.timeline?.arrivedAt);
+  const completedStepIndex = currentStatus === 'EN_ROUTE' ? 1 : hasArrived ? 2 : currentStatus === 'STARTED' ? 2 : 0;
   const helperName = tracking?.helperName || booking?.helperName || 'Assigned Helper';
   const initials = helperName
     .split(/\s+/)
@@ -325,9 +339,12 @@ export default function HelperOnWayScreen() {
                   </Text>
                 </>
               ) : (
-                <Text style={styles.otpDescription}>
-                  {otpNote || 'Start code will appear once helper workflow is ready.'}
-                </Text>
+                <>
+                  <Text style={styles.otpDescription}>
+                    {otpNote || (isLoadingOtp ? 'Your helper has arrived. Retrieving the service code…' : hasArrived ? 'Your helper has arrived. The service code will appear here shortly.' : 'The service code becomes available after your helper confirms arrival.')}
+                  </Text>
+                  {isLoadingOtp ? <ActivityIndicator color={COLORS.primary} /> : null}
+                </>
               )}
             </View>
           </ScrollView>
@@ -371,4 +388,14 @@ const localStyles = StyleSheet.create({
     color: COLORS.textSecondary,
     fontSize: 14,
   },
+  readyButton: {
+    marginTop: SPACING.sm,
+    minHeight: 48,
+    borderRadius: 12,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.md,
+  },
+  readyButtonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 });

@@ -30,6 +30,12 @@ export default function JobRequestSheet({
   onAccept,
   onReject,
 }: JobRequestSheetProps) {
+  const helperNet = offer?.price_preview?.helper_net;
+  const currency = offer?.price_preview?.currency;
+  const earningAmount = helperNet != null && Number.isFinite(Number(helperNet))
+    ? `${currency === 'INR' ? '₹' : currency ? `${currency} ` : ''}${Number(helperNet).toFixed(2)}`
+    : 'Not available';
+
   return (
     <AppCard style={styles.sheet} padding={SPACING.lg}>
       {/* Header */}
@@ -83,7 +89,7 @@ export default function JobRequestSheet({
 
           <Text style={styles.label}>Service</Text>
           <Text style={styles.value}>
-            {offer ? `${offer.category} · ${offer.booking_type}` : 'Cleaning · Now'}
+            {offer ? `${offer.category} · ${offer.booking_type}` : 'Service details unavailable'}
           </Text>
         </View>
 
@@ -94,7 +100,7 @@ export default function JobRequestSheet({
 
           <Text style={styles.label}>Location</Text>
           <Text style={styles.value}>
-            {offer?.location_visibility || 'Nearby customer'}
+            {offer?.location_visibility || 'Location shown after acceptance'}
           </Text>
         </View>
 
@@ -105,9 +111,14 @@ export default function JobRequestSheet({
 
           <Text style={styles.label}>Est. duration</Text>
           <Text style={styles.value}>
-            {offer ? `${offer.estimated_hours} hours` : '2 hours'}
+            {offer ? `${offer.estimated_hours} hours` : 'Not provided'}
           </Text>
         </View>
+        {offer?.tasks?.length ? (
+          <Text style={styles.tasks} numberOfLines={2}>
+            Tasks: {offer.tasks.map((task) => task.name).join(', ')}
+          </Text>
+        ) : null}
       </View>
 
       {/* Earnings */}
@@ -128,7 +139,7 @@ export default function JobRequestSheet({
         </View>
 
         <Text style={styles.earningAmount}>
-          ₹{offer ? offer.estimate_amount : 480}
+          {earningAmount}
         </Text>
       </View>
 
@@ -247,6 +258,13 @@ const styles = StyleSheet.create({
 
   details: {
     gap: SPACING.md,
+  },
+
+  tasks: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.sm,
+    marginLeft: 38,
+    marginTop: -SPACING.sm,
   },
 
   detailRow: {

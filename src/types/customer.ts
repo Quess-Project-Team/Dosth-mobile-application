@@ -211,6 +211,13 @@ export interface CustomerBookingDetail {
   categoryName: string;
   bookingType: 'INSTANT' | 'SCHEDULED' | string;
   status: BookingStatus;
+  displayState?: string;
+  assignmentGeneration?: number;
+  timeline?: {
+    arrivedAt?: string | null;
+    startedAt?: string | null;
+    completedAt?: string | null;
+  } | null;
   addressText: string;
   latitude: number;
   longitude: number;

@@ -31,7 +31,7 @@ export default function AvailabilityCard({
   onToggle,
 }: AvailabilityCardProps) {
   const isOnline = availability?.status === 'ONLINE';
-  const isEligible = isOnline && availability?.eligible === true;
+  const isEligible = isOnline && availability?.dispatch_ready === true;
   const locationIsFresh = availability?.location_fresh === true;
 
   const thumbPosition = useRef(

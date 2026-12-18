@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AppState,
   ActivityIndicator,
   Modal,
   Pressable,
@@ -8,12 +9,14 @@ import {
   Text,
   View,
 } from 'react-native';
+import * as Location from 'expo-location';
 
 import { useAuth } from '../../../context/authContext';
 import { helperService } from '../../../services/helperService';
 import type {
   HelperDashboard,
   HelperJobOffer,
+  HelperLocationRequest,
   HelperWorkflowBooking,
 } from '../../../types/helper';
 import { parseApiError } from '../../../utils/apiError';
@@ -43,6 +46,69 @@ import JobCompletionCard from '../../../components/helper/jobs/JobCompletionCard
 
 type JobStage = 'navigation' | 'otp' | 'active' | 'completed';
 
+class ArrivalLocationError extends Error {}
+
+async function acquireFreshLocation(requestPermission: boolean): Promise<HelperLocationRequest> {
+  let permission = await Location.getForegroundPermissionsAsync();
+  if (permission.status !== 'granted' && requestPermission) {
+    permission = await Location.requestForegroundPermissionsAsync();
+  }
+  if (permission.status !== 'granted') {
+    throw new ArrivalLocationError(
+      permission.canAskAgain
+        ? 'Location permission is needed to confirm arrival. Allow location access and try again.'
+        : 'Location access is blocked. Enable it in device settings, then try again.',
+    );
+  }
+  if (!(await Location.hasServicesEnabledAsync())) {
+    throw new ArrivalLocationError('Turn on device location services to confirm arrival.');
+  }
+
+  return new Promise<HelperLocationRequest>((resolve, reject) => {
+    let subscription: Location.LocationSubscription | null = null;
+    let settled = false;
+    const timeout = setTimeout(() => {
+      finish(new ArrivalLocationError('Could not get a fresh GPS fix. Move to an open area and try again.'));
+    }, 15000);
+
+    const finish = (error?: Error, location?: HelperLocationRequest) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      void subscription?.remove();
+      if (error) reject(error);
+      else if (location) resolve(location);
+      else reject(new ArrivalLocationError('Could not get a fresh GPS fix. Try again.'));
+    };
+
+    void Location.watchPositionAsync(
+      { accuracy: Location.Accuracy.High, timeInterval: 1000, distanceInterval: 0 },
+      (position) => {
+        const { latitude, longitude, accuracy } = position.coords;
+        const capturedAt = new Date(position.timestamp);
+        const ageMs = Date.now() - capturedAt.getTime();
+        if (
+          !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+          !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
+          accuracy == null || !Number.isFinite(accuracy) || accuracy <= 0 || accuracy > 1000 ||
+          !Number.isFinite(capturedAt.getTime()) || ageMs < -30000 || ageMs > 30000
+        ) return;
+        finish(undefined, {
+          latitude,
+          longitude,
+          accuracy_meters: accuracy,
+          captured_at: capturedAt.toISOString(),
+        });
+      },
+    ).then((nextSubscription) => {
+      subscription = nextSubscription;
+      if (settled) void subscription.remove();
+    }).catch(() => {
+      finish(new ArrivalLocationError('Could not get a GPS fix. Move to an open area and try again.'));
+    });
+  });
+}
+
 export default function HelperHomeScreen() {
   const { user } = useAuth();
 
@@ -57,6 +123,8 @@ export default function HelperHomeScreen() {
   const [countdownSeconds, setCountdownSeconds] = useState(30);
   const [isSubmittingJobAction, setIsSubmittingJobAction] = useState(false);
   const [workflowsDisabled, setWorkflowsDisabled] = useState(false);
+  const [locationError, setLocationError] = useState('');
+  const locationUpdateInFlight = useRef<Promise<boolean> | null>(null);
 
   const isOnline = dashboard?.availability?.status === 'ONLINE';
 
@@ -92,27 +160,33 @@ export default function HelperHomeScreen() {
     void loadDashboard();
   }, [loadDashboard]);
 
-  const sendCurrentLocation = useCallback(async () => {
-    try {
-      if (typeof navigator !== 'undefined' && navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            void helperService
-              .updateLocation({
-                latitude: pos.coords.latitude,
-                longitude: pos.coords.longitude,
-                accuracy_meters: Math.min(10000, Math.max(1, pos.coords.accuracy || 25)),
-                captured_at: new Date().toISOString(),
-              })
-              .catch(() => {});
-          },
-          () => {}
-        );
+  const sendCurrentLocation = useCallback((requestPermission = false): Promise<boolean> => {
+    if (locationUpdateInFlight.current) return locationUpdateInFlight.current;
+    const request = (async () => {
+      try {
+        const location = await acquireFreshLocation(requestPermission);
+        const availability = await helperService.updateLocation(location);
+        setDashboard((previous) => previous ? { ...previous, availability } : previous);
+        setLocationError('');
+        return true;
+      } catch (error) {
+        setLocationError(error instanceof Error ? error.message : parseApiError(error).userMessage);
+        return false;
       }
-    } catch {
-      // Geolocation optional
-    }
+    })();
+    locationUpdateInFlight.current = request;
+    void request.finally(() => {
+      if (locationUpdateInFlight.current === request) locationUpdateInFlight.current = null;
+    });
+    return request;
   }, []);
+
+  useEffect(() => {
+    if (!isOnline) return;
+    void sendCurrentLocation();
+    const timer = setInterval(() => void sendCurrentLocation(), 25000);
+    return () => clearInterval(timer);
+  }, [isOnline, sendCurrentLocation]);
 
   const handleToggleAvailability = async (nextOnline: boolean) => {
     if (isTogglingAvailability) return;
@@ -123,9 +197,10 @@ export default function HelperHomeScreen() {
       setDashboard((prev) => (prev ? { ...prev, availability } : prev));
       if (nextOnline) {
         setWorkflowsDisabled(false);
-        void sendCurrentLocation();
+        await sendCurrentLocation(true);
       } else {
         setCurrentOffer(null);
+        setLocationError('');
       }
     } catch (error) {
       platformAlert.show('Availability Error', parseApiError(error).userMessage);
@@ -134,40 +209,59 @@ export default function HelperHomeScreen() {
     }
   };
 
-  // Poll incoming job requests when helper is ONLINE
+  // Poll with bounded backoff and retry after the app resumes so a temporary
+  // workflow 404 cannot remain latched until availability is toggled.
   useEffect(() => {
-    if (!isOnline || activeBooking || workflowsDisabled) {
-      return;
-    }
-
+    if (!isOnline || activeBooking) return;
+    let cancelled = false;
+    let inFlight = false;
+    let failures = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const pollOffers = async () => {
+      if (cancelled || inFlight) return;
+      inFlight = true;
+      let nextDelay = 6000;
       try {
         const page = await helperService.getJobRequests(0, 5);
+        failures = 0;
+        setWorkflowsDisabled(false);
         const pendingOffer = page.content.find(
-          (o) => o.status === 'PENDING' || o.status === 'OFFERED'
+          (o) => (o.status === 'PENDING' || o.status === 'OFFERED') && o.expires_in_seconds > 0
         );
         if (pendingOffer) {
           setCurrentOffer(pendingOffer);
-          setCountdownSeconds(Math.max(1, Math.round(pendingOffer.expires_in_seconds || 30)));
+          setCountdownSeconds(Math.max(1, Math.floor(pendingOffer.expires_in_seconds)));
         } else {
           setCurrentOffer(null);
         }
       } catch (error) {
         const parsed = parseApiError(error);
         if (parsed.status === 404) {
-          // HelperWorkflowController is conditional on helper.workflows.enabled=true
           setWorkflowsDisabled(true);
         }
+        failures += 1;
+        nextDelay = Math.min(60000, 6000 * 2 ** Math.min(failures, 4));
+      } finally {
+        inFlight = false;
+        if (!cancelled) timer = setTimeout(pollOffers, nextDelay);
       }
     };
 
     void pollOffers();
-    const interval = setInterval(() => {
-      void pollOffers();
-    }, 6000);
+    const appStateSubscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        if (timer) clearTimeout(timer);
+        failures = 0;
+        void pollOffers();
+      }
+    });
 
-    return () => clearInterval(interval);
-  }, [isOnline, activeBooking, workflowsDisabled]);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+      appStateSubscription.remove();
+    };
+  }, [isOnline, activeBooking]);
 
   // Countdown tick when offer is visible
   useEffect(() => {
@@ -185,6 +279,26 @@ export default function HelperHomeScreen() {
       setCurrentOffer(null);
     }
   }, [currentOffer, countdownSeconds]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      void loadDashboard();
+      if (activeBooking) {
+        void helperService.getBookingDetails(activeBooking.id).then((latest) => {
+          if (['CANCELLED', 'NO_HELPER', 'COMPLETED', 'PAID'].includes(latest.status)) {
+            setActiveBooking(null);
+            setJobStage('navigation');
+          } else {
+            setActiveBooking(latest);
+            setJobStage(latest.status === 'STARTED' ? 'active' : latest.status === 'ARRIVED' || latest.display_state === 'ARRIVED' || Boolean(latest.timeline?.arrived_at) ? 'otp' : 'navigation');
+          }
+        }).catch((error) => setDashboardError(parseApiError(error).userMessage));
+      }
+      if (isOnline) void sendCurrentLocation();
+    });
+    return () => subscription.remove();
+  }, [activeBooking, isOnline, loadDashboard, sendCurrentLocation]);
 
   const handleReject = async () => {
     if (!currentOffer || isSubmittingJobAction) return;
@@ -218,15 +332,33 @@ export default function HelperHomeScreen() {
   const handleArrived = async () => {
     if (!activeBooking || isSubmittingJobAction) return;
     setIsSubmittingJobAction(true);
+    setLocationError('');
     try {
       if (activeBooking.status === 'ASSIGNED') {
         await helperService.markEnRoute(activeBooking.id);
       }
-      const updated = await helperService.markArrived(activeBooking.id);
+      let updated: HelperWorkflowBooking;
+      try {
+        updated = await helperService.markArrived(activeBooking.id);
+      } catch (arrivalError) {
+        updated = await helperService.getBookingDetails(activeBooking.id).catch(() => {
+          throw arrivalError;
+        });
+      }
+      const arrivalConfirmed = (booking: HelperWorkflowBooking) =>
+        booking.status === 'ARRIVED' || booking.display_state === 'ARRIVED' || Boolean(booking.timeline?.arrived_at);
+      if (!arrivalConfirmed(updated)) {
+        updated = await helperService.getBookingDetails(activeBooking.id);
+      }
+      if (!arrivalConfirmed(updated)) {
+        throw new Error('Arrival was not confirmed by the server. Refresh the booking and try again.');
+      }
       setActiveBooking(updated);
       setJobStage('otp');
     } catch (error) {
-      platformAlert.show('Status Update Failed', parseApiError(error).userMessage);
+      const message = parseApiError(error).userMessage;
+      setLocationError(message);
+      platformAlert.show('Could Not Confirm Arrival', message);
     } finally {
       setIsSubmittingJobAction(false);
     }
@@ -368,12 +500,18 @@ export default function HelperHomeScreen() {
                 />
               )}
 
+              {locationError ? (
+                <Pressable onPress={() => void sendCurrentLocation(true)} accessibilityRole="button">
+                  <Text style={styles.workflowNotice}>{locationError} Tap to retry.</Text>
+                </Pressable>
+              ) : null}
+
               {!currentOffer && !activeBooking && (
                 <>
                   <WaitingForJob />
                   {workflowsDisabled ? (
                     <Text style={styles.workflowNotice}>
-                      Presence is LIVE on server. Live job dispatch offers require backend property helper.workflows.enabled=true.
+                      Job requests are temporarily unavailable. The app will retry automatically.
                     </Text>
                   ) : null}
                 </>
@@ -450,6 +588,7 @@ export default function HelperHomeScreen() {
             booking={activeBooking}
             onArrived={() => void handleArrived()}
             onCancel={() => void handleCancelJob()}
+            isArriving={isSubmittingJobAction}
           />
         </View>
       )}

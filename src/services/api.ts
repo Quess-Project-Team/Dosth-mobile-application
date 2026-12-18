@@ -1,4 +1,4 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosError, InternalAxiosRequestConfig, isAxiosError } from 'axios';
 import { tokenStorage } from './tokenStorage';
 import {
   BackendUserAuthResponse,
@@ -53,6 +53,14 @@ api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
 // Response Interceptor: Token Refresh Synchronization & Single Retry
 // ============================================================================
 let refreshPromise: Promise<string> | null = null;
+let authExpiredHandler: (() => void) | null = null;
+
+export function registerAuthExpiredHandler(handler: () => void): () => void {
+  authExpiredHandler = handler;
+  return () => {
+    if (authExpiredHandler === handler) authExpiredHandler = null;
+  };
+}
 
 api.interceptors.response.use(
   (response) => response,
@@ -77,7 +85,7 @@ api.interceptors.response.use(
           try {
             const storedRefreshToken = await tokenStorage.getRefreshToken();
 
-            // If no refresh token exists, refresh is impossible
+            // If no refresh token exists, the saved session cannot be renewed.
             if (!storedRefreshToken || !storedRefreshToken.trim()) {
               throw error;
             }
@@ -98,8 +106,8 @@ api.interceptors.response.use(
               user,
             } = refreshResponse.data;
 
-            if (!newAccessToken) {
-              throw new Error('Refresh response missing access token');
+            if (!newAccessToken || !newRefreshToken) {
+              throw new Error('Refresh response is missing rotated tokens');
             }
 
             // Persist rotated token pair
@@ -115,8 +123,16 @@ api.interceptors.response.use(
 
             return newAccessToken;
           } catch (refreshError) {
-            // Clear stored tokens since refresh token is invalid or expired
-            await tokenStorage.clearTokens();
+            const refreshStatus = isAxiosError(refreshError)
+              ? refreshError.response?.status
+              : undefined;
+            const refreshTokenUnavailable = !await tokenStorage.getRefreshToken();
+            const sessionExpired = refreshTokenUnavailable || refreshStatus === 401;
+            if (sessionExpired) {
+              await tokenStorage.clearTokens().catch(() => undefined);
+              authExpiredHandler?.();
+            }
+            // Network failures and server errors retain the stored session for retry.
             throw refreshError;
           } finally {
             // Reset shared promise so subsequent genuine 401s can start a new refresh
