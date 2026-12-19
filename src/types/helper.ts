@@ -34,6 +34,7 @@ export interface HelperLocation {
 export interface HelperAvailability {
   status: 'ONLINE' | 'OFFLINE' | string;
   eligible: boolean;
+  dispatch_ready?: boolean;
   reasons: string[];
   expires_at: string | null;
   location_fresh: boolean;
@@ -203,6 +204,10 @@ export interface HelperWorkflowBooking {
   ended_at: string | null;
   // Optional fields included when HelperBookingViewService.View is returned
   display_state?: string;
+  assignment_generation?: number;
+  timeline?: {
+    arrived_at?: string | null;
+  } | null;
   elapsed_seconds?: number;
   recorded_bill?: {
     id?: number;
@@ -223,6 +228,18 @@ export interface HelperWorkflowBooking {
   } | null;
   posted_earnings?: HelperEarningsResponse | null;
   earnings_state?: string;
+}
+
+export interface HelperBookingRoute {
+  provider: string;
+  distanceType: 'ROAD' | 'STRAIGHT_LINE';
+  distanceMeters: number;
+  durationSeconds: number | null;
+  encodedPolyline: string | null;
+  assignmentGeneration: number;
+  locationFresh: boolean;
+  calculatedAt: string;
+  degradedReason: string | null;
 }
 
 export interface HelperOfferDecision {

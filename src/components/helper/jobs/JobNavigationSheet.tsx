@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Animated,
   Easing,
   Linking,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   COLORS,
@@ -19,23 +22,35 @@ import {
   FONT_WEIGHT,
   BORDER_RADIUS,
   SHADOWS,
+  COMPONENT_SIZES,
 } from '../../../constants/theme';
 
 import type { HelperWorkflowBooking } from '../../../types/helper';
+import type { RouteCoordinate } from '../../../utils/encodedPolyline';
+import HelperRouteMap from './HelperRouteMap';
 import { resolveHistoricalPricingAliases } from '../../../utils/historicalPricing';
 
 interface JobNavigationSheetProps {
   booking?: HelperWorkflowBooking | null;
   onArrived: () => void;
   onCancel: () => void;
+  isArriving?: boolean;
+  helperLocation?: RouteCoordinate | null;
 }
 
 export default function JobNavigationSheet({
   booking,
   onArrived,
   onCancel,
+  isArriving = false,
+  helperLocation = null,
 }: JobNavigationSheetProps) {
   const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const sheetMaxHeight = Math.min(
+    height * 0.86,
+    height - insets.top - insets.bottom - COMPONENT_SIZES.bottomNavigationHeight,
+  );
   const historicalPricing = resolveHistoricalPricingAliases(
     booking?.dynamicPricing,
     booking?.dynamic_pricing
@@ -168,12 +183,19 @@ export default function JobNavigationSheet({
         style={[
           styles.sheet,
           {
-            maxHeight: height * 0.78,
+            height: sheetMaxHeight,
             transform: [{ translateY: sheetAnim }],
             opacity: opacityAnim,
           },
         ]}
       >
+        <ScrollView
+          style={styles.bodyScroll}
+          contentContainerStyle={styles.bodyContent}
+          showsVerticalScrollIndicator
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
+        >
         {/* Drag handle */}
         <View style={styles.handle} />
 
@@ -233,6 +255,17 @@ export default function JobNavigationSheet({
           <View style={styles.progressInactive} />
           <View style={styles.progressInactive} />
         </Animated.View>
+
+        {booking ? <HelperRouteMap
+          key={booking.id}
+          bookingId={booking.id}
+          helperLocation={helperLocation}
+          customerLocation={
+            Number.isFinite(booking.latitude) && Number.isFinite(booking.longitude)
+              ? { latitude: booking.latitude, longitude: booking.longitude }
+              : null
+          }
+        /> : null}
 
         {/* Address */}
         <Animated.View
@@ -351,29 +384,36 @@ export default function JobNavigationSheet({
           </Pressable>
         </Animated.View>
 
-        {/* Flexible spacer */}
-        <View style={styles.spacer} />
+        </ScrollView>
 
-        {/* Arrival action */}
-        <Pressable
+        <View style={[styles.stickyActions, { paddingBottom: Math.max(insets.bottom, SPACING.md) }]}>
+          {/* Arrival action remains visible while booking details scroll. */}
+          <Pressable
           style={({ pressed }) => [
             styles.arrivedButton,
             pressed && styles.arrivedButtonPressed,
           ]}
           onPress={onArrived}
+          disabled={isArriving}
           accessibilityRole="button"
+          accessibilityState={{ disabled: isArriving, busy: isArriving }}
         >
-          <Text style={styles.arrivedButtonText}>
-            I have arrived
-          </Text>
-          <View style={styles.arrivedArrow}>
+          {isArriving ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm }}>
+              <ActivityIndicator color={COLORS.white} />
+              <Text style={styles.arrivedButtonText}>Getting location…</Text>
+            </View>
+          ) : (
+            <Text style={styles.arrivedButtonText}>I have arrived</Text>
+          )}
+          {!isArriving ? <View style={styles.arrivedArrow}>
             <Text style={styles.arrivedArrowText}>→</Text>
-          </View>
-        </Pressable>
+          </View> : null}
+          </Pressable>
 
-        {/* Cancellation */}
-        <View style={styles.cancelRow}>
-          <Text style={styles.cancelLabel}>Need to cancel?</Text>
+          {/* Cancellation remains accessible with the primary action. */}
+          <View style={styles.cancelRow}>
+            <Text style={styles.cancelLabel}>Need to cancel?</Text>
 
           <Pressable
             onPress={handleCancel}
@@ -382,6 +422,7 @@ export default function JobNavigationSheet({
           >
             <Text style={styles.cancelButtonText}>Cancel this job</Text>
           </Pressable>
+          </View>
         </View>
       </Animated.View>
 
@@ -442,13 +483,17 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.md,
-    paddingBottom: SPACING.xl,
+    paddingBottom: 0,
     elevation: 18,
     shadowColor: COLORS.primaryDark,
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
   },
+
+  bodyScroll: { flex: 1, minHeight: 0 },
+  bodyContent: { paddingBottom: SPACING.sm },
+  stickyActions: { paddingTop: SPACING.xs, backgroundColor: COLORS.background },
 
   handle: {
     width: 40,
@@ -682,11 +727,6 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.semibold,
     color: COLORS.text,
-  },
-
-  spacer: {
-    flex: 1,
-    minHeight: SPACING.lg,
   },
 
   arrivedButton: {

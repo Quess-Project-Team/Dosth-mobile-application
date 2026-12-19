@@ -55,6 +55,13 @@ export function normalizeCustomerBookingDetail(raw: unknown): CustomerBookingDet
     categoryName: String(item.category ?? ''),
     bookingType: String(item.booking_type ?? 'INSTANT'),
     status: String(item.status ?? ''),
+    displayState: String(item.display_state ?? item.status ?? ''),
+    assignmentGeneration: Number(item.assignment_generation ?? 0),
+    timeline: timeline ? {
+      arrivedAt: timeline.arrived_at ?? null,
+      startedAt: timeline.started_at ?? null,
+      completedAt: timeline.completed_at ?? null,
+    } : null,
     addressText: String(item.address ?? ''),
     latitude: Number(item.latitude ?? 0),
     longitude: Number(item.longitude ?? 0),

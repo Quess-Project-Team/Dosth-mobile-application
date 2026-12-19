@@ -29,6 +29,12 @@
       "expo-status-bar",
       "expo-secure-store",
       "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Dosth uses your location while you are online to receive nearby service requests and confirm arrival."
+        }
+      ],
       "@react-native-community/datetimepicker"
     ],
     "extra": {
