@@ -131,7 +131,7 @@ export default function CustomerAddressModal({
       if (permission.status !== 'granted') {
         platformAlert.show(
           'Location Permission Required',
-          'Allow DOSTH to access your location to fill your service address.'
+          'Allow MyDosth to access your location to fill your service address.'
         );
         return;
       }
@@ -380,7 +380,7 @@ export default function CustomerAddressModal({
         platformAlert.show(
           'Outside Service Area',
           validation.message ||
-            'DOSTH services are not available at these coordinates.'
+            'MyDosth services are not available at these coordinates.'
         );
         return;
       }

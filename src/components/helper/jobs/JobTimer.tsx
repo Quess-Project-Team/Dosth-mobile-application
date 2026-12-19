@@ -315,7 +315,7 @@ const historicalPricing = resolveHistoricalPricingAliases(
         </View>
 
         <Text style={styles.timerDescription}>
-          Recorded by Dosth servers. Neither phone can change it.
+          Recorded by MyDosth servers. Neither phone can change it.
         </Text>
       </Animated.View>
 

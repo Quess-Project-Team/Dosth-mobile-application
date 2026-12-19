@@ -269,7 +269,7 @@ export default function HelperRegisterScreen() {
         >
           <AnimatedAuthHeader
             title="Create your helper account"
-            subtitle="Join Dosth to offer your services and receive job requests."
+            subtitle="Join MyDosth to offer your services and receive job requests."
             showHelperBadge
           />
 
@@ -448,7 +448,7 @@ export default function HelperRegisterScreen() {
 
             {/* Terms and Privacy */}
             <Text style={styles.termsText}>
-              By creating an account, you agree to Dosth's{' '}
+              By creating an account, you agree to MyDosth&apos;s{' '}
               <Text
                 style={styles.termsLink}
                 onPress={handleTermsPress}

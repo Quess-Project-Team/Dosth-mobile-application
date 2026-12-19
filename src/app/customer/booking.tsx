@@ -620,7 +620,7 @@ export default function CustomerBookingScreen() {
         platformAlert.show(
           'Location Outside Service Area',
           locationValidation.message ||
-            'DOSTH service is not available at this location.'
+            'MyDosth service is not available at this location.'
         );
 
         return;

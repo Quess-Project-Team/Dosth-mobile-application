@@ -303,7 +303,7 @@ export default function HelperProfileScreen() {
               size={14}
               color={COLORS.textTertiary}
             />
-            <Text style={styles.footerText}>DOSTH</Text>
+            <Text style={styles.footerText}>MyDosth</Text>
           </View>
         </View>
       </ScrollView>

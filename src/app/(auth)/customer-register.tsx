@@ -290,7 +290,7 @@ export default function CustomerRegisterScreen() {
         >
           <AnimatedAuthHeader
             title="Create your customer account"
-            subtitle="Join Dosth to find trusted help nearby."
+            subtitle="Join MyDosth to find trusted help nearby."
           />
 
           <View style={styles.headerExtension} />
@@ -476,7 +476,7 @@ export default function CustomerRegisterScreen() {
 
             {/* Terms and Privacy */}
             <Text style={styles.termsText}>
-              By creating an account, you agree to Dosth's{' '}
+              By creating an account, you agree to MyDosth&apos;s{' '}
               <Text
                 style={styles.termsLink}
                 onPress={handleTermsPress}

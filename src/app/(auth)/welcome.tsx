@@ -128,7 +128,7 @@ export default function WelcomeScreen() {
           <Text style={styles.roleMessage}>
             {role === 'CUSTOMER'
               ? 'Book trusted help for your home, in minutes.'
-              : 'Join Dosth and start getting booked.'}
+              : 'Join MyDosth and start getting booked.'}
           </Text>
           {/* Navigation Buttons */}
           <View style={styles.actions}>

@@ -173,7 +173,7 @@ export default function HelperProfileScreen() {
           <View style={styles.profileDetails}>
             <Text style={styles.helperName}>{helper.fullName}</Text>
             <Text style={styles.profileSubtitle}>
-              {helper.categories.length > 0 ? helper.categories.join(', ') : 'DOSTH Helper'}
+              {helper.categories.length > 0 ? helper.categories.join(', ') : 'MyDosth Helper'}
             </Text>
 
             <View style={styles.verificationRow}>

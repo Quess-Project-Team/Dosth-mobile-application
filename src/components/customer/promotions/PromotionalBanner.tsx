@@ -103,7 +103,7 @@ export function PromotionalBanner({
 
       <View style={styles.content}>
         <Text style={styles.eyebrow}>
-          DISCOVER DOSTH
+          DISCOVER MYDOSTH
         </Text>
 
         <Text
