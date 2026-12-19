@@ -1,4 +1,5 @@
-import axios, { AxiosError, InternalAxiosRequestConfig, isAxiosError } from 'axios';
+import axios, { create, AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { Platform } from 'react-native';
 import { tokenStorage } from './tokenStorage';
 import {
   BackendUserAuthResponse,
@@ -7,9 +8,13 @@ import {
 import { parseApiError, getErrorMessage } from '../utils/apiError';
 
 const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+  (Platform.OS === 'web'
+    ? process.env.EXPO_PUBLIC_API_URL_WEB
+    : process.env.EXPO_PUBLIC_API_URL_NATIVE) ||
+  process.env.EXPO_PUBLIC_API_URL ||
+  'http://localhost:8080/api/v1';
 
-const api = axios.create({
+const api = create({
   baseURL: API_BASE_URL,
   timeout: 10000,
   headers: {
@@ -53,14 +58,6 @@ api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
 // Response Interceptor: Token Refresh Synchronization & Single Retry
 // ============================================================================
 let refreshPromise: Promise<string> | null = null;
-let authExpiredHandler: (() => void) | null = null;
-
-export function registerAuthExpiredHandler(handler: () => void): () => void {
-  authExpiredHandler = handler;
-  return () => {
-    if (authExpiredHandler === handler) authExpiredHandler = null;
-  };
-}
 
 api.interceptors.response.use(
   (response) => response,
@@ -85,7 +82,7 @@ api.interceptors.response.use(
           try {
             const storedRefreshToken = await tokenStorage.getRefreshToken();
 
-            // If no refresh token exists, the saved session cannot be renewed.
+            // If no refresh token exists, refresh is impossible
             if (!storedRefreshToken || !storedRefreshToken.trim()) {
               throw error;
             }
@@ -106,8 +103,8 @@ api.interceptors.response.use(
               user,
             } = refreshResponse.data;
 
-            if (!newAccessToken || !newRefreshToken) {
-              throw new Error('Refresh response is missing rotated tokens');
+            if (!newAccessToken) {
+              throw new Error('Refresh response missing access token');
             }
 
             // Persist rotated token pair
@@ -123,16 +120,8 @@ api.interceptors.response.use(
 
             return newAccessToken;
           } catch (refreshError) {
-            const refreshStatus = isAxiosError(refreshError)
-              ? refreshError.response?.status
-              : undefined;
-            const refreshTokenUnavailable = !await tokenStorage.getRefreshToken();
-            const sessionExpired = refreshTokenUnavailable || refreshStatus === 401;
-            if (sessionExpired) {
-              await tokenStorage.clearTokens().catch(() => undefined);
-              authExpiredHandler?.();
-            }
-            // Network failures and server errors retain the stored session for retry.
+            // Clear stored tokens since refresh token is invalid or expired
+            await tokenStorage.clearTokens();
             throw refreshError;
           } finally {
             // Reset shared promise so subsequent genuine 401s can start a new refresh

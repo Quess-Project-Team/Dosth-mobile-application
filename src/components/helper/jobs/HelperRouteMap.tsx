@@ -15,7 +15,10 @@ interface Props {
   customerLocation: RouteCoordinate | null;
 }
 
-const MIN_REFRESH_MS = 25000;
+const MIN_REFRESH_MS = 20 * 60 * 1000;
+const ROUTE_REQUEST_HISTORY_MS = 24 * 60 * 60 * 1000;
+const routeRequestTimes = new Map<number, number>();
+const routeRequestsInFlight = new Set<number>();
 
 interface NativeRouteMapProps {
   helperLocation: RouteCoordinate;
@@ -75,14 +78,21 @@ export default function HelperRouteMap({ bookingId, helperLocation, customerLoca
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
-  const lastRequest = useRef(0);
   const locationMissing = !helperLocation || !customerLocation;
 
   const fetchRoute = useCallback(async (cancelled: () => boolean) => {
-    const wait = Math.max(0, MIN_REFRESH_MS - (Date.now() - lastRequest.current));
-    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-    if (cancelled()) return;
-    lastRequest.current = Date.now();
+    if (cancelled() || routeRequestsInFlight.has(bookingId)) return;
+    const now = Date.now();
+    for (const [previousBookingId, requestedAt] of routeRequestTimes) {
+      if (now - requestedAt >= ROUTE_REQUEST_HISTORY_MS) routeRequestTimes.delete(previousBookingId);
+    }
+    const lastRequest = routeRequestTimes.get(bookingId);
+    if (lastRequest !== undefined && now - lastRequest < MIN_REFRESH_MS) {
+      setError('Route refresh is limited to once every 20 minutes to protect the Maps request budget.');
+      return;
+    }
+    routeRequestsInFlight.add(bookingId);
+    routeRequestTimes.set(bookingId, now);
     setLoading(true);
     setError('');
     try {
@@ -100,6 +110,7 @@ export default function HelperRouteMap({ bookingId, helperLocation, customerLoca
         setError(getHelperRouteError(status, response !== undefined, code));
       }
     } finally {
+      routeRequestsInFlight.delete(bookingId);
       if (!cancelled()) setLoading(false);
     }
   }, [bookingId]);

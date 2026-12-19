@@ -33,6 +33,28 @@ import { parseApiError } from '../../utils/apiError';
 import { platformAlert } from '../../utils/platformAlert';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
 import CustomerAddressModal from '../../components/customer/address';
+import DynamicBookingForm from '../../components/customer/booking/DynamicBookingForm';
+import DynamicQuoteStatus from '../../components/customer/booking/DynamicQuoteStatus';
+import DynamicPriceBreakdown from '../../components/customer/booking/DynamicPriceBreakdown';
+import BookingOfferSelector from '../../components/customer/promotions/BookingOfferSelector';
+import PromotionalCarousel from '../../components/customer/promotions/PromotionalCarousel';
+import type {
+  BookingOffersState,
+  PromotionAction,
+  PromotionalBannerState,
+} from '../../types/dynamicPromotions';
+import type {
+  DynamicBookingDraft,
+  DynamicBookingErrors,
+  ServiceBookingConfig,
+} from '../../types/dynamicBooking';
+import type {
+  DynamicQuoteRequest,
+  DynamicQuoteState,
+} from '../../types/dynamicPricing';
+import { createDynamicBookingDraft } from '../../utils/dynamicBookingDraft';
+import { validateDynamicBookingDraft } from '../../utils/dynamicBookingValidation';
+import { isQuoteExpired } from '../../utils/dynamicQuoteValidation';
 
 type BookingType = 'NOW' | 'SCHEDULE';
 
@@ -46,6 +68,7 @@ export default function CustomerBookingScreen() {
     addressText?: string;
     latitude?: string;
     longitude?: string;
+    offerId?: string;
   }>();
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const whereSectionY = React.useRef(0);
@@ -64,6 +87,28 @@ export default function CustomerBookingScreen() {
   const [formConfig, setFormConfig] = useState<CategoryFormConfig | null>(null);
   const [tasks, setTasks] = useState<CategoryTask[]>([]);
   const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([]);
+  const [dynamicConfig, setDynamicConfig] = useState<ServiceBookingConfig | null>(null);
+  const [dynamicDraft, setDynamicDraft] = useState<DynamicBookingDraft | null>(null);
+  const [dynamicErrors, setDynamicErrors] = useState<DynamicBookingErrors>({});
+  const dynamicConfigRequestIdRef = useRef(0);
+  const [quoteState, setQuoteState] = useState<DynamicQuoteState>({ status: 'IDLE' });
+  const [quoteRefreshNonce, setQuoteRefreshNonce] = useState(0);
+  const quoteRequestIdRef = useRef(0);
+  const [selectedOfferId, setSelectedOfferId] = useState<string | null>(
+    params.offerId || null
+  );
+  const [offersState, setOffersState] = useState<BookingOffersState>({
+    status: 'IDLE',
+  });
+  const offerRequestIdRef = useRef(0);
+  const [bookingBannerState, setBookingBannerState] =
+    useState<PromotionalBannerState>({ status: 'IDLE' });
+  const bookingBannerRequestIdRef = useRef(0);
+  const isConfirmingRef = useRef(false);
+  const confirmationAttemptRef = useRef<{
+    quoteId: string;
+    idempotencyKey: string;
+  } | null>(null);
   const hasAppliedInitialTask = useRef(false);
   const estimateRequestId = useRef(0);
   const [savedAddresses, setSavedAddresses] = useState<CustomerAddress[]>([]);
@@ -311,7 +356,219 @@ export default function CustomerBookingScreen() {
     selectSavedAddress(address);
   };
 
+  useEffect(() => {
+    const requestId = ++dynamicConfigRequestIdRef.current;
+    if (!categoryId || selectedTaskIds.length !== 1) {
+      void Promise.resolve().then(() => {
+        if (requestId !== dynamicConfigRequestIdRef.current) return;
+        setDynamicConfig(null);
+        setDynamicDraft(null);
+        setDynamicErrors({});
+      });
+      return;
+    }
+
+    const taskId = selectedTaskIds[0];
+    void customerCatalogService
+      .getTaskFormConfig(categoryId, taskId)
+      .then((cfg) => {
+        if (requestId !== dynamicConfigRequestIdRef.current) return;
+        setDynamicConfig(cfg);
+        setDynamicDraft(createDynamicBookingDraft(cfg));
+        setDynamicErrors({});
+      })
+      .catch(() => {
+        if (requestId !== dynamicConfigRequestIdRef.current) return;
+        setDynamicConfig(null);
+        setDynamicDraft(null);
+        setDynamicErrors({});
+      });
+  }, [categoryId, selectedTaskIds]);
+
+  useEffect(() => {
+    const requestId = ++quoteRequestIdRef.current;
+    if (!dynamicConfig || !dynamicDraft || !serviceAddress.trim()) {
+      void Promise.resolve().then(() => {
+        if (requestId !== quoteRequestIdRef.current) return;
+        setQuoteState({ status: 'IDLE' });
+      });
+      return;
+    }
+
+    const validationErrors = validateDynamicBookingDraft(dynamicConfig, dynamicDraft);
+    const coords = parseBookingCoordinates(latitude, longitude);
+    if (Object.keys(validationErrors).length > 0 || !coords) {
+      void Promise.resolve().then(() => {
+        if (requestId !== quoteRequestIdRef.current) return;
+        setQuoteState({ status: 'IDLE' });
+      });
+      return;
+    }
+
+    const quoteRequest: DynamicQuoteRequest = {
+      bookingDraft: dynamicDraft,
+      bookingMode: bookingType === 'NOW' ? 'INSTANT' : 'SCHEDULED',
+      addressText: serviceAddress.trim(),
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+      ...(selectedOfferId ? { offerId: selectedOfferId } : {}),
+    };
+
+    void Promise.resolve().then(() => {
+      if (requestId !== quoteRequestIdRef.current) return;
+      setQuoteState({ status: 'LOADING' });
+      void customerBookingService
+        .createBookingQuote(quoteRequest)
+        .then((quote) => {
+          if (requestId !== quoteRequestIdRef.current) return;
+          if (isQuoteExpired(quote)) {
+            setQuoteState({ status: 'EXPIRED', quote });
+          } else {
+            setQuoteState({ status: 'READY', quote });
+          }
+        })
+        .catch((error) => {
+          if (requestId !== quoteRequestIdRef.current) return;
+          const parsed = parseApiError(error);
+          if (parsed.status === 503 || parsed.status === 404) {
+            setQuoteState({ status: 'UNAVAILABLE', message: parsed.userMessage });
+          } else {
+            setQuoteState({ status: 'ERROR', message: parsed.userMessage });
+          }
+        });
+    });
+  }, [
+    dynamicConfig,
+    dynamicDraft,
+    bookingType,
+    serviceAddress,
+    latitude,
+    longitude,
+    scheduledDate,
+    quoteRefreshNonce,
+    selectedOfferId,
+  ]);
+
+  useEffect(() => {
+    const requestId = ++bookingBannerRequestIdRef.current;
+    void Promise.resolve().then(() => {
+      if (requestId !== bookingBannerRequestIdRef.current) return;
+      setBookingBannerState({ status: 'LOADING' });
+      void customerCatalogService
+        .listPromotionalBanners('BOOKING')
+        .then((items) => {
+          if (requestId !== bookingBannerRequestIdRef.current) return;
+          setBookingBannerState({ status: 'READY', items });
+        })
+        .catch(() => {
+          if (requestId !== bookingBannerRequestIdRef.current) return;
+          setBookingBannerState({ status: 'READY', items: [] });
+        });
+    });
+  }, []);
+
+  const handleBookingBannerAction = useCallback((action: PromotionAction) => {
+    if (action.type === 'OFFER') {
+      setSelectedOfferId(action.offerId);
+    }
+  }, []);
+
+  useEffect(() => {
+    const requestId = ++offerRequestIdRef.current;
+    if (quoteState.status !== 'READY' || !categoryId || selectedTaskIds.length !== 1) {
+      void Promise.resolve().then(() => {
+        if (requestId !== offerRequestIdRef.current) return;
+        setOffersState({ status: 'IDLE' });
+      });
+      return;
+    }
+
+    const activeQuoteId = quoteState.quote.quoteId;
+    const taskId = selectedTaskIds[0];
+    void Promise.resolve().then(() => {
+      if (requestId !== offerRequestIdRef.current) return;
+      setOffersState({ status: 'LOADING' });
+      void customerBookingService
+        .evaluateOfferEligibility({
+          categoryId,
+          taskId,
+          bookingMode: bookingType === 'NOW' ? 'INSTANT' : 'SCHEDULED',
+          quoteId: activeQuoteId,
+        })
+        .then((items) => {
+          if (requestId !== offerRequestIdRef.current) return;
+          setOffersState({ status: 'READY', items });
+        })
+        .catch((error) => {
+          if (requestId !== offerRequestIdRef.current) return;
+          setOffersState({
+            status: 'ERROR',
+            message: parseApiError(error).userMessage,
+          });
+        });
+    });
+  }, [quoteState, categoryId, selectedTaskIds, bookingType]);
+
   const handleConfirmBooking = async () => {
+    if (dynamicConfig && dynamicDraft) {
+      if (isConfirmingRef.current) {
+        return;
+      }
+
+      const validationErrors = validateDynamicBookingDraft(dynamicConfig, dynamicDraft);
+      setDynamicErrors(validationErrors);
+      if (Object.keys(validationErrors).length > 0) {
+        return;
+      }
+
+      if (quoteState.status !== 'READY' || isQuoteExpired(quoteState.quote)) {
+        platformAlert.show(
+          'Quote Required',
+          'Please wait for a valid quote before confirming your booking.'
+        );
+        return;
+      }
+
+      const activeQuote = quoteState.quote;
+      const idempotencyKey =
+        confirmationAttemptRef.current?.quoteId === activeQuote.quoteId
+          ? confirmationAttemptRef.current.idempotencyKey
+          : `confirm-${activeQuote.quoteId}-${Date.now()}`;
+
+      confirmationAttemptRef.current = {
+        quoteId: activeQuote.quoteId,
+        idempotencyKey,
+      };
+
+      isConfirmingRef.current = true;
+      setIsSubmitting(true);
+      try {
+        const confirmed = await customerBookingService.confirmDynamicBooking({
+          quoteId: activeQuote.quoteId,
+          idempotencyKey,
+        });
+        confirmationAttemptRef.current = null;
+        releaseNavigationFocus();
+        router.push({
+          pathname: '/customer/finding-helper',
+          params: {
+            bookingId: String(confirmed.bookingId),
+            service: categoryName,
+            bookingType,
+            address: serviceAddress.trim(),
+          },
+        });
+      } catch (error) {
+        platformAlert.show(
+          'Confirmation Failed',
+          parseApiError(error).userMessage
+        );
+      } finally {
+        isConfirmingRef.current = false;
+        setIsSubmitting(false);
+      }
+      return;
+    }
     if (
       isSubmitting ||
       !categoryId ||
@@ -627,6 +884,41 @@ export default function CustomerBookingScreen() {
           </Pressable>
 
 
+
+          {bookingBannerState.status === 'READY' &&
+          bookingBannerState.items.length === 0 ? null : (
+            <PromotionalCarousel
+              state={bookingBannerState}
+              placement="BOOKING"
+              onAction={handleBookingBannerAction}
+            />
+          )}
+
+          {dynamicConfig && dynamicDraft ? (
+            <>
+              <DynamicBookingForm
+                config={dynamicConfig}
+                draft={dynamicDraft}
+                errors={dynamicErrors}
+                onChange={(next) => {
+                  setDynamicDraft(next);
+                  setDynamicErrors({});
+                }}
+              />
+              <DynamicQuoteStatus
+                state={quoteState}
+                onRefresh={() => setQuoteRefreshNonce((n) => n + 1)}
+              />
+              <BookingOfferSelector
+                state={offersState}
+                selectedOfferId={selectedOfferId}
+                onChange={setSelectedOfferId}
+              />
+              {quoteState.status === 'READY' ? (
+                <DynamicPriceBreakdown breakdown={quoteState.quote.breakdown} />
+              ) : null}
+            </>
+          ) : null}
 
           <TextInput
             style={localStyles.instructionsInput}

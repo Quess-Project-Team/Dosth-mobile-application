@@ -4,6 +4,8 @@ import type { KycCategory } from './kyc';
 // Helper Mobile Profile, Availability, Location & Dashboard (snake_case DTOs)
 // ============================================================================
 
+import type { HistoricalPricingSnapshot } from './dynamicPricing';
+
 export interface HelperProfile {
   helper_id: number;
   full_name: string;
@@ -158,14 +160,14 @@ export interface HelperJobOfferPricePreview {
   hourly_rate: number;
   estimated_hours: number;
   estimate_amount: number;
-  helper_net?: number | null;
-  currency?: string | null;
 }
 
 export interface HelperJobOffer {
   id: number;
   booking_id: number;
   status: string;
+  dynamic_pricing?: HistoricalPricingSnapshot | null;
+  dynamicPricing?: HistoricalPricingSnapshot | null;
   created_at: string;
   expires_at: string;
   category: string;
@@ -190,6 +192,8 @@ export interface HelperWorkflowBooking {
   category: string;
   booking_type: string;
   status: string;
+  dynamic_pricing?: HistoricalPricingSnapshot | null;
+  dynamicPricing?: HistoricalPricingSnapshot | null;
   address: string;
   latitude: number;
   longitude: number;

@@ -14,6 +14,7 @@ import AppCard from '../../common/AppCard';
 import AppButton from '../../common/AppButton';
 
 import type { HelperJobOffer } from '../../../types/helper';
+import { resolveHistoricalPricingAliases } from '../../../utils/historicalPricing';
 
 interface JobRequestSheetProps {
   countdownSeconds: number;
@@ -30,12 +31,50 @@ export default function JobRequestSheet({
   onAccept,
   onReject,
 }: JobRequestSheetProps) {
-  const helperNet = offer?.price_preview?.helper_net;
-  const currency = offer?.price_preview?.currency;
-  const earningAmount = helperNet != null && Number.isFinite(Number(helperNet))
-    ? `${currency === 'INR' ? '₹' : currency ? `${currency} ` : ''}${Number(helperNet).toFixed(2)}`
-    : 'Not available';
+const historicalPricing = resolveHistoricalPricingAliases(
+  offer?.dynamicPricing,
+  offer?.dynamic_pricing
+);
 
+  const estimatedHours = Number(
+    offer?.estimated_hours ?? NaN
+  );
+
+  const estimatedAmount = Number(
+    offer?.estimate_amount ?? NaN
+  );
+
+  const hasValidDuration =
+    Number.isFinite(estimatedHours) &&
+    estimatedHours > 0;
+
+  const hasValidEstimate =
+    Number.isFinite(estimatedAmount) &&
+    estimatedAmount >= 0;
+
+  const isHourlyBooking =
+    !!offer &&
+    (
+      historicalPricing.status === 'LEGACY' ||
+      (
+        historicalPricing.status === 'VALID' &&
+        historicalPricing.pricingModel === 'HOURLY'
+      )
+    );
+
+  const pricingModelLabels = {
+    HOURLY: 'Hourly pricing',
+    FIXED: 'Fixed pricing',
+    QUANTITY: 'Quantity pricing',
+    PACKAGE: 'Package pricing',
+  };
+
+  const pricingHint =
+    historicalPricing.status === 'VALID'
+      ? pricingModelLabels[historicalPricing.pricingModel]
+      : historicalPricing.status === 'INVALID'
+        ? 'Pricing unavailable'
+        : 'For this job';
   return (
     <AppCard style={styles.sheet} padding={SPACING.lg}>
       {/* Header */}
@@ -89,7 +128,9 @@ export default function JobRequestSheet({
 
           <Text style={styles.label}>Service</Text>
           <Text style={styles.value}>
-            {offer ? `${offer.category} · ${offer.booking_type}` : 'Service details unavailable'}
+            {offer
+              ? `${offer.category} · ${offer.booking_type}`
+              : 'Service unavailable'}
           </Text>
         </View>
 
@@ -100,7 +141,7 @@ export default function JobRequestSheet({
 
           <Text style={styles.label}>Location</Text>
           <Text style={styles.value}>
-            {offer?.location_visibility || 'Location shown after acceptance'}
+            {offer?.location_visibility || 'Nearby customer'}
           </Text>
         </View>
 
@@ -111,22 +152,26 @@ export default function JobRequestSheet({
 
           <Text style={styles.label}>Est. duration</Text>
           <Text style={styles.value}>
-            {offer ? `${offer.estimated_hours} hours` : 'Not provided'}
+            {hasValidDuration
+              ? `${estimatedHours} hours`
+              : 'Unavailable'}
           </Text>
         </View>
-        {offer?.tasks?.length ? (
-          <Text style={styles.tasks} numberOfLines={2}>
-            Tasks: {offer.tasks.map((task) => task.name).join(', ')}
-          </Text>
-        ) : null}
       </View>
 
       {/* Earnings */}
       <View style={styles.earningCard}>
         <View style={styles.earningTopRow}>
           <View>
-            <Text style={styles.earningLabel}>Estimated earnings</Text>
-            <Text style={styles.earningHint}>For this job</Text>
+            <Text style={styles.earningLabel}>
+              {isHourlyBooking
+                ? 'Estimated amount'
+                : 'Job pricing'}
+            </Text>
+
+            <Text style={styles.earningHint}>
+              {pricingHint}
+            </Text>
           </View>
 
           <View style={styles.earningIcon}>
@@ -139,10 +184,11 @@ export default function JobRequestSheet({
         </View>
 
         <Text style={styles.earningAmount}>
-          {earningAmount}
+          {isHourlyBooking && hasValidEstimate
+            ? `₹${estimatedAmount.toLocaleString('en-IN')}`
+            : 'Pending'}
         </Text>
       </View>
-
       {/* Note */}
       <View style={styles.noteContainer}>
         <Ionicons
@@ -152,8 +198,9 @@ export default function JobRequestSheet({
         />
 
         <Text style={styles.note}>
-          Exact address is shown after you accept. Final earning depends on actual
-          time worked.
+          {isHourlyBooking
+            ? 'Exact address is shown after you accept. Final earnings are calculated by the backend based on applicable billing rules.'
+            : 'Exact address is shown after you accept. Final earnings are determined by the applicable pricing and settlement rules.'}
         </Text>
       </View>
 
@@ -258,13 +305,6 @@ const styles = StyleSheet.create({
 
   details: {
     gap: SPACING.md,
-  },
-
-  tasks: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZE.sm,
-    marginLeft: 38,
-    marginTop: -SPACING.sm,
   },
 
   detailRow: {

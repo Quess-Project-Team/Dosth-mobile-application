@@ -11,7 +11,6 @@ import { router } from 'expo-router';
 
 import type { User, UserRole } from '../types/auth';
 import { authService } from '../services/authService';
-import { registerAuthExpiredHandler } from '../services/api';
 import { tokenStorage } from '../services/tokenStorage';
 import { parseApiError } from '../utils/apiError';
 
@@ -128,17 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    return registerAuthExpiredHandler(() => {
-      ++sessionSequenceRef.current;
-      setUser(null);
-      setIsNetworkOffline(false);
-      setIsLoading(false);
-      router.replace('/(auth)/welcome');
-    });
-  }, []);
-
-  useEffect(() => {
-    void Promise.resolve().then(restoreSession);
+    restoreSession();
   }, [restoreSession]);
 
   const requestOtp = async (phoneNumber: string) => {

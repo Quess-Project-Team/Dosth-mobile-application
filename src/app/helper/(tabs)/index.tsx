@@ -20,6 +20,7 @@ import type {
   HelperWorkflowBooking,
 } from '../../../types/helper';
 import { parseApiError } from '../../../utils/apiError';
+import { selectNextValidOffer } from '../../../utils/helperOfferPolling';
 import { platformAlert } from '../../../utils/platformAlert';
 
 import {
@@ -117,62 +118,103 @@ export default function HelperHomeScreen() {
   const [dashboardError, setDashboardError] = useState('');
   const [isTogglingAvailability, setIsTogglingAvailability] = useState(false);
 
-  const [currentOffer, setCurrentOffer] = useState<HelperJobOffer | null>(null);
+  const [pendingOffer, setCurrentOffer] = useState<HelperJobOffer | null>(null);
   const [activeBooking, setActiveBooking] = useState<HelperWorkflowBooking | null>(null);
   const [jobStage, setJobStage] = useState<JobStage>('navigation');
   const [countdownSeconds, setCountdownSeconds] = useState(30);
+  const currentOffer = countdownSeconds > 0 ? pendingOffer : null;
   const [isSubmittingJobAction, setIsSubmittingJobAction] = useState(false);
   const [workflowsDisabled, setWorkflowsDisabled] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [currentHelperLocation, setCurrentHelperLocation] = useState<HelperLocationRequest | null>(null);
   const locationUpdateInFlight = useRef<Promise<boolean> | null>(null);
+  const gpsSyncEnabledRef = useRef(false);
 
   const isOnline = dashboard?.availability?.status === 'ONLINE';
+  const isMountedRef = useRef(true);
+  const dashboardRequestIdRef = useRef(0);
+  const offerPollEpochRef = useRef(0);
+  const offerPollInFlightIdRef = useRef(0);
+  const offerPollSequenceRef = useRef(0);
 
-  const loadDashboard = useCallback(async () => {
-    setDashboardError('');
-    try {
-      const data = await helperService.getDashboard();
-      setDashboard(data);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      gpsSyncEnabledRef.current = false;
+      offerPollEpochRef.current += 1;
+    };
+  }, []);
 
-      // Resume an active booking if helper already has one assigned
-      if (data.active_bookings && data.active_bookings.length > 0 && !activeBooking) {
-        const firstActive = data.active_bookings[0];
-        try {
-          const fullBooking = await helperService.getBookingDetails(firstActive.booking_id);
-          setActiveBooking(fullBooking);
-          if (fullBooking.status === 'STARTED') {
-            setJobStage('active');
-          } else {
-            setJobStage('navigation');
-          }
-        } catch {
-          // HelperWorkflowController may be disabled on backend
+  const loadDashboard = useCallback(() => {
+    const requestId = ++dashboardRequestIdRef.current;
+    return helperService
+      .getDashboard()
+      .then(async (data) => {
+        if (!isMountedRef.current || requestId !== dashboardRequestIdRef.current) {
+          return;
         }
-      }
-    } catch (error) {
-      setDashboardError(parseApiError(error).userMessage);
-    } finally {
-      setIsLoadingDashboard(false);
-    }
+        setDashboardError('');
+        setDashboard(data);
+        gpsSyncEnabledRef.current = data.availability?.status === 'ONLINE';
+
+        // Resume an active booking if helper already has one assigned
+        if (data.active_bookings && data.active_bookings.length > 0 && !activeBooking) {
+          const firstActive = data.active_bookings[0];
+          try {
+            const fullBooking = await helperService.getBookingDetails(firstActive.booking_id);
+            if (!isMountedRef.current || requestId !== dashboardRequestIdRef.current) {
+              return;
+            }
+            setActiveBooking(fullBooking);
+            if (fullBooking.status === 'STARTED') {
+              setJobStage('active');
+            } else {
+              setJobStage('navigation');
+            }
+          } catch {
+            // HelperWorkflowController may be disabled on backend
+          }
+        }
+      })
+      .catch((error) => {
+        if (!isMountedRef.current || requestId !== dashboardRequestIdRef.current) {
+          return;
+        }
+        setDashboardError(parseApiError(error).userMessage);
+      })
+      .finally(() => {
+        if (isMountedRef.current && requestId === dashboardRequestIdRef.current) {
+          setIsLoadingDashboard(false);
+        }
+      });
   }, [activeBooking]);
 
   useEffect(() => {
     void loadDashboard();
+    return () => {
+      dashboardRequestIdRef.current += 1;
+    };
   }, [loadDashboard]);
 
   const sendCurrentLocation = useCallback((requestPermission = false): Promise<boolean> => {
+    if (!isMountedRef.current || !gpsSyncEnabledRef.current) return Promise.resolve(false);
     if (locationUpdateInFlight.current) return locationUpdateInFlight.current;
     const request = (async () => {
       try {
         const location = await acquireFreshLocation(requestPermission);
+        if (!isMountedRef.current || !gpsSyncEnabledRef.current) return false;
         const availability = await helperService.updateLocation(location);
+        gpsSyncEnabledRef.current = availability.status === 'ONLINE';
+        if (!isMountedRef.current || !gpsSyncEnabledRef.current) return false;
         setCurrentHelperLocation(location);
         setDashboard((previous) => previous ? { ...previous, availability } : previous);
         setLocationError('');
         return true;
       } catch (error) {
-        setLocationError(error instanceof Error ? error.message : parseApiError(error).userMessage);
+        if (isMountedRef.current && gpsSyncEnabledRef.current) {
+          setLocationError(error instanceof Error ? error.message : parseApiError(error).userMessage);
+        }
         return false;
       }
     })();
@@ -184,7 +226,7 @@ export default function HelperHomeScreen() {
   }, []);
 
   useEffect(() => {
-    if (!isOnline) return;
+    if (!isOnline || !gpsSyncEnabledRef.current) return;
     void sendCurrentLocation();
     const timer = setInterval(() => void sendCurrentLocation(), 25000);
     return () => clearInterval(timer);
@@ -193,18 +235,29 @@ export default function HelperHomeScreen() {
   const handleToggleAvailability = async (nextOnline: boolean) => {
     if (isTogglingAvailability) return;
     setIsTogglingAvailability(true);
+    const wasGpsSyncEnabled = gpsSyncEnabledRef.current;
+    if (!nextOnline) gpsSyncEnabledRef.current = false;
 
     try {
       const availability = await helperService.setAvailability(nextOnline);
+      gpsSyncEnabledRef.current = availability.status === 'ONLINE';
       setDashboard((prev) => (prev ? { ...prev, availability } : prev));
       if (nextOnline) {
         setWorkflowsDisabled(false);
-        await sendCurrentLocation(true);
+        if (gpsSyncEnabledRef.current) {
+          await sendCurrentLocation(true);
+        } else {
+          setCurrentHelperLocation(null);
+        }
       } else {
+        offerPollEpochRef.current += 1;
         setCurrentOffer(null);
+        setCurrentHelperLocation(null);
         setLocationError('');
+        setCountdownSeconds(0);
       }
     } catch (error) {
+      gpsSyncEnabledRef.current = wasGpsSyncEnabled;
       platformAlert.show('Availability Error', parseApiError(error).userMessage);
     } finally {
       setIsTogglingAvailability(false);
@@ -216,27 +269,26 @@ export default function HelperHomeScreen() {
   useEffect(() => {
     if (!isOnline || activeBooking) return;
     let cancelled = false;
-    let inFlight = false;
     let failures = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const pollOffers = async () => {
-      if (cancelled || inFlight) return;
-      inFlight = true;
+      if (cancelled || offerPollInFlightIdRef.current !== 0) return;
+      const pollId = ++offerPollSequenceRef.current;
+      const requestEpoch = offerPollEpochRef.current;
+      offerPollInFlightIdRef.current = pollId;
       let nextDelay = 6000;
       try {
         const page = await helperService.getJobRequests(0, 5);
+        if (!isMountedRef.current || cancelled || requestEpoch !== offerPollEpochRef.current) return;
         failures = 0;
         setWorkflowsDisabled(false);
-        const pendingOffer = page.content.find(
-          (o) => (o.status === 'PENDING' || o.status === 'OFFERED') && o.expires_in_seconds > 0
-        );
-        if (pendingOffer) {
-          setCurrentOffer(pendingOffer);
-          setCountdownSeconds(Math.max(1, Math.floor(pendingOffer.expires_in_seconds)));
-        } else {
-          setCurrentOffer(null);
-        }
+        const { offer, countdownSeconds: nextCountdown } = selectNextValidOffer(page.content);
+        setCurrentOffer(offer);
+        setCountdownSeconds(nextCountdown);
       } catch (error) {
+        if (!isMountedRef.current || cancelled || requestEpoch !== offerPollEpochRef.current) {
+          return;
+        }
         const parsed = parseApiError(error);
         if (parsed.status === 404) {
           setWorkflowsDisabled(true);
@@ -244,7 +296,9 @@ export default function HelperHomeScreen() {
         failures += 1;
         nextDelay = Math.min(60000, 6000 * 2 ** Math.min(failures, 4));
       } finally {
-        inFlight = false;
+        if (offerPollInFlightIdRef.current === pollId) {
+          offerPollInFlightIdRef.current = 0;
+        }
         if (!cancelled) timer = setTimeout(pollOffers, nextDelay);
       }
     };
@@ -262,6 +316,8 @@ export default function HelperHomeScreen() {
       cancelled = true;
       if (timer) clearTimeout(timer);
       appStateSubscription.remove();
+      offerPollEpochRef.current += 1;
+      offerPollInFlightIdRef.current = 0;
     };
   }, [isOnline, activeBooking]);
 
@@ -301,13 +357,14 @@ export default function HelperHomeScreen() {
     });
     return () => subscription.remove();
   }, [activeBooking, isOnline, loadDashboard, sendCurrentLocation]);
-
   const handleReject = async () => {
     if (!currentOffer || isSubmittingJobAction) return;
     setIsSubmittingJobAction(true);
     try {
       await helperService.rejectBooking(currentOffer.booking_id);
+      offerPollEpochRef.current += 1;
       setCurrentOffer(null);
+      setCountdownSeconds(0);
     } catch (error) {
       platformAlert.show('Reject Failed', parseApiError(error).userMessage);
     } finally {
@@ -320,7 +377,9 @@ export default function HelperHomeScreen() {
     setIsSubmittingJobAction(true);
     try {
       const booking = await helperService.acceptBooking(currentOffer.booking_id);
+      offerPollEpochRef.current += 1;
       setCurrentOffer(null);
+      setCountdownSeconds(0);
       setActiveBooking(booking);
       setJobStage('navigation');
       void loadDashboard();
@@ -336,6 +395,9 @@ export default function HelperHomeScreen() {
     setIsSubmittingJobAction(true);
     setLocationError('');
     try {
+      if (!(await sendCurrentLocation(true))) {
+        throw new Error('A fresh GPS location is required to confirm arrival. Retry location, then tap arrived again.');
+      }
       if (activeBooking.status === 'ASSIGNED') {
         await helperService.markEnRoute(activeBooking.id);
       }
@@ -470,12 +532,11 @@ export default function HelperHomeScreen() {
   const completionPaidMinutes =
     activeBooking?.billing_summary?.billableMinutes ??
     activeBooking?.recorded_bill?.billableMinutes ??
-    completionActualMinutes;
+    undefined;
 
   const completionEarning =
     activeBooking?.posted_earnings?.totalEarned ??
-    activeBooking?.billing_summary?.split?.helperEarning ??
-    activeBooking?.recorded_bill?.totalAmount;
+    activeBooking?.billing_summary?.split?.helperEarning;
 
   const completionPaymentStatus: 'Paid' | 'Pending' =
     activeBooking?.status === 'PAID' ||
@@ -513,7 +574,7 @@ export default function HelperHomeScreen() {
                   <WaitingForJob />
                   {workflowsDisabled ? (
                     <Text style={styles.workflowNotice}>
-                      Job requests are temporarily unavailable. The app will retry automatically.
+                      Presence is LIVE on server. Live job dispatch offers require backend property helper.workflows.enabled=true.
                     </Text>
                   ) : null}
                 </>

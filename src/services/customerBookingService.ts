@@ -1,4 +1,13 @@
 import api from './api';
+import { parseDynamicBookingQuote } from '../utils/dynamicQuoteValidation';
+import { getAvailableBookingOffers } from '../utils/dynamicPromotionValidation';
+import type { BookingOfferEligibility } from '../types/dynamicPromotions';
+import type {
+  DynamicBookingConfirmationRequest,
+  DynamicBookingConfirmationResponse,
+  DynamicBookingQuote,
+  DynamicQuoteRequest,
+} from '../types/dynamicPricing';
 import {
   normalizeCustomerBookingDetail,
   normalizeCustomerBookingPage,
@@ -77,13 +86,6 @@ export const customerBookingService = {
     return response.data;
   },
 
-  async confirmReadiness(bookingId: number, expectedGeneration: number): Promise<CustomerJobStartOtp> {
-    const response = await api.post<CustomerJobStartOtp>(`/bookings/${bookingId}/readiness`, {
-      expected_generation: expectedGeneration,
-    });
-    return response.data;
-  },
-
   async getPendingOvertime(bookingId: number): Promise<CustomerOvertimeResponse> {
     const response = await api.get<CustomerOvertimeResponse>(
       `/bookings/${bookingId}/overtime-request`
@@ -104,6 +106,68 @@ export const customerBookingService = {
     payload: CustomerRatingRequest
   ): Promise<void> {
     await api.post<void>(`/bookings/${bookingId}/rating`, payload);
+  },
+
+  async createBookingQuote(
+    payload: DynamicQuoteRequest
+  ): Promise<DynamicBookingQuote> {
+    const response = await api.post<unknown>('/bookings/quote', payload);
+    const parsed = parseDynamicBookingQuote(response.data);
+    if (!parsed) {
+      throw new Error('Invalid booking quote response.');
+    }
+    return parsed;
+  },
+
+  async getBookingQuote(
+    quoteId: string
+  ): Promise<DynamicBookingQuote> {
+    const response = await api.get<unknown>(`/bookings/quotes/${quoteId}`);
+    const parsed = parseDynamicBookingQuote(response.data);
+    if (!parsed) {
+      throw new Error('Invalid booking quote response.');
+    }
+    return parsed;
+  },
+
+  async confirmDynamicBooking(
+    payload: DynamicBookingConfirmationRequest
+  ): Promise<DynamicBookingConfirmationResponse> {
+    const response = await api.post<DynamicBookingConfirmationResponse>(
+      '/bookings/confirm',
+      payload
+    );
+    const data = response.data;
+    if (
+      !data ||
+      typeof data.bookingId !== 'number' ||
+      !Number.isSafeInteger(data.bookingId) ||
+      data.bookingId <= 0 ||
+      typeof data.status !== 'string' ||
+      !data.status.trim() ||
+      typeof data.quoteId !== 'string' ||
+      data.quoteId !== payload.quoteId
+    ) {
+      throw new Error('Invalid booking confirmation response.');
+    }
+    return data;
+  },
+
+  async evaluateOfferEligibility(payload: {
+    categoryId?: number;
+    taskId?: number;
+    bookingMode?: 'INSTANT' | 'SCHEDULED';
+    scheduledAt?: string;
+    quoteId?: string;
+  }): Promise<BookingOfferEligibility[]> {
+    const response = await api.post<unknown>(
+      '/promotions/offers/eligibility',
+      payload
+    );
+    if (!Array.isArray(response.data)) {
+      throw new Error('Invalid offer eligibility response.');
+    }
+    return getAvailableBookingOffers(response.data);
   },
 
   async createDispute(

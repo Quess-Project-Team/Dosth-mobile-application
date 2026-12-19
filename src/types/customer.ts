@@ -1,3 +1,4 @@
+import type { HistoricalPricingSnapshot } from './dynamicPricing';
 export interface PageResponse<T> {
   content: T[];
   page: number;
@@ -204,6 +205,7 @@ export type BookingStatus =
 export interface CustomerBookingDetail {
   id: number;
   customerId: number;
+  dynamicPricing?: HistoricalPricingSnapshot | null;
   helperId?: number | null;
   helperName?: string | null;
   helperPhone?: string | null;
