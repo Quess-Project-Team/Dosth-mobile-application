@@ -124,6 +124,7 @@ export default function HelperHomeScreen() {
   const [isSubmittingJobAction, setIsSubmittingJobAction] = useState(false);
   const [workflowsDisabled, setWorkflowsDisabled] = useState(false);
   const [locationError, setLocationError] = useState('');
+  const [currentHelperLocation, setCurrentHelperLocation] = useState<HelperLocationRequest | null>(null);
   const locationUpdateInFlight = useRef<Promise<boolean> | null>(null);
 
   const isOnline = dashboard?.availability?.status === 'ONLINE';
@@ -166,6 +167,7 @@ export default function HelperHomeScreen() {
       try {
         const location = await acquireFreshLocation(requestPermission);
         const availability = await helperService.updateLocation(location);
+        setCurrentHelperLocation(location);
         setDashboard((previous) => previous ? { ...previous, availability } : previous);
         setLocationError('');
         return true;
@@ -589,6 +591,7 @@ export default function HelperHomeScreen() {
             onArrived={() => void handleArrived()}
             onCancel={() => void handleCancelJob()}
             isArriving={isSubmittingJobAction}
+            helperLocation={currentHelperLocation}
           />
         </View>
       )}

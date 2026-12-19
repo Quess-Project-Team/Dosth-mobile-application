@@ -2,6 +2,7 @@ import api from './api';
 import type {
   HelperAvailability,
   HelperAvailabilityWindow,
+  HelperBookingRoute,
   HelperDashboard,
   HelperEarningsResponse,
   HelperJobOffer,
@@ -100,6 +101,11 @@ export const helperService = {
 
   async getBookingDetails(bookingId: number): Promise<HelperWorkflowBooking> {
     const response = await api.get<HelperWorkflowBooking>(`/bookings/${bookingId}`);
+    return response.data;
+  },
+
+  async getRoute(bookingId: number): Promise<HelperBookingRoute> {
+    const response = await api.get<HelperBookingRoute>(`/maps/bookings/${bookingId}/route`);
     return response.data;
   },
 

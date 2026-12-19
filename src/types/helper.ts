@@ -226,6 +226,18 @@ export interface HelperWorkflowBooking {
   earnings_state?: string;
 }
 
+export interface HelperBookingRoute {
+  provider: string;
+  distanceType: 'ROAD' | 'STRAIGHT_LINE';
+  distanceMeters: number;
+  durationSeconds: number | null;
+  encodedPolyline: string | null;
+  assignmentGeneration: number;
+  locationFresh: boolean;
+  calculatedAt: string;
+  degradedReason: string | null;
+}
+
 export interface HelperOfferDecision {
   booking_id: number;
   status: string;

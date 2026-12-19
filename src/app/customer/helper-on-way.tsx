@@ -16,6 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { customerBookingService } from '../../services/customerBookingService';
+import CustomerLiveTrackingMap from '../../components/customer/CustomerLiveTrackingMap';
 import type {
   BookingTracking,
   CustomerBookingDetail,
@@ -27,7 +28,7 @@ import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import { COLORS, SPACING } from '../../constants/theme';
 import { styles } from '../../styles/customer/customerHelperOnWay.styles';
 
-const STATUS_STEPS = ['Assigned', 'On the way', 'Started'] as const;
+const STATUS_STEPS = ['Assigned', 'On the way', 'Arrived', 'Started'] as const;
 
 export default function HelperOnWayScreen() {
   const { height } = useWindowDimensions();
@@ -45,8 +46,16 @@ export default function HelperOnWayScreen() {
   const hasShownErrorRef = useRef(false);
   const otpRequestInFlightRef = useRef(false);
   const otpRequestedBookingRef = useRef<number | null>(null);
+  const trackingPollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const mapHeight = Math.max(160, Math.min(height * 0.31, 300));
+
+  const stopTrackingPolling = useCallback(() => {
+    if (trackingPollTimerRef.current !== null) {
+      clearInterval(trackingPollTimerRef.current);
+      trackingPollTimerRef.current = null;
+    }
+  }, []);
 
   const loadTracking = useCallback(
     async (isBackgroundPoll = false) => {
@@ -89,6 +98,7 @@ export default function HelperOnWayScreen() {
 
         if (detail.status === 'STARTED') {
           hasNavigatedRef.current = true;
+          stopTrackingPolling();
           releaseNavigationFocus();
           router.replace({
             pathname: '/customer/active-job',
@@ -99,6 +109,7 @@ export default function HelperOnWayScreen() {
 
         if (detail.status === 'COMPLETED' || detail.status === 'PAID') {
           hasNavigatedRef.current = true;
+          stopTrackingPolling();
           releaseNavigationFocus();
           router.replace({
             pathname: '/customer/bill',
@@ -109,6 +120,7 @@ export default function HelperOnWayScreen() {
 
         if (detail.status === 'NO_HELPER') {
           hasNavigatedRef.current = true;
+          stopTrackingPolling();
           releaseNavigationFocus();
           router.replace({
             pathname: '/customer/no-helper',
@@ -125,6 +137,7 @@ export default function HelperOnWayScreen() {
 
         if (detail.status === 'CANCELLED') {
           hasNavigatedRef.current = true;
+          stopTrackingPolling();
           platformAlert.show(
             'Booking Cancelled',
             `Booking #${detail.id} has been cancelled.`
@@ -143,18 +156,18 @@ export default function HelperOnWayScreen() {
         setIsLoading(false);
       }
     },
-    [bookingId, startOtp]
+    [bookingId, startOtp, stopTrackingPolling]
   );
 
   useEffect(() => {
     void Promise.resolve().then(() => loadTracking(false));
     if (!Number.isFinite(bookingId) || bookingId <= 0) return;
 
-    const timer = setInterval(() => {
+    trackingPollTimerRef.current = setInterval(() => {
       void loadTracking(true);
     }, 5000);
-    return () => clearInterval(timer);
-  }, [bookingId, loadTracking]);
+    return () => stopTrackingPolling();
+  }, [bookingId, loadTracking, stopTrackingPolling]);
 
   const handleCallHelper = async () => {
     if (!booking?.helperPhone) {
@@ -206,9 +219,9 @@ export default function HelperOnWayScreen() {
     );
   };
 
-  const currentStatus = booking?.displayState || tracking?.status || booking?.status || 'ASSIGNED';
+  const currentStatus = tracking?.status || booking?.displayState || booking?.status || 'ASSIGNED';
   const hasArrived = currentStatus === 'ARRIVED' || Boolean(booking?.timeline?.arrivedAt);
-  const completedStepIndex = currentStatus === 'EN_ROUTE' ? 1 : hasArrived ? 2 : currentStatus === 'STARTED' ? 2 : 0;
+  const completedStepIndex = currentStatus === 'EN_ROUTE' ? 1 : hasArrived ? 2 : currentStatus === 'STARTED' ? 3 : 0;
   const helperName = tracking?.helperName || booking?.helperName || 'Assigned Helper';
   const initials = helperName
     .split(/\s+/)
@@ -235,35 +248,16 @@ export default function HelperOnWayScreen() {
       <StatusBar style="dark" />
 
       <View style={styles.screen}>
-        <View style={[styles.mapArea, { height: mapHeight }]}>
-          {Array.from({ length: 8 }).map((_, index) => (
-            <View
-              key={`vertical-${index}`}
-              style={[
-                styles.verticalGridLine,
-                { left: `${((index + 1) / 9) * 100}%` as `${number}%` },
-              ]}
-            />
-          ))}
-          {Array.from({ length: 8 }).map((_, index) => (
-            <View
-              key={`horizontal-${index}`}
-              style={[
-                styles.horizontalGridLine,
-                { top: `${((index + 1) / 9) * 100}%` as `${number}%` },
-              ]}
-            />
-          ))}
-          <View style={styles.routeVertical} />
-          <View style={styles.routeCorner} />
-          <View style={styles.routeHorizontal} />
-          <View style={styles.helperMarkerOuter}>
-            <View style={styles.helperMarker} />
-          </View>
-          <View style={styles.customerMarkerOuter}>
-            <View style={styles.customerMarker} />
-          </View>
-        </View>
+        <CustomerLiveTrackingMap
+          height={mapHeight}
+          customerLocation={booking && Number.isFinite(booking.latitude) && Number.isFinite(booking.longitude)
+            ? { latitude: booking.latitude, longitude: booking.longitude }
+            : null}
+          helperLocation={tracking?.helperLatitude != null && tracking.helperLongitude != null
+            && Number.isFinite(tracking.helperLatitude) && Number.isFinite(tracking.helperLongitude)
+            ? { latitude: tracking.helperLatitude, longitude: tracking.helperLongitude }
+            : null}
+        />
 
         <View style={styles.bottomPanel}>
           <ScrollView
@@ -314,11 +308,19 @@ export default function HelperOnWayScreen() {
                     <Text style={styles.profileLink}>View profile</Text>
                   </Pressable>
                 </View>
-                {tracking?.helperLatitude != null && tracking?.helperLongitude != null ? (
+                {tracking?.lastLocationAt ? (
                   <Text style={styles.helperMetaText}>
-                    Location: {tracking.helperLatitude.toFixed(4)}, {tracking.helperLongitude.toFixed(4)}
+                    Location updated {new Date(tracking.lastLocationAt).toLocaleTimeString()}
                   </Text>
-                ) : null}
+                ) : <Text style={styles.helperMetaText}>Waiting for the Helper's first location update.</Text>}
+              </View>
+            </View>
+
+            <View style={localStyles.routeUnavailable}>
+              <Text style={localStyles.routeUnavailableText}>Road route, distance and ETA are not included in the Customer tracking response.</Text>
+              <View style={localStyles.routeMetrics}>
+                <Text style={localStyles.routeMetricText}>Distance unavailable</Text>
+                <Text style={localStyles.routeMetricText}>ETA unavailable</Text>
               </View>
             </View>
 
@@ -398,4 +400,14 @@ const localStyles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
   },
   readyButtonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  routeUnavailable: {
+    marginTop: SPACING.md,
+    padding: SPACING.md,
+    borderRadius: 12,
+    backgroundColor: '#F2EEF8',
+    gap: SPACING.sm,
+  },
+  routeUnavailableText: { color: COLORS.textSecondary, fontSize: 13 },
+  routeMetrics: { flexDirection: 'row', justifyContent: 'space-between', gap: SPACING.sm },
+  routeMetricText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
 });
