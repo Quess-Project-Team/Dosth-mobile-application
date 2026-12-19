@@ -191,7 +191,7 @@ export default function LoginScreen() {
             }
             subtitle={
               isCustomer
-                ? 'Login to your Dosth account to book verified help.'
+                ? 'Login to your MyDosth account to book verified help.'
                 : 'Login to your helper account to receive job requests.'
             }
             showHelperBadge={!isCustomer}

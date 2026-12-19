@@ -18,7 +18,7 @@ export default function SplashScreen() {
   if (isLoading) {
     return (
       <View style={styles.container}>
-        <Text style={styles.title}>DOSTH</Text>
+        <Text style={styles.title}>MyDosth</Text>
 
         <ActivityIndicator
           size="large"
@@ -36,7 +36,7 @@ export default function SplashScreen() {
   if (isNetworkOffline) {
     return (
       <View style={styles.container}>
-        <Text style={styles.title}>DOSTH</Text>
+        <Text style={styles.title}>MyDosth</Text>
         <Text style={styles.subtitle}>
           Unable to connect to the server. Please check your connection.
         </Text>

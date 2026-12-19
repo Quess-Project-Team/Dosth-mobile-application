@@ -56,7 +56,7 @@ export default function SubcategorySheet({
         .includes('emerg');
 
     const displayCategoryName = isInstantHelp
-        ? 'Instant Help by Dosth'
+        ? 'Instant Help by MyDosth'
         : category.name;
 
     useEffect(() => {

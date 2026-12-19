@@ -449,7 +449,7 @@ export default function HelperKycScreen() {
             </View>
             <Text style={styles.introTitle}>Verify your identity</Text>
             <Text style={styles.introDescription}>
-              Customers only see helpers verified by Dosth. Upload clear JPEG or PNG images of your documents.
+              Customers only see helpers verified by MyDosth. Upload clear JPEG or PNG images of your documents.
             </Text>
           </View>
 
@@ -535,7 +535,7 @@ export default function HelperKycScreen() {
               <View style={styles.privacyTextContainer}>
                 <Text style={styles.privacyTitle}>Your information is protected</Text>
                 <Text style={styles.privacyText}>
-                  Documents are stored privately and only accessed by authorized Dosth reviewers.
+                  Documents are stored privately and only accessed by authorized MyDosth reviewers.
                 </Text>
               </View>
             </View>

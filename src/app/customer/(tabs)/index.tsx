@@ -412,7 +412,7 @@ export default function CustomerHomeScreen() {
     const query = searchQuery.trim().toLowerCase();
 
     const searchableName = name.includes('emerg')
-      ? `${name} instant help by dosth`
+      ? `${name} instant help by MyDosth`
       : name;
 
     return searchableName.includes(query);

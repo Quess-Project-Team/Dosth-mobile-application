@@ -1,5 +1,5 @@
 export const COLORS = {
-  // Brand — DOSTH Purple
+  // Brand — MyDosth Purple
   primary: '#392276',
   primaryDark: '#2D195F',
   primaryLight: '#EEE9F8',

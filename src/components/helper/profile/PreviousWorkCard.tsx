@@ -280,7 +280,7 @@ export default function PreviousWorkCard() {
         </View>
 
         <Text style={styles.guidanceText}>
-          New photos are checked by Dosth before customers see them.
+          New photos are checked by MyDosth before customers see them.
           Use clear, well-lit photos of your completed work.
         </Text>
 

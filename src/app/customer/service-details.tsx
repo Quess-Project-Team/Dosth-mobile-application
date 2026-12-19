@@ -362,7 +362,7 @@ export default function ServiceDetailsScreen() {
   const categoryName = category.name
     .toLowerCase()
     .includes('emerg')
-    ? 'Instant Help by Dosth'
+    ? 'Instant Help by MyDosth'
     : category.name;
 
   const localImage =

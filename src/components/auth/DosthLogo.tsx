@@ -12,7 +12,7 @@ export default function DosthLogo({
   return (
     <View style={styles.container}>
       <Text style={[styles.logoText, dark && styles.darkLogoText]}>
-        Dosth
+        MyDosth
       </Text>
       <Svg
         width={56}

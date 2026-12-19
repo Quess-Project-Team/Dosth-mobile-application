@@ -44,7 +44,7 @@ export default function ServiceCard({
     .includes('emerg');
 
   const displayTitle = isInstantHelp
-    ? 'Instant Help by Dosth'
+    ? 'Instant Help by MyDosth'
     : title;
 
   const fallbackImage = isInstantHelp ? (

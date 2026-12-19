@@ -132,7 +132,7 @@ export default function CleaningHelpersScreen() {
             <View style={styles.headingText}>
               <Text style={styles.title}>{categoryName} helpers</Text>
               <Text style={styles.subtitle}>
-                Verified DOSTH helpers available for service
+                Verified MyDosth helpers available for service
               </Text>
             </View>
           </View>

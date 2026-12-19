@@ -154,7 +154,7 @@ export default function CustomerProfileScreen() {
   };
 
   const customerName =
-    profile?.fullName?.trim() || user?.name?.trim() || 'Dosth Customer';
+    profile?.fullName?.trim() || user?.name?.trim() || 'MyDosth Customer';
 
   const phoneNumber =
     profile?.phone || user?.phoneNumber || 'Not available';

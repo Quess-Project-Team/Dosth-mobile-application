@@ -220,7 +220,7 @@ export default function ActiveJobScreen() {
           <Text style={styles.timerLabel}>Elapsed time</Text>
           <Text style={styles.timerValue}>{formatElapsed(elapsedMinutes)}</Text>
           <Text style={styles.timerDescription}>
-            Live session synced with DOSTH backend.
+            Live session synced with MyDosth backend.
           </Text>
         </View>
 
