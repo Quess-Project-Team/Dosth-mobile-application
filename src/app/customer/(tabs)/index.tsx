@@ -5,6 +5,7 @@ import { BlurView, BlurTargetView } from 'expo-blur';
 import SubcategorySheet from '../../../components/customer/home/SubcategorySheet';
 import {
   ActivityIndicator,
+  BackHandler,
   Modal,
   Platform,
   Pressable,
@@ -39,11 +40,10 @@ import type {
 } from '../../../types/customer';
 import { parseApiError } from '../../../utils/apiError';
 import { sortCategories } from '../../../utils/catalogOrdering';
-import { platformAlert } from '../../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../../utils/navigationFocus';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../../constants/theme';
 import CustomerAddressModal from '../../../components/customer/address';
-import PromotionalCarousel from '../../../components/customer/promotions/PromotionalCarousel';
+import { PromotionalCarousel } from '../../../components/customer/promotions/PromotionalCarousel';
 import type {
   PromotionAction,
   PromotionalBannerState,
@@ -276,6 +276,22 @@ export default function CustomerHomeScreen() {
       }
     }
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'android') return undefined;
+
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          BackHandler.exitApp();
+          return true;
+        }
+      );
+
+      return () => subscription.remove();
+    }, [])
+  );
 
   useFocusEffect(
     useCallback(() => {

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState,
   ActivityIndicator,
+  BackHandler,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import * as Location from 'expo-location';
+import { useFocusEffect } from 'expo-router';
 
 import { useAuth } from '../../../context/authContext';
 import { helperService } from '../../../services/helperService';
@@ -131,6 +134,17 @@ export default function HelperHomeScreen() {
   const gpsSyncEnabledRef = useRef(false);
 
   const isOnline = dashboard?.availability?.status === 'ONLINE';
+
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'android') return undefined;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        BackHandler.exitApp();
+        return true;
+      });
+      return () => sub.remove();
+    }, [])
+  );
   const isMountedRef = useRef(true);
   const dashboardRequestIdRef = useRef(0);
   const offerPollEpochRef = useRef(0);
