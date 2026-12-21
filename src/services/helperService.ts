@@ -1,4 +1,7 @@
+import { Platform } from 'react-native';
 import api from './api';
+import type { ProfilePictureUploadResponse } from '../types/customer';
+import type { ProfilePictureFile } from './customerProfileService';
 import type {
   HelperAvailability,
   HelperAvailabilityWindow,
@@ -30,6 +33,46 @@ export const helperService = {
       full_name: fullName,
     });
     return response.data;
+  },
+
+  async getProfilePictureBlob(): Promise<Blob> {
+    const response = await api.get<Blob>('/helpers/me/profile-picture', {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  async uploadProfilePicture(
+    uploadFile: ProfilePictureFile
+  ): Promise<ProfilePictureUploadResponse> {
+    const formData = new FormData();
+
+    if (Platform.OS === 'web') {
+      const fileResponse = await fetch(uploadFile.uri);
+      const blob = await fileResponse.blob();
+      formData.append('file', blob, uploadFile.name);
+    } else {
+      formData.append('file', {
+        uri: uploadFile.uri,
+        name: uploadFile.name,
+        type: uploadFile.mimeType,
+      } as unknown as Blob);
+    }
+
+    const response = await api.put<ProfilePictureUploadResponse>(
+      '/helpers/me/profile-picture',
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    );
+    return response.data;
+  },
+
+  async deleteProfilePicture(): Promise<void> {
+    await api.delete<void>('/helpers/me/profile-picture');
   },
 
   async getDashboard(): Promise<HelperDashboard> {

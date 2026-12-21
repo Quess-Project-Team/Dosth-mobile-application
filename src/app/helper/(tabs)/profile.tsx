@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,12 +11,15 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 
 import { useAuth } from '../../../context/authContext';
+import { API_BASE_URL } from '../../../services/api';
 import { helperService } from '../../../services/helperService';
+import { tokenStorage } from '../../../services/tokenStorage';
 import type { HelperProfile, HelperSelfReview } from '../../../types/helper';
 import { parseApiError } from '../../../utils/apiError';
 import { platformAlert } from '../../../utils/platformAlert';
@@ -43,27 +48,173 @@ export default function HelperProfileScreen() {
   const [isEditingName, setIsEditingName] = useState(false);
   const [draftName, setDraftName] = useState('');
   const [isSavingName, setIsSavingName] = useState(false);
+  const [avatarUri, setAvatarUri] = useState<string | null>(null);
+  const [avatarHeaders, setAvatarHeaders] = useState<Record<string, string> | undefined>(undefined);
+  const [isUpdatingPicture, setIsUpdatingPicture] = useState(false);
+  const [pictureModalVisible, setPictureModalVisible] = useState(false);
 
-  const loadProfile = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage('');
+  useEffect(() => {
+    let isActive = true;
+    let objectUrl: string | null = null;
+
+    const loadProfilePicture = async () => {
+      if (!profile?.has_profile_picture || !profile?.profile_picture_version) {
+        setAvatarUri(null);
+        setAvatarHeaders(undefined);
+        return;
+      }
+
+      if (Platform.OS === 'web') {
+        try {
+          const blob = await helperService.getProfilePictureBlob();
+          if (!isActive) return;
+          objectUrl = URL.createObjectURL(blob);
+          setAvatarUri(objectUrl);
+          setAvatarHeaders(undefined);
+        } catch {
+          if (isActive) {
+            setAvatarUri(null);
+          }
+        }
+        return;
+      }
+
+      const token = await tokenStorage.getAccessToken();
+      if (!isActive) return;
+      const uri = `${API_BASE_URL.replace(/\/$/, '')}/helpers/me/profile-picture?v=${profile.profile_picture_version}`;
+      setAvatarUri(uri);
+      setAvatarHeaders(token ? { Authorization: `Bearer ${token}` } : undefined);
+    };
+
+    void loadProfilePicture();
+
+    return () => {
+      isActive = false;
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [profile?.has_profile_picture, profile?.profile_picture_version]);
+
+  const handlePickProfilePicture = async (source: 'camera' | 'gallery') => {
+    if (isUpdatingPicture) return;
+    setPictureModalVisible(false);
 
     try {
-      const [prof, revPage] = await Promise.all([
-        helperService.getProfile(),
-        helperService
-          .getReviews(0, 20)
-          .catch(() => ({ content: [] as HelperSelfReview[] })),
-      ]);
+      if (source === 'camera') {
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!perm.granted) {
+          platformAlert.show('Permission Required', 'Camera permission is required to take a photo.');
+          return;
+        }
+      } else {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!perm.granted) {
+          platformAlert.show('Permission Required', 'Gallery permission is required to choose a photo.');
+          return;
+        }
+      }
 
-      setProfile(prof);
-      setDraftName(prof.full_name);
-      setReviews(revPage.content);
+      const result =
+        source === 'camera'
+          ? await ImagePicker.launchCameraAsync({
+              mediaTypes: ['images'],
+              allowsEditing: true,
+              aspect: [1, 1],
+              quality: 0.9,
+            })
+          : await ImagePicker.launchImageLibraryAsync({
+              mediaTypes: ['images'],
+              allowsEditing: true,
+              aspect: [1, 1],
+              quality: 0.9,
+            });
+
+      if (result.canceled || !result.assets?.[0]) {
+        return;
+      }
+
+      const asset = result.assets[0];
+      const mimeType = asset.mimeType || (asset.uri.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg');
+      if (mimeType !== 'image/png' && mimeType !== 'image/jpeg') {
+        platformAlert.show('Unsupported Format', 'Please select a PNG or JPEG image.');
+        return;
+      }
+
+      if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
+        platformAlert.show('File Too Large', 'Profile picture must be 5 MB or smaller.');
+        return;
+      }
+
+      if ((asset.width && asset.width > 4096) || (asset.height && asset.height > 4096)) {
+        platformAlert.show('Image Too Large', 'Maximum allowed dimensions are 4096 x 4096 pixels.');
+        return;
+      }
+
+      setIsUpdatingPicture(true);
+      const uploaded = await helperService.uploadProfilePicture({
+        uri: asset.uri,
+        name: `profile-picture.${mimeType === 'image/png' ? 'png' : 'jpg'}`,
+        mimeType,
+      });
+
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              has_profile_picture: uploaded.hasProfilePicture,
+              profile_picture_version: uploaded.profilePictureVersion,
+            }
+          : prev
+      );
     } catch (error) {
-      setErrorMessage(parseApiError(error).userMessage);
+      platformAlert.show('Upload Failed', parseApiError(error).userMessage);
     } finally {
-      setIsLoading(false);
+      setIsUpdatingPicture(false);
     }
+  };
+
+  const handleRemoveProfilePicture = async () => {
+    if (isUpdatingPicture) return;
+    setPictureModalVisible(false);
+    setIsUpdatingPicture(true);
+    try {
+      await helperService.deleteProfilePicture();
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              has_profile_picture: false,
+              profile_picture_version: null,
+            }
+          : prev
+      );
+    } catch (error) {
+      platformAlert.show('Remove Failed', parseApiError(error).userMessage);
+    } finally {
+      setIsUpdatingPicture(false);
+    }
+  };
+
+  const loadProfile = useCallback(() => {
+    return Promise.all([
+      helperService.getProfile(),
+      helperService
+        .getReviews(0, 20)
+        .catch(() => ({ content: [] as HelperSelfReview[] })),
+    ])
+      .then(([prof, revPage]) => {
+        setErrorMessage('');
+        setProfile(prof);
+        setDraftName(prof.full_name);
+        setReviews(revPage.content);
+      })
+      .catch((error) => {
+        setErrorMessage(parseApiError(error).userMessage);
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
   }, []);
 
   useEffect(() => {
@@ -137,6 +288,10 @@ export default function HelperProfileScreen() {
           name={profile?.full_name || user?.name}
           approvalStatus={profile?.approval_status || user?.approvalStatus}
           phone={profile?.phone || user?.phoneNumber}
+          avatarUri={avatarUri}
+          avatarHeaders={avatarHeaders}
+          isUpdatingAvatar={isUpdatingPicture}
+          onAvatarPress={() => setPictureModalVisible(true)}
         />
 
         {isLoading ? (
@@ -149,7 +304,11 @@ export default function HelperProfileScreen() {
             <Text style={styles.errorText}>{errorMessage}</Text>
 
             <Pressable
-              onPress={() => void loadProfile()}
+              onPress={() => {
+                setIsLoading(true);
+                setErrorMessage('');
+                void loadProfile();
+              }}
               style={styles.retryBtn}
             >
               <Text style={styles.retryText}>Retry</Text>
@@ -307,9 +466,97 @@ export default function HelperProfileScreen() {
           </View>
         </View>
       </ScrollView>
+
+      <Modal
+        visible={pictureModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPictureModalVisible(false)}
+      >
+        <Pressable
+          style={pictureModalStyles.backdrop}
+          onPress={() => setPictureModalVisible(false)}
+        >
+          <View style={pictureModalStyles.sheet}>
+            <Text style={pictureModalStyles.title}>Profile Picture</Text>
+            <Pressable
+              style={pictureModalStyles.option}
+              onPress={() => void handlePickProfilePicture('camera')}
+            >
+              <Text style={pictureModalStyles.optionText}>Take Photo</Text>
+            </Pressable>
+            <Pressable
+              style={pictureModalStyles.option}
+              onPress={() => void handlePickProfilePicture('gallery')}
+            >
+              <Text style={pictureModalStyles.optionText}>Choose from Gallery</Text>
+            </Pressable>
+            {profile?.has_profile_picture ? (
+              <Pressable
+                style={pictureModalStyles.option}
+                onPress={() => void handleRemoveProfilePicture()}
+              >
+                <Text style={[pictureModalStyles.optionText, pictureModalStyles.destructiveText]}>
+                  Remove Photo
+                </Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              style={[pictureModalStyles.option, pictureModalStyles.cancelOption]}
+              onPress={() => setPictureModalVisible(false)}
+            >
+              <Text style={pictureModalStyles.cancelText}>Cancel</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
+
+const pictureModalStyles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    justifyContent: 'flex-end',
+  },
+  sheet: {
+    backgroundColor: COLORS.surface,
+    borderTopLeftRadius: BORDER_RADIUS.lg,
+    borderTopRightRadius: BORDER_RADIUS.lg,
+    padding: SPACING.lg,
+    gap: SPACING.sm,
+  },
+  title: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginBottom: SPACING.xs,
+  },
+  option: {
+    paddingVertical: SPACING.md,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  optionText: {
+    fontSize: 15,
+    color: COLORS.text,
+    fontWeight: '500',
+  },
+  destructiveText: {
+    color: COLORS.error,
+  },
+  cancelOption: {
+    borderBottomWidth: 0,
+    marginTop: SPACING.xs,
+    alignItems: 'center',
+  },
+  cancelText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+});
 
 const styles = StyleSheet.create({
   screen: {
