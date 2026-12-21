@@ -69,7 +69,14 @@ export default function CustomerBookingScreen() {
     latitude?: string;
     longitude?: string;
     offerId?: string;
+    selectedHelperId?: string;
   }>();
+
+  const parsedSelectedHelperId = Number(params.selectedHelperId);
+  const selectedHelperId =
+    Number.isSafeInteger(parsedSelectedHelperId) && parsedSelectedHelperId > 0
+      ? parsedSelectedHelperId
+      : undefined;
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const whereSectionY = React.useRef(0);
 
@@ -131,7 +138,19 @@ export default function CustomerBookingScreen() {
 
   const minHours = formConfig ? Math.max(1, Number(formConfig.minimumHours) || 1) : 1;
 
+  const bookingSetupRequestIdRef = useRef(0);
+  const isBookingMountedRef = useRef(true);
+
+  useEffect(() => {
+    isBookingMountedRef.current = true;
+    return () => {
+      isBookingMountedRef.current = false;
+      bookingSetupRequestIdRef.current += 1;
+    };
+  }, []);
+
   const loadBookingSetup = useCallback(async () => {
+    const setupRequestId = ++bookingSetupRequestIdRef.current;
     setIsLoadingConfig(true);
     setLoadError('');
 
@@ -139,6 +158,9 @@ export default function CustomerBookingScreen() {
       let resolvedCategoryId = categoryId;
       if (!resolvedCategoryId) {
         const categories = await customerCatalogService.listCategories();
+        if (!isBookingMountedRef.current || setupRequestId !== bookingSetupRequestIdRef.current) {
+          return;
+        }
         const firstActive = categories.find((c) => c.active);
         if (!firstActive) {
           setLoadError('No active service categories found.');
@@ -151,9 +173,15 @@ export default function CustomerBookingScreen() {
 
       const [config, categoryTasks, addresses] = await Promise.all([
         customerCatalogService.getCategoryFormConfig(resolvedCategoryId),
-        customerCatalogService.listCategoryTasks(resolvedCategoryId),
+        customerCatalogService.listCategoryTasks(
+          resolvedCategoryId,
+          selectedHelperId
+        ),
         customerProfileService.listAddresses().catch(() => [] as CustomerAddress[]),
       ]);
+      if (!isBookingMountedRef.current || setupRequestId !== bookingSetupRequestIdRef.current) {
+        return;
+      }
 
       setFormConfig(config);
       setCategoryName(config.categoryName);
@@ -161,6 +189,14 @@ export default function CustomerBookingScreen() {
         categoryTasks,
         resolvedCategoryId
       );
+      if (selectedHelperId && activeTasks.length === 0) {
+        setTasks([]);
+        setSelectedTaskIds([]);
+        setLoadError(
+          'This helper has no eligible instant-booking tasks for this category.'
+        );
+        return;
+      }
       setTasks(activeTasks);
 
       const shouldApplyInitialTask = !hasAppliedInitialTask.current;
@@ -188,11 +224,15 @@ export default function CustomerBookingScreen() {
         setLongitude(String(defaultAddr.longitude));
       }
     } catch (error) {
-      setLoadError(parseApiError(error).userMessage);
+      if (isBookingMountedRef.current && setupRequestId === bookingSetupRequestIdRef.current) {
+        setLoadError(parseApiError(error).userMessage);
+      }
     } finally {
-      setIsLoadingConfig(false);
+      if (isBookingMountedRef.current && setupRequestId === bookingSetupRequestIdRef.current) {
+        setIsLoadingConfig(false);
+      }
     }
-  }, [categoryId, params.addressText, params.taskId]);
+  }, [categoryId, params.addressText, params.taskId, selectedHelperId]);
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
