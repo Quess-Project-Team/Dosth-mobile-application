@@ -1,6 +1,5 @@
 import React from 'react';
 import { styles } from '../../../styles/customer/browseHelpersCard.styles';
-import { COLORS } from '../../../constants/theme';
 import {
   Pressable,
   Text,
@@ -21,7 +20,7 @@ export default function BrowseHelpersCard({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Browse helpers"
+      accessibilityLabel="Rebook a Helper"
     >
       <AppCard
         style={styles.card}
@@ -39,11 +38,11 @@ export default function BrowseHelpersCard({
 
         <View style={styles.textContainer}>
           <Text style={styles.title}>
-            Browse helpers
+            Rebook a Helper
           </Text>
 
           <Text style={styles.description}>
-            Explore helper profiles and reviews.
+            Book your previous helper again.
           </Text>
         </View>
 

@@ -55,15 +55,15 @@ export default function CleaningHelpersScreen() {
   const [errorMessage, setErrorMessage] = useState('');
 
   const loadHelpers = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage('');
     try {
       const response = await customerCatalogService.discoverHelpers({
         categoryId: categoryId && Number.isFinite(categoryId) ? categoryId : undefined,
         page: 0,
         size: 20,
       });
+
       setHelpers(response.content);
+      setErrorMessage('');
     } catch (error) {
       setErrorMessage(parseApiError(error).userMessage);
     } finally {
@@ -72,8 +72,38 @@ export default function CleaningHelpersScreen() {
   }, [categoryId]);
 
   useEffect(() => {
-    void loadHelpers();
-  }, [loadHelpers]);
+    let isActive = true;
+
+    const fetchHelpers = async () => {
+      try {
+        const response = await customerCatalogService.discoverHelpers({
+          categoryId:
+            categoryId && Number.isFinite(categoryId) ? categoryId : undefined,
+          page: 0,
+          size: 20,
+        });
+
+        if (isActive) {
+          setHelpers(response.content);
+          setErrorMessage('');
+        }
+      } catch (error) {
+        if (isActive) {
+          setErrorMessage(parseApiError(error).userMessage);
+        }
+      } finally {
+        if (isActive) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void fetchHelpers();
+
+    return () => {
+      isActive = false;
+    };
+  }, [categoryId]);
 
   const visibleHelpers = useMemo(() => {
     const result = [...helpers];
@@ -169,7 +199,14 @@ export default function CleaningHelpersScreen() {
           ) : errorMessage ? (
             <View style={localStyles.stateBox}>
               <Text style={localStyles.errorText}>{errorMessage}</Text>
-              <Pressable onPress={() => void loadHelpers()} style={localStyles.retryBtn}>
+              <Pressable
+                onPress={() => {
+                  setIsLoading(true);
+                  setErrorMessage('');
+                  void loadHelpers();
+                }}
+                style={localStyles.retryBtn}
+              >
                 <Text style={localStyles.retryText}>Retry</Text>
               </Pressable>
             </View>

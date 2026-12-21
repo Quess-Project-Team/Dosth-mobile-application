@@ -617,7 +617,7 @@ export default function CustomerHomeScreen() {
             <BrowseHelpersCard
               onPress={() => {
                 releaseNavigationFocus();
-                router.push('/customer/cleaning-helpers');
+                router.push('/customer/previous-helpers');
               }}
             />
           )}
