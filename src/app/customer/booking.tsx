@@ -82,7 +82,8 @@ export default function CustomerBookingScreen() {
       : undefined;
   const selectedHelperName = params.selectedHelperName?.trim() || undefined;
   const isInvalidDirectSelection =
-    assignmentMode === 'DIRECT' && selectedHelperId === undefined;
+    assignmentMode === 'DIRECT' &&
+    (selectedHelperId === undefined || !selectedHelperName);
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const whereSectionY = React.useRef(0);
 
@@ -438,6 +439,17 @@ export default function CustomerBookingScreen() {
 
   useEffect(() => {
     const requestId = ++quoteRequestIdRef.current;
+    if (isInvalidDirectSelection) {
+      void Promise.resolve().then(() => {
+        if (requestId !== quoteRequestIdRef.current) return;
+        setQuoteState({
+          status: 'ERROR',
+          message: 'Invalid direct booking helper selection.',
+        });
+      });
+      return;
+    }
+
     if (!dynamicConfig || !dynamicDraft || !serviceAddress.trim()) {
       void Promise.resolve().then(() => {
         if (requestId !== quoteRequestIdRef.current) return;
@@ -458,11 +470,19 @@ export default function CustomerBookingScreen() {
 
     const quoteRequest: DynamicQuoteRequest = {
       bookingDraft: dynamicDraft,
-      bookingMode: bookingType === 'NOW' ? 'INSTANT' : 'SCHEDULED',
+      bookingMode:
+        assignmentMode === 'DIRECT'
+          ? 'INSTANT'
+          : bookingType === 'NOW'
+            ? 'INSTANT'
+            : 'SCHEDULED',
       addressText: serviceAddress.trim(),
       latitude: coords.latitude,
       longitude: coords.longitude,
       ...(selectedOfferId ? { offerId: selectedOfferId } : {}),
+      ...(assignmentMode === 'DIRECT' && selectedHelperId !== undefined
+        ? { assignmentMode: 'DIRECT', selectedHelperId }
+        : {}),
     };
 
     void Promise.resolve().then(() => {
@@ -472,6 +492,17 @@ export default function CustomerBookingScreen() {
         .createBookingQuote(quoteRequest)
         .then((quote) => {
           if (requestId !== quoteRequestIdRef.current) return;
+          if (
+            assignmentMode === 'DIRECT' &&
+            (quote.assignmentMode !== 'DIRECT' ||
+              quote.selectedHelperId !== selectedHelperId)
+          ) {
+            setQuoteState({
+              status: 'ERROR',
+              message: 'Returned quote does not match the selected helper.',
+            });
+            return;
+          }
           if (isQuoteExpired(quote)) {
             setQuoteState({ status: 'EXPIRED', quote });
           } else {
@@ -498,6 +529,9 @@ export default function CustomerBookingScreen() {
     scheduledDate,
     quoteRefreshNonce,
     selectedOfferId,
+    assignmentMode,
+    selectedHelperId,
+    isInvalidDirectSelection,
   ]);
 
   useEffect(() => {
@@ -543,7 +577,12 @@ export default function CustomerBookingScreen() {
         .evaluateOfferEligibility({
           categoryId,
           taskId,
-          bookingMode: bookingType === 'NOW' ? 'INSTANT' : 'SCHEDULED',
+          bookingMode:
+            assignmentMode === 'DIRECT'
+              ? 'INSTANT'
+              : bookingType === 'NOW'
+                ? 'INSTANT'
+                : 'SCHEDULED',
           quoteId: activeQuoteId,
         })
         .then((items) => {
@@ -558,7 +597,7 @@ export default function CustomerBookingScreen() {
           });
         });
     });
-  }, [quoteState, categoryId, selectedTaskIds, bookingType]);
+  }, [quoteState, categoryId, selectedTaskIds, bookingType, assignmentMode]);
 
   const handleConfirmBooking = async () => {
     if (dynamicConfig && dynamicDraft) {
@@ -850,7 +889,12 @@ export default function CustomerBookingScreen() {
                 styles.bookingTypeButton,
                 bookingType === 'SCHEDULE' && styles.bookingTypeSelected,
               ]}
-              onPress={() => setBookingType('SCHEDULE')}
+              onPress={() => {
+                if (assignmentMode !== 'DIRECT') {
+                  setBookingType('SCHEDULE');
+                }
+              }}
+              disabled={assignmentMode === 'DIRECT'}
               accessibilityRole="radio"
               accessibilityState={{ checked: bookingType === 'SCHEDULE' }}
             >
