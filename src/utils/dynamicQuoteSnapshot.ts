@@ -79,6 +79,12 @@ export const createQuoteRequestFingerprint = (
 
     offerId:
       request.offerId ?? null,
+
+    assignmentMode:
+      request.assignmentMode ?? 'AUTOMATIC',
+
+    selectedHelperId:
+      request.selectedHelperId ?? null,
   });
 };
 
