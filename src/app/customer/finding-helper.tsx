@@ -26,12 +26,16 @@ type BookingParams = {
   address?: string;
   estimatedHours?: string;
   estimatedTotal?: string;
+  assignmentMode?: 'DIRECT' | 'AUTOMATIC';
+  selectedHelperName?: string;
 };
 
 export default function FindingHelperScreen() {
   const { width, height } = useWindowDimensions();
   const params = useLocalSearchParams<BookingParams>();
   const bookingId = params.bookingId ? Number(params.bookingId) : NaN;
+  const isDirectBooking = params.assignmentMode === 'DIRECT';
+  const selectedHelperName = params.selectedHelperName?.trim() || undefined;
 
   const [booking, setBooking] = useState<CustomerBookingDetail | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
@@ -118,6 +122,12 @@ export default function FindingHelperScreen() {
               address: latest.addressText,
               estimatedHours: String(latest.estimatedHours),
               estimatedTotal: String(latest.estimateAmount),
+              ...(isDirectBooking
+                ? {
+                    assignmentMode: 'DIRECT',
+                    ...(selectedHelperName ? { selectedHelperName } : {}),
+                  }
+                : {}),
             },
           });
         } else if (latest.status === 'CANCELLED') {
@@ -299,7 +309,9 @@ export default function FindingHelperScreen() {
 
             <Text style={styles.description}>
               {Number.isFinite(bookingId)
-                ? `Booking #${bookingId} is searching for an available helper (${booking?.status || 'SEARCHING'}).`
+                ? isDirectBooking
+                  ? `Waiting for ${selectedHelperName || 'your selected helper'} to respond to Booking #${bookingId} (${booking?.status || 'SEARCHING'}).`
+                  : `Booking #${bookingId} is searching for an available helper (${booking?.status || 'SEARCHING'}).`
                 : 'No active booking ID provided.'}
             </Text>
 
