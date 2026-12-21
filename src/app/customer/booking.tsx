@@ -633,6 +633,24 @@ export default function CustomerBookingScreen() {
       isConfirmingRef.current = true;
       setIsSubmitting(true);
       try {
+        const latestQuote = await customerBookingService.getBookingQuote(
+          activeQuote.quoteId
+        );
+        if (
+          latestQuote.quoteId !== activeQuote.quoteId ||
+          isQuoteExpired(latestQuote) ||
+          (assignmentMode === 'DIRECT' &&
+            (latestQuote.assignmentMode !== 'DIRECT' ||
+              latestQuote.selectedHelperId !== selectedHelperId))
+        ) {
+          confirmationAttemptRef.current = null;
+          platformAlert.show(
+            'Quote Unavailable',
+            'Your quote is no longer valid for this booking. Please refresh and try again.'
+          );
+          return;
+        }
+
         const confirmed = await customerBookingService.confirmDynamicBooking({
           quoteId: activeQuote.quoteId,
           idempotencyKey,
@@ -646,6 +664,12 @@ export default function CustomerBookingScreen() {
             service: categoryName,
             bookingType,
             address: serviceAddress.trim(),
+            ...(assignmentMode === 'DIRECT'
+              ? {
+                  assignmentMode: 'DIRECT',
+                  ...(selectedHelperName ? { selectedHelperName } : {}),
+                }
+              : {}),
           },
         });
       } catch (error) {
