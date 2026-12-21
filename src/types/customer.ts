@@ -19,6 +19,16 @@ export interface CustomerProfile {
   phone: string;
   email: string | null;
   createdAt: string;
+  hasProfilePicture?: boolean;
+  profilePictureVersion?: number | null;
+}
+export interface ProfilePictureUploadResponse {
+  hasProfilePicture: boolean;
+  profilePictureVersion: number;
+  profilePictureUrl: string;
+  mediaType: string;
+  sizeBytes: number;
+  updatedAt: string;
 }
 
 export interface CustomerProfileUpdateRequest {
