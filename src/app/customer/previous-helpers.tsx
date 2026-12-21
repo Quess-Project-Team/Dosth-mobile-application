@@ -67,6 +67,7 @@ export default function PreviousHelpersScreen() {
 
   const requestIdRef = useRef(0);
   const loadingMoreRequestIdRef = useRef<number | null>(null);
+  const isNavigatingRef = useRef(false);
 
   const fetchHelpers = useCallback(
     async (
@@ -136,6 +137,7 @@ export default function PreviousHelpersScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      isNavigatingRef.current = false;
       void fetchHelpers(selectedFilter, 0, 'initial');
       return () => {
         requestIdRef.current += 1;
@@ -152,6 +154,7 @@ export default function PreviousHelpersScreen() {
   };
 
   const handleBack = () => {
+    isNavigatingRef.current = true;
     releaseNavigationFocus();
 
     if (router.canGoBack()) {
@@ -162,17 +165,47 @@ export default function PreviousHelpersScreen() {
   };
 
   const handleExploreServices = () => {
+    isNavigatingRef.current = true;
     releaseNavigationFocus();
     router.replace('/customer/(tabs)');
   };
 
   const handleBookAgain = (helper: PreviousHelper) => {
-    if (!helper.bookingEligible) return;
-    // Step 3 will wire direct booking navigation with selectedHelperId & eligible service context.
-    platformAlert.show(
-      'Direct Booking',
-      `Book Again for ${helper.fullName} will be enabled in Step 3.`
+    if (isNavigatingRef.current || !helper.bookingEligible || isAvailabilityStale) return;
+
+    const preferredCategory = helper.eligibleCategories.find(
+      (cat) => cat.categoryId === helper.lastCompletedService.categoryId && cat.tasks.length > 0
     );
+    const preferredTask = preferredCategory?.tasks.find((t) =>
+      helper.lastCompletedService.taskIds.includes(t.taskId)
+    );
+
+    const fallbackCategory = helper.eligibleCategories.find(
+      (cat) => cat.tasks.length > 0
+    );
+    const chosenCategory = preferredCategory ?? fallbackCategory;
+    const chosenTask = preferredTask ?? chosenCategory?.tasks[0];
+
+    if (!chosenCategory || !chosenTask) {
+      platformAlert.show(
+        'Unavailable',
+        'This helper currently has no eligible services for direct booking.'
+      );
+      return;
+    }
+
+    isNavigatingRef.current = true;
+    releaseNavigationFocus();
+    router.push({
+      pathname: '/customer/booking',
+      params: {
+        categoryId: String(chosenCategory.categoryId),
+        taskId: String(chosenTask.taskId),
+        selectedHelperId: String(helper.id),
+        selectedHelperName: helper.fullName,
+        assignmentMode: 'DIRECT',
+      },
+    });
   };
 
   return (

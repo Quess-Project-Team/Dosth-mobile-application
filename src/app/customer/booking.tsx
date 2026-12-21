@@ -70,13 +70,19 @@ export default function CustomerBookingScreen() {
     longitude?: string;
     offerId?: string;
     selectedHelperId?: string;
+    selectedHelperName?: string;
+    assignmentMode?: 'DIRECT' | 'AUTOMATIC';
   }>();
 
+  const assignmentMode = params.assignmentMode === 'DIRECT' ? 'DIRECT' : 'AUTOMATIC';
   const parsedSelectedHelperId = Number(params.selectedHelperId);
   const selectedHelperId =
     Number.isSafeInteger(parsedSelectedHelperId) && parsedSelectedHelperId > 0
       ? parsedSelectedHelperId
       : undefined;
+  const selectedHelperName = params.selectedHelperName?.trim() || undefined;
+  const isInvalidDirectSelection =
+    assignmentMode === 'DIRECT' && selectedHelperId === undefined;
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const whereSectionY = React.useRef(0);
 
@@ -151,6 +157,11 @@ export default function CustomerBookingScreen() {
 
   const loadBookingSetup = useCallback(async () => {
     const setupRequestId = ++bookingSetupRequestIdRef.current;
+    if (isInvalidDirectSelection) {
+      setLoadError('Invalid direct booking helper selection.');
+      setIsLoadingConfig(false);
+      return;
+    }
     setIsLoadingConfig(true);
     setLoadError('');
 
@@ -232,7 +243,7 @@ export default function CustomerBookingScreen() {
         setIsLoadingConfig(false);
       }
     }
-  }, [categoryId, params.addressText, params.taskId, selectedHelperId]);
+  }, [categoryId, isInvalidDirectSelection, params.addressText, params.taskId, selectedHelperId]);
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
