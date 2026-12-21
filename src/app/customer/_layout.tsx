@@ -90,13 +90,20 @@ export default function CustomerLayout() {
         options={{ headerShown: false }}
       />
 
-      {/* Page 13 — Helper Profile */}
+      {/* Page 13 - Previous Helpers */}
+      <Stack.Screen
+        name="previous-helpers"
+        options={{ headerShown: false }}
+      />
+
+
+      {/* Page 14 — Helper Profile */}
       <Stack.Screen
         name="helper-profile"
         options={{ headerShown: false }}
       />
 
-      {/* Page 14 — Helper Reviews */}
+      {/* Page 15 — Helper Reviews */}
       <Stack.Screen
         name="helper-reviews"
         options={{ headerShown: false }}
