@@ -1,7 +1,12 @@
-import { StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-
-import AppBadge from '../../common/AppBadge';
 
 import {
   COLORS,
@@ -15,17 +20,58 @@ interface ProfileHeaderProps {
   name?: string;
   approvalStatus?: string;
   phone?: string;
+  avatarUri?: string | null;
+  avatarHeaders?: Record<string, string>;
+  isUpdatingAvatar?: boolean;
+  onAvatarPress?: () => void;
 }
 
 export default function ProfileHeader({
   name,
   approvalStatus,
   phone,
+  avatarUri,
+  avatarHeaders,
+  isUpdatingAvatar = false,
+  onAvatarPress,
 }: ProfileHeaderProps) {
   return (
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.headingRow}>
+        {onAvatarPress ? (
+          <Pressable
+            onPress={onAvatarPress}
+            disabled={isUpdatingAvatar}
+            style={styles.avatarWrapper}
+            accessibilityRole="button"
+            accessibilityLabel="Change profile picture"
+          >
+            {avatarUri ? (
+              <Image
+                source={
+                  avatarHeaders
+                    ? { uri: avatarUri, headers: avatarHeaders }
+                    : { uri: avatarUri }
+                }
+                style={styles.avatarImage}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={styles.avatarPlaceholder}>
+                <Ionicons name="person" size={24} color={COLORS.primary} />
+              </View>
+            )}
+            <View style={styles.cameraBadge}>
+              {isUpdatingAvatar ? (
+                <ActivityIndicator size={10} color={COLORS.white} />
+              ) : (
+                <Ionicons name="camera" size={12} color={COLORS.white} />
+              )}
+            </View>
+          </Pressable>
+        ) : null}
+
         <View style={styles.titleContainer}>
           <Text style={styles.title}>{name || 'My profile'}</Text>
           <Text style={styles.subtitle}>
@@ -67,6 +113,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: SPACING.md,
+  },
+  avatarWrapper: {
+    position: 'relative',
+    width: 52,
+    height: 52,
+  },
+  avatarImage: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+  },
+  avatarPlaceholder: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cameraBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: COLORS.primary,
+    borderWidth: 2,
+    borderColor: COLORS.white,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   titleContainer: {

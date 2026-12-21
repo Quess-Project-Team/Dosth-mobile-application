@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import api from './api';
 import type {
   CustomerAddress,
@@ -7,17 +8,82 @@ import type {
   CustomerProfileUpdateRequest,
   DeviceRegistrationRequest,
   PageResponse,
+  ProfilePictureUploadResponse,
 } from '../types/customer';
+export interface ProfilePictureFile {
+  uri: string;
+  name: string;
+  mimeType: string;
+  file?: Blob | null;
+}
 
 export const customerProfileService = {
   async getProfile(): Promise<CustomerProfile> {
     const response = await api.get<CustomerProfile>('/customers/me');
     return response.data;
   },
+  async getProfilePictureBlob(): Promise<Blob> {
+    const response = await api.get<Blob>(
+      '/customers/me/profile-picture',
+      {
+        responseType: 'blob',
+      }
+    );
 
+    return response.data;
+  },
   async updateProfile(payload: CustomerProfileUpdateRequest): Promise<CustomerProfile> {
     const response = await api.patch<CustomerProfile>('/customers/me', payload);
     return response.data;
+  },
+  async uploadProfilePicture(
+    uploadFile: ProfilePictureFile
+  ): Promise<ProfilePictureUploadResponse> {
+    const formData = new FormData();
+
+    if (Platform.OS === 'web') {
+      let blob: Blob;
+
+      if (uploadFile.file instanceof Blob) {
+        blob = uploadFile.file;
+      } else {
+        const fetched = await fetch(uploadFile.uri);
+
+        if (!fetched.ok) {
+          throw new Error('Unable to read the selected image.');
+        }
+
+        blob = await fetched.blob();
+      }
+
+      formData.append('file', blob, uploadFile.name);
+    } else {
+      formData.append(
+        'file',
+        {
+          uri: uploadFile.uri,
+          name: uploadFile.name,
+          type: uploadFile.mimeType,
+        } as unknown as Blob
+      );
+    }
+
+    const response = await api.put<ProfilePictureUploadResponse>(
+      '/customers/me/profile-picture',
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+        timeout: 30000,
+      }
+    );
+
+    return response.data;
+  },
+
+  async deleteProfilePicture(): Promise<void> {
+    await api.delete<void>('/customers/me/profile-picture');
   },
 
   async listAddresses(): Promise<CustomerAddress[]> {

@@ -20,6 +20,8 @@ export interface HelperProfile {
   created_at: string;
   updated_at: string;
   account_status: string;
+  has_profile_picture?: boolean;
+  profile_picture_version?: number | null;
 }
 
 export interface HelperLocation {

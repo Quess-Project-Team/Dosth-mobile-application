@@ -1,22 +1,31 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { styles } from '../../../styles/customer/customerProfile.styles';
+import React, { useEffect, useState } from 'react';
+import * as ImagePicker from 'expo-image-picker';
 import {
   ActivityIndicator,
+  Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  Modal,
 } from 'react-native';
-
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { styles } from '../../../styles/customer/customerProfile.styles';
 import { useAuth } from '../../../context/authContext';
-import { customerProfileService } from '../../../services/customerProfileService';
+import {
+  customerProfileService,
+  type ProfilePictureFile,
+} from '../../../services/customerProfileService';
+import { API_BASE_URL } from '../../../services/api';
+import { tokenStorage } from '../../../services/tokenStorage';
+
 import type { CustomerProfile } from '../../../types/customer';
 import { parseApiError } from '../../../utils/apiError';
 import { platformAlert } from '../../../utils/platformAlert';
@@ -33,25 +42,260 @@ export default function CustomerProfileScreen() {
   const [isSavingName, setIsSavingName] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const loadProfile = useCallback(async () => {
-    setIsLoadingProfile(true);
+  const [profilePictureUri, setProfilePictureUri] = useState<string | null>(null);
+  const [profilePictureToken, setProfilePictureToken] = useState<string | null>(null);
+  const [isPictureMenuVisible, setIsPictureMenuVisible] = useState(false);
+  const [isUploadingPicture, setIsUploadingPicture] = useState(false);
 
-    try {
-      const data = await customerProfileService.getProfile();
-      setProfile(data);
-      setDraftName(data.fullName || user?.name || '');
-    } catch {
-      // Fallback to authenticated authContext user summary
-      setDraftName(user?.name || '');
-    } finally {
-      setIsLoadingProfile(false);
-    }
-  }, [user?.name]);
+  // Load customer profile
+  const userName = user?.name;
 
   useEffect(() => {
-    void loadProfile();
-  }, [loadProfile]);
+    let isActive = true;
 
+    const fetchProfile = async () => {
+      try {
+        const data = await customerProfileService.getProfile();
+
+        if (isActive) {
+          setProfile(data);
+          setDraftName(data.fullName || userName || '');
+        }
+      } catch {
+        if (isActive) {
+          setDraftName(userName || '');
+        }
+      } finally {
+        if (isActive) {
+          setIsLoadingProfile(false);
+        }
+      }
+    };
+
+    void fetchProfile();
+
+    return () => {
+      isActive = false;
+    };
+  }, [userName]);
+
+  // Load customer profile picture
+  useEffect(() => {
+    let isActive = true;
+    let objectUrl: string | null = null;
+
+    const loadProfilePicture = async () => {
+      if (
+        !profile?.hasProfilePicture ||
+        profile.profilePictureVersion == null
+      ) {
+        if (isActive) {
+          setProfilePictureUri(null);
+          setProfilePictureToken(null);
+        }
+        return;
+      }
+
+      try {
+        if (Platform.OS === 'web') {
+          const blob =
+            await customerProfileService.getProfilePictureBlob();
+
+          objectUrl = URL.createObjectURL(blob);
+
+          if (isActive) {
+            setProfilePictureUri(objectUrl);
+          }
+        } else {
+          const token = await tokenStorage.getAccessToken();
+
+          const pictureUrl =
+            `${API_BASE_URL.replace(/\/$/, '')}/customers/me/profile-picture?v=${profile.profilePictureVersion}`;
+
+          if (isActive) {
+            setProfilePictureToken(token);
+            setProfilePictureUri(pictureUrl);
+          }
+        }
+      } catch {
+        if (isActive) {
+          setProfilePictureUri(null);
+        }
+      }
+    };
+
+    void loadProfilePicture();
+
+    return () => {
+      isActive = false;
+
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [profile?.hasProfilePicture, profile?.profilePictureVersion]);
+
+  const MAX_PROFILE_PICTURE_SIZE = 5 * 1024 * 1024;
+  const MAX_PROFILE_PICTURE_DIMENSION = 4096;
+
+  const handleSelectProfilePicture = async (
+    source: 'camera' | 'gallery'
+  ) => {
+    try {
+      setIsPictureMenuVisible(false);
+
+      if (source === 'camera') {
+        const permission =
+          await ImagePicker.requestCameraPermissionsAsync();
+
+        if (!permission.granted) {
+          platformAlert.show(
+            'Camera Permission',
+            'Please allow camera access to take a profile picture.'
+          );
+          return;
+        }
+      } else {
+        const permission =
+          await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+        if (!permission.granted) {
+          platformAlert.show(
+            'Gallery Permission',
+            'Please allow photo library access to choose a profile picture.'
+          );
+          return;
+        }
+      }
+
+      const result =
+        source === 'camera'
+          ? await ImagePicker.launchCameraAsync({
+            mediaTypes: ['images'],
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 0.8,
+          })
+          : await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 0.8,
+          });
+
+      if (result.canceled || !result.assets?.length) {
+        return;
+      }
+
+      const asset = result.assets[0];
+      const mimeType = asset.mimeType || 'image/jpeg';
+      const fileSize = asset.fileSize ?? asset.file?.size;
+
+      if (!['image/jpeg', 'image/png'].includes(mimeType)) {
+        platformAlert.show(
+          'Invalid Image',
+          'Please select a JPG or PNG image.'
+        );
+        return;
+      }
+
+      if (fileSize != null && fileSize > MAX_PROFILE_PICTURE_SIZE) {
+        platformAlert.show(
+          'Image Too Large',
+          'Please select an image smaller than 5 MB.'
+        );
+        return;
+      }
+
+      if (
+        asset.width > MAX_PROFILE_PICTURE_DIMENSION ||
+        asset.height > MAX_PROFILE_PICTURE_DIMENSION
+      ) {
+        platformAlert.show(
+          'Image Dimensions',
+          'Image dimensions must not exceed 4096 × 4096 pixels.'
+        );
+        return;
+      }
+
+      const uploadFile: ProfilePictureFile = {
+        uri: asset.uri,
+        name:
+          asset.fileName ||
+          `profile-picture.${mimeType === 'image/png' ? 'png' : 'jpg'}`,
+        mimeType,
+        file: asset.file ?? null,
+      };
+
+      setIsUploadingPicture(true);
+
+      const response =
+        await customerProfileService.uploadProfilePicture(uploadFile);
+
+      setProfile((current) =>
+        current
+          ? {
+            ...current,
+            hasProfilePicture: response.hasProfilePicture,
+            profilePictureVersion: response.profilePictureVersion,
+          }
+          : current
+      );
+
+      platformAlert.show(
+        'Success',
+        'Your profile picture has been uploaded successfully.'
+      );
+    } catch (error) {
+      const parsed = parseApiError(error);
+      platformAlert.show('Upload Failed', parsed.userMessage);
+    } finally {
+      setIsUploadingPicture(false);
+    }
+  };
+
+  const handleRemoveProfilePicture = () => {
+    setIsPictureMenuVisible(false);
+
+    platformAlert.confirm(
+      'Remove Profile Picture?',
+      'Are you sure you want to remove your profile picture?',
+      () => {
+        void performRemoveProfilePicture();
+      }
+    );
+  };
+
+  const performRemoveProfilePicture = async () => {
+    try {
+      setIsUploadingPicture(true);
+
+      await customerProfileService.deleteProfilePicture();
+
+      setProfile((current) =>
+        current
+          ? {
+            ...current,
+            hasProfilePicture: false,
+            profilePictureVersion: null,
+          }
+          : current
+      );
+
+      setProfilePictureUri(null);
+      setProfilePictureToken(null);
+
+      platformAlert.show(
+        'Success',
+        'Your profile picture has been removed.'
+      );
+    } catch (error) {
+      const parsed = parseApiError(error);
+      platformAlert.show('Removal Failed', parsed.userMessage);
+    } finally {
+      setIsUploadingPicture(false);
+    }
+  };
   // Navigate to Customer Terms and Conditions
   const handleTermsPress = () => {
     router.push({
@@ -74,6 +318,7 @@ export default function CustomerProfileScreen() {
     });
   };
 
+  // Save customer name
   const handleSaveName = async () => {
     if (isSavingName) return;
 
@@ -128,6 +373,7 @@ export default function CustomerProfileScreen() {
     }
   };
 
+  // Perform logout
   const performLogout = async () => {
     if (isLoggingOut) return;
 
@@ -141,6 +387,7 @@ export default function CustomerProfileScreen() {
     }
   };
 
+  // Confirm logout
   const handleLogout = () => {
     if (isLoggingOut) return;
 
@@ -174,9 +421,48 @@ export default function CustomerProfileScreen() {
 
         {/* Profile Card */}
         <View style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <Ionicons name="person-outline" size={32} color="#6D4DB3" />
-          </View>
+          <Pressable
+            style={localStyles.avatarWrapper}
+            onPress={() => setIsPictureMenuVisible(true)}
+            disabled={isUploadingPicture}
+            accessibilityRole="button"
+            accessibilityLabel="Change profile picture"
+          >
+            <View style={styles.avatar}>
+              {profilePictureUri ? (
+                <Image
+                  source={
+                    Platform.OS === 'web'
+                      ? { uri: profilePictureUri }
+                      : {
+                        uri: profilePictureUri,
+                        headers: profilePictureToken
+                          ? {
+                            Authorization: `Bearer ${profilePictureToken}`,
+                          }
+                          : {},
+                      }
+                  }
+                  style={localStyles.profileImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                <Ionicons
+                  name="person-outline"
+                  size={32}
+                  color="#6D4DB3"
+                />
+              )}
+            </View>
+
+            <View style={localStyles.cameraBadge}>
+              {isUploadingPicture ? (
+                <ActivityIndicator size="small" color={COLORS.white} />
+              ) : (
+                <Ionicons name="camera" size={16} color={COLORS.white} />
+              )}
+            </View>
+          </Pressable>
 
           {isLoadingProfile ? (
             <ActivityIndicator size="small" color={COLORS.primary} />
@@ -188,21 +474,85 @@ export default function CustomerProfileScreen() {
           )}
         </View>
 
-        {/* Account Details Header */}
-        <View style={localStyles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Account details</Text>
-
-          {!isEditingName && (
+        {/* Profile Picture Action Menu */}
+        <Modal
+          visible={isPictureMenuVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setIsPictureMenuVisible(false)}
+        >
+          <Pressable
+            style={localStyles.modalOverlay}
+            onPress={() => setIsPictureMenuVisible(false)}
+          >
             <Pressable
-              onPress={() => {
-                setNameError(null);
-                setIsEditingName(true);
-              }}
+              style={localStyles.pictureMenu}
+              onPress={(event) => event.stopPropagation()}
             >
-              <Text style={localStyles.editLink}>Edit name</Text>
+              <Text style={localStyles.pictureMenuTitle}>
+                Profile Picture
+              </Text>
+
+              <Pressable
+                style={localStyles.pictureMenuOption}
+                onPress={() => void handleSelectProfilePicture('camera')}
+              >
+                <Ionicons
+                  name="camera-outline"
+                  size={22}
+                  color={COLORS.primary}
+                />
+                <Text style={localStyles.pictureMenuText}>
+                  Take photo
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={localStyles.pictureMenuOption}
+                onPress={() => void handleSelectProfilePicture('gallery')}
+              >
+                <Ionicons
+                  name="images-outline"
+                  size={22}
+                  color={COLORS.primary}
+                />
+                <Text style={localStyles.pictureMenuText}>
+                  Choose from gallery
+                </Text>
+              </Pressable>
+
+              {profile?.hasProfilePicture && (
+                <Pressable
+                  style={localStyles.pictureMenuOption}
+                  onPress={handleRemoveProfilePicture}
+                >
+                  <Ionicons
+                    name="trash-outline"
+                    size={22}
+                    color={COLORS.error}
+                  />
+                  <Text
+                    style={[
+                      localStyles.pictureMenuText,
+                      { color: COLORS.error },
+                    ]}
+                  >
+                    Remove photo
+                  </Text>
+                </Pressable>
+              )}
+
+              <Pressable
+                style={localStyles.pictureMenuCancel}
+                onPress={() => setIsPictureMenuVisible(false)}
+              >
+                <Text style={localStyles.pictureMenuCancelText}>
+                  Cancel
+                </Text>
+              </Pressable>
             </Pressable>
-          )}
-        </View>
+          </Pressable>
+        </Modal>
 
         {/* Edit Name */}
         {isEditingName && (
@@ -365,6 +715,78 @@ export default function CustomerProfileScreen() {
 }
 
 const localStyles = StyleSheet.create({
+    avatarWrapper: {
+    position: 'relative',
+    alignSelf: 'center',
+  },
+
+  cameraBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: COLORS.white,
+  },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'flex-end',
+  },
+
+  pictureMenu: {
+    backgroundColor: COLORS.surface,
+    padding: SPACING.lg,
+    borderTopLeftRadius: BORDER_RADIUS.lg,
+    borderTopRightRadius: BORDER_RADIUS.lg,
+    gap: SPACING.md,
+  },
+
+  pictureMenuTitle: {
+    color: COLORS.text,
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: SPACING.xs,
+  },
+
+  pictureMenuOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    paddingVertical: SPACING.sm,
+  },
+
+  pictureMenuText: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '500',
+  },
+
+  pictureMenuCancel: {
+    alignItems: 'center',
+    paddingVertical: SPACING.md,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+
+  pictureMenuCancelText: {
+    color: COLORS.textSecondary,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  profileImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 36,
+  },
+
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -429,7 +851,6 @@ const localStyles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  // Legal Links
   legalLinksContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -449,12 +870,5 @@ const localStyles = StyleSheet.create({
   legalSeparator: {
     color: COLORS.textSecondary,
     fontSize: 13,
-  },
-
-  versionText: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
-    textAlign: 'center',
-    marginBottom: SPACING.lg,
   },
 });
