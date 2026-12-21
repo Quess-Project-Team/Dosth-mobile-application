@@ -20,10 +20,19 @@ type BookingParams = {
   address?: string;
   estimatedHours?: string;
   estimatedTotal?: string;
+  assignmentMode?: 'DIRECT' | 'AUTOMATIC';
+  selectedHelperName?: string;
 };
 
 export default function NoHelperScreen() {
   const params = useLocalSearchParams<BookingParams>();
+  const isDirectBooking = params.assignmentMode === 'DIRECT';
+  const selectedHelperName = params.selectedHelperName?.trim() || undefined;
+
+  const handleChooseAnotherHelper = () => {
+    releaseNavigationFocus();
+    router.replace('/customer/previous-helpers');
+  };
 
   const handleTryAgain = () => {
     releaseNavigationFocus();
@@ -75,14 +84,39 @@ export default function NoHelperScreen() {
         </View>
 
         <View style={styles.actions}>
-          <AppButton
-            title="Create new booking"
-            onPress={handleTryAgain}
-            variant="primary"
-            size="medium"
-            fullWidth
-            style={styles.primaryButton}
-          />
+          {isDirectBooking ? (
+            <>
+              <Text style={{ fontSize: 14, color: '#4B5563', textAlign: 'center', marginBottom: 8 }}>
+                {selectedHelperName
+                  ? `${selectedHelperName} could not accept this direct request. Choose another previous helper or start a new automatic booking.`
+                  : 'Your selected helper could not accept this direct request. Choose another previous helper or start a new automatic booking.'}
+              </Text>
+              <AppButton
+                title="Choose Another Helper"
+                onPress={handleChooseAnotherHelper}
+                variant="primary"
+                size="medium"
+                fullWidth
+                style={styles.primaryButton}
+              />
+              <AppButton
+                title="Book with Any Available Helper"
+                onPress={handleTryAgain}
+                variant="outline"
+                size="medium"
+                fullWidth
+              />
+            </>
+          ) : (
+            <AppButton
+              title="Create new booking"
+              onPress={handleTryAgain}
+              variant="primary"
+              size="medium"
+              fullWidth
+              style={styles.primaryButton}
+            />
+          )}
 
           <Pressable
             style={styles.homeButton}

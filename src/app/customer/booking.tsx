@@ -69,7 +69,21 @@ export default function CustomerBookingScreen() {
     latitude?: string;
     longitude?: string;
     offerId?: string;
+    selectedHelperId?: string;
+    selectedHelperName?: string;
+    assignmentMode?: 'DIRECT' | 'AUTOMATIC';
   }>();
+
+  const assignmentMode = params.assignmentMode === 'DIRECT' ? 'DIRECT' : 'AUTOMATIC';
+  const parsedSelectedHelperId = Number(params.selectedHelperId);
+  const selectedHelperId =
+    Number.isSafeInteger(parsedSelectedHelperId) && parsedSelectedHelperId > 0
+      ? parsedSelectedHelperId
+      : undefined;
+  const selectedHelperName = params.selectedHelperName?.trim() || undefined;
+  const isInvalidDirectSelection =
+    assignmentMode === 'DIRECT' &&
+    (selectedHelperId === undefined || !selectedHelperName);
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const whereSectionY = React.useRef(0);
 
@@ -131,7 +145,24 @@ export default function CustomerBookingScreen() {
 
   const minHours = formConfig ? Math.max(1, Number(formConfig.minimumHours) || 1) : 1;
 
+  const bookingSetupRequestIdRef = useRef(0);
+  const isBookingMountedRef = useRef(true);
+
+  useEffect(() => {
+    isBookingMountedRef.current = true;
+    return () => {
+      isBookingMountedRef.current = false;
+      bookingSetupRequestIdRef.current += 1;
+    };
+  }, []);
+
   const loadBookingSetup = useCallback(async () => {
+    const setupRequestId = ++bookingSetupRequestIdRef.current;
+    if (isInvalidDirectSelection) {
+      setLoadError('Invalid direct booking helper selection.');
+      setIsLoadingConfig(false);
+      return;
+    }
     setIsLoadingConfig(true);
     setLoadError('');
 
@@ -139,6 +170,9 @@ export default function CustomerBookingScreen() {
       let resolvedCategoryId = categoryId;
       if (!resolvedCategoryId) {
         const categories = await customerCatalogService.listCategories();
+        if (!isBookingMountedRef.current || setupRequestId !== bookingSetupRequestIdRef.current) {
+          return;
+        }
         const firstActive = categories.find((c) => c.active);
         if (!firstActive) {
           setLoadError('No active service categories found.');
@@ -151,9 +185,15 @@ export default function CustomerBookingScreen() {
 
       const [config, categoryTasks, addresses] = await Promise.all([
         customerCatalogService.getCategoryFormConfig(resolvedCategoryId),
-        customerCatalogService.listCategoryTasks(resolvedCategoryId),
+        customerCatalogService.listCategoryTasks(
+          resolvedCategoryId,
+          selectedHelperId
+        ),
         customerProfileService.listAddresses().catch(() => [] as CustomerAddress[]),
       ]);
+      if (!isBookingMountedRef.current || setupRequestId !== bookingSetupRequestIdRef.current) {
+        return;
+      }
 
       setFormConfig(config);
       setCategoryName(config.categoryName);
@@ -161,6 +201,14 @@ export default function CustomerBookingScreen() {
         categoryTasks,
         resolvedCategoryId
       );
+      if (selectedHelperId && activeTasks.length === 0) {
+        setTasks([]);
+        setSelectedTaskIds([]);
+        setLoadError(
+          'This helper has no eligible instant-booking tasks for this category.'
+        );
+        return;
+      }
       setTasks(activeTasks);
 
       const shouldApplyInitialTask = !hasAppliedInitialTask.current;
@@ -188,11 +236,15 @@ export default function CustomerBookingScreen() {
         setLongitude(String(defaultAddr.longitude));
       }
     } catch (error) {
-      setLoadError(parseApiError(error).userMessage);
+      if (isBookingMountedRef.current && setupRequestId === bookingSetupRequestIdRef.current) {
+        setLoadError(parseApiError(error).userMessage);
+      }
     } finally {
-      setIsLoadingConfig(false);
+      if (isBookingMountedRef.current && setupRequestId === bookingSetupRequestIdRef.current) {
+        setIsLoadingConfig(false);
+      }
     }
-  }, [categoryId, params.addressText, params.taskId]);
+  }, [categoryId, isInvalidDirectSelection, params.addressText, params.taskId, selectedHelperId]);
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -387,6 +439,17 @@ export default function CustomerBookingScreen() {
 
   useEffect(() => {
     const requestId = ++quoteRequestIdRef.current;
+    if (isInvalidDirectSelection) {
+      void Promise.resolve().then(() => {
+        if (requestId !== quoteRequestIdRef.current) return;
+        setQuoteState({
+          status: 'ERROR',
+          message: 'Invalid direct booking helper selection.',
+        });
+      });
+      return;
+    }
+
     if (!dynamicConfig || !dynamicDraft || !serviceAddress.trim()) {
       void Promise.resolve().then(() => {
         if (requestId !== quoteRequestIdRef.current) return;
@@ -407,11 +470,19 @@ export default function CustomerBookingScreen() {
 
     const quoteRequest: DynamicQuoteRequest = {
       bookingDraft: dynamicDraft,
-      bookingMode: bookingType === 'NOW' ? 'INSTANT' : 'SCHEDULED',
+      bookingMode:
+        assignmentMode === 'DIRECT'
+          ? 'INSTANT'
+          : bookingType === 'NOW'
+            ? 'INSTANT'
+            : 'SCHEDULED',
       addressText: serviceAddress.trim(),
       latitude: coords.latitude,
       longitude: coords.longitude,
       ...(selectedOfferId ? { offerId: selectedOfferId } : {}),
+      ...(assignmentMode === 'DIRECT' && selectedHelperId !== undefined
+        ? { assignmentMode: 'DIRECT', selectedHelperId }
+        : {}),
     };
 
     void Promise.resolve().then(() => {
@@ -421,6 +492,17 @@ export default function CustomerBookingScreen() {
         .createBookingQuote(quoteRequest)
         .then((quote) => {
           if (requestId !== quoteRequestIdRef.current) return;
+          if (
+            assignmentMode === 'DIRECT' &&
+            (quote.assignmentMode !== 'DIRECT' ||
+              quote.selectedHelperId !== selectedHelperId)
+          ) {
+            setQuoteState({
+              status: 'ERROR',
+              message: 'Returned quote does not match the selected helper.',
+            });
+            return;
+          }
           if (isQuoteExpired(quote)) {
             setQuoteState({ status: 'EXPIRED', quote });
           } else {
@@ -447,6 +529,9 @@ export default function CustomerBookingScreen() {
     scheduledDate,
     quoteRefreshNonce,
     selectedOfferId,
+    assignmentMode,
+    selectedHelperId,
+    isInvalidDirectSelection,
   ]);
 
   useEffect(() => {
@@ -492,7 +577,12 @@ export default function CustomerBookingScreen() {
         .evaluateOfferEligibility({
           categoryId,
           taskId,
-          bookingMode: bookingType === 'NOW' ? 'INSTANT' : 'SCHEDULED',
+          bookingMode:
+            assignmentMode === 'DIRECT'
+              ? 'INSTANT'
+              : bookingType === 'NOW'
+                ? 'INSTANT'
+                : 'SCHEDULED',
           quoteId: activeQuoteId,
         })
         .then((items) => {
@@ -507,7 +597,7 @@ export default function CustomerBookingScreen() {
           });
         });
     });
-  }, [quoteState, categoryId, selectedTaskIds, bookingType]);
+  }, [quoteState, categoryId, selectedTaskIds, bookingType, assignmentMode]);
 
   const handleConfirmBooking = async () => {
     if (dynamicConfig && dynamicDraft) {
@@ -543,6 +633,24 @@ export default function CustomerBookingScreen() {
       isConfirmingRef.current = true;
       setIsSubmitting(true);
       try {
+        const latestQuote = await customerBookingService.getBookingQuote(
+          activeQuote.quoteId
+        );
+        if (
+          latestQuote.quoteId !== activeQuote.quoteId ||
+          isQuoteExpired(latestQuote) ||
+          (assignmentMode === 'DIRECT' &&
+            (latestQuote.assignmentMode !== 'DIRECT' ||
+              latestQuote.selectedHelperId !== selectedHelperId))
+        ) {
+          confirmationAttemptRef.current = null;
+          platformAlert.show(
+            'Quote Unavailable',
+            'Your quote is no longer valid for this booking. Please refresh and try again.'
+          );
+          return;
+        }
+
         const confirmed = await customerBookingService.confirmDynamicBooking({
           quoteId: activeQuote.quoteId,
           idempotencyKey,
@@ -556,6 +664,12 @@ export default function CustomerBookingScreen() {
             service: categoryName,
             bookingType,
             address: serviceAddress.trim(),
+            ...(assignmentMode === 'DIRECT'
+              ? {
+                  assignmentMode: 'DIRECT',
+                  ...(selectedHelperName ? { selectedHelperName } : {}),
+                }
+              : {}),
           },
         });
       } catch (error) {
@@ -799,7 +913,12 @@ export default function CustomerBookingScreen() {
                 styles.bookingTypeButton,
                 bookingType === 'SCHEDULE' && styles.bookingTypeSelected,
               ]}
-              onPress={() => setBookingType('SCHEDULE')}
+              onPress={() => {
+                if (assignmentMode !== 'DIRECT') {
+                  setBookingType('SCHEDULE');
+                }
+              }}
+              disabled={assignmentMode === 'DIRECT'}
               accessibilityRole="radio"
               accessibilityState={{ checked: bookingType === 'SCHEDULE' }}
             >

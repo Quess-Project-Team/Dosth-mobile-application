@@ -144,6 +144,45 @@ export interface DeviceRegistrationRequest {
 // Public Helper Discovery & Reviews
 // ============================================================================
 
+export type PreviousHelperFilter = 'RECENT' | 'TOP_RATED' | 'AVAILABLE_NOW';
+
+export interface PreviousHelperEligibleTask {
+  taskId: number;
+  taskName: string;
+  configurationId: number;
+  schemaVersion: number;
+}
+
+export interface PreviousHelperEligibleCategory {
+  categoryId: number;
+  categoryName: string;
+  tasks: PreviousHelperEligibleTask[];
+}
+
+export interface PreviousHelperLastCompletedService {
+  categoryId: number;
+  categoryName: string;
+  taskIds: number[];
+  taskNames: string[];
+}
+
+export interface PreviousHelper {
+  id: number;
+  fullName: string;
+  profilePictureUrl: string | null;
+  profilePictureVersion: string | null;
+  ratingAverage: number | null;
+  ratingCount: number;
+  online: boolean;
+  gpsFresh: boolean;
+  bookingEligible: boolean;
+  eligibilityReasons: string[];
+  eligibleCategories: PreviousHelperEligibleCategory[];
+  lastBookingAt: string;
+  lastCompletedService: PreviousHelperLastCompletedService;
+  completedBookingCount: number;
+}
+
 export interface PublicHelper {
   id: number;
   fullName: string;

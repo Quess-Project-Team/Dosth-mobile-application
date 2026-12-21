@@ -13,6 +13,8 @@ import type {
   LocationValidationRequest,
   LocationValidationResponse,
   PageResponse,
+  PreviousHelper,
+  PreviousHelperFilter,
   PublicHelper,
   ServiceCategory,
 } from '../types/customer';
@@ -23,8 +25,28 @@ export const customerCatalogService = {
     return response.data;
   },
 
-  async listCategoryTasks(categoryId: number): Promise<CategoryTask[]> {
-    const response = await api.get<CategoryTask[]>(`/categories/${categoryId}/tasks`);
+  async listCategoryTasks(
+    categoryId: number,
+    helperId?: number
+  ): Promise<CategoryTask[]> {
+    const response = await api.get<CategoryTask[]>(
+      `/categories/${categoryId}/tasks`,
+      helperId !== undefined ? { params: { helperId } } : undefined
+    );
+    return response.data;
+  },
+
+  async getPreviousHelpers(
+    filter: PreviousHelperFilter = 'RECENT',
+    page = 0,
+    size = 20
+  ): Promise<PageResponse<PreviousHelper>> {
+    const response = await api.get<PageResponse<PreviousHelper>>(
+      '/customers/me/recent-helpers',
+      {
+        params: { filter, page, size },
+      }
+    );
     return response.data;
   },
 

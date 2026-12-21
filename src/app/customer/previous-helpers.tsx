@@ -1,7 +1,9 @@
-
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
+  Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   View,
@@ -9,24 +11,150 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 
-import { styles } from '../../styles/customer/previousHelpers.styles';
+import { API_BASE_URL } from '../../services/api';
+import { customerCatalogService } from '../../services/customerCatalogService';
+import type {
+  PreviousHelper,
+  PreviousHelperFilter,
+} from '../../types/customer';
+import { parseApiError } from '../../utils/apiError';
+import { resolveCatalogImageUrl } from '../../utils/catalogImageUrl';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
+import { platformAlert } from '../../utils/platformAlert';
+import { styles } from '../../styles/customer/previousHelpers.styles';
 
 type FilterOption = 'Recent' | 'Top Rated' | 'Available Now';
 
-const FILTERS: FilterOption[] = [
-  'Recent',
-  'Top Rated',
-  'Available Now',
+const FILTERS: { label: FilterOption; value: PreviousHelperFilter }[] = [
+  { label: 'Recent', value: 'RECENT' },
+  { label: 'Top Rated', value: 'TOP_RATED' },
+  { label: 'Available Now', value: 'AVAILABLE_NOW' },
 ];
+
+const PAGE_SIZE = 20;
+
+function getAvailabilityLabel(helper: PreviousHelper): string {
+  if (helper.bookingEligible) {
+    return 'Online · Available Now';
+  }
+  if (!helper.online) {
+    return 'Offline';
+  }
+  if (!helper.gpsFresh) {
+    return 'Online · Location Stale';
+  }
+  if (helper.eligibilityReasons.length > 0) {
+    return `Unavailable (${helper.eligibilityReasons[0]})`;
+  }
+  return 'Online · Currently Unavailable';
+}
 
 export default function PreviousHelpersScreen() {
   const [selectedFilter, setSelectedFilter] =
-    useState<FilterOption>('Recent');
+    useState<PreviousHelperFilter>('RECENT');
+  const [helpers, setHelpers] = useState<PreviousHelper[]>([]);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [totalElements, setTotalElements] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [isAvailabilityStale, setIsAvailabilityStale] = useState(false);
+  const [failedAvatarUris, setFailedAvatarUris] = useState<Record<string, boolean>>({});
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const requestIdRef = useRef(0);
+  const loadingMoreRequestIdRef = useRef<number | null>(null);
+  const isNavigatingRef = useRef(false);
+
+  const fetchHelpers = useCallback(
+    async (
+      filter: PreviousHelperFilter,
+      targetPage: number,
+      mode: 'initial' | 'refresh' | 'more'
+    ) => {
+      if (mode === 'more') {
+        if (loadingMoreRequestIdRef.current !== null) return;
+      }
+      const requestId = ++requestIdRef.current;
+      if (mode === 'more') {
+        loadingMoreRequestIdRef.current = requestId;
+      }
+
+      if (mode === 'initial') {
+        setIsLoading(true);
+        setErrorMessage('');
+      } else if (mode === 'refresh') {
+        setIsRefreshing(true);
+        setErrorMessage('');
+      } else {
+        setIsLoadingMore(true);
+      }
+
+      try {
+        const result = await customerCatalogService.getPreviousHelpers(
+          filter,
+          targetPage,
+          PAGE_SIZE
+        );
+        if (requestId !== requestIdRef.current) return;
+
+        setPage(result.page);
+        setHasMore(!result.last);
+        setTotalElements(result.totalElements);
+
+        if (targetPage === 0) {
+          setIsAvailabilityStale(false);
+          setHelpers(result.content);
+        } else {
+          setHelpers((prev) => {
+            const seen = new Set(prev.map((item) => item.id));
+            const next = result.content.filter((item) => !seen.has(item.id));
+            return [...prev, ...next];
+          });
+        }
+      } catch (error) {
+        if (requestId !== requestIdRef.current) return;
+        if (mode === 'refresh') {
+          setIsAvailabilityStale(true);
+        }
+        setErrorMessage(parseApiError(error).userMessage);
+      } finally {
+        if (loadingMoreRequestIdRef.current === requestId) {
+          loadingMoreRequestIdRef.current = null;
+        }
+        if (requestId === requestIdRef.current) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+          setIsLoadingMore(false);
+        }
+      }
+    },
+    []
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      isNavigatingRef.current = false;
+      void fetchHelpers(selectedFilter, 0, 'initial');
+      return () => {
+        requestIdRef.current += 1;
+        loadingMoreRequestIdRef.current = null;
+      };
+    }, [fetchHelpers, selectedFilter])
+  );
+
+  const handleFilterChange = (nextFilter: PreviousHelperFilter) => {
+    if (nextFilter === selectedFilter) return;
+    setSelectedFilter(nextFilter);
+    setPage(0);
+    setHasMore(false);
+  };
 
   const handleBack = () => {
+    isNavigatingRef.current = true;
     releaseNavigationFocus();
 
     if (router.canGoBack()) {
@@ -37,8 +165,47 @@ export default function PreviousHelpersScreen() {
   };
 
   const handleExploreServices = () => {
+    isNavigatingRef.current = true;
     releaseNavigationFocus();
     router.replace('/customer/(tabs)');
+  };
+
+  const handleBookAgain = (helper: PreviousHelper) => {
+    if (isNavigatingRef.current || !helper.bookingEligible || isAvailabilityStale) return;
+
+    const preferredCategory = helper.eligibleCategories.find(
+      (cat) => cat.categoryId === helper.lastCompletedService.categoryId && cat.tasks.length > 0
+    );
+    const preferredTask = preferredCategory?.tasks.find((t) =>
+      helper.lastCompletedService.taskIds.includes(t.taskId)
+    );
+
+    const fallbackCategory = helper.eligibleCategories.find(
+      (cat) => cat.tasks.length > 0
+    );
+    const chosenCategory = preferredCategory ?? fallbackCategory;
+    const chosenTask = preferredTask ?? chosenCategory?.tasks[0];
+
+    if (!chosenCategory || !chosenTask) {
+      platformAlert.show(
+        'Unavailable',
+        'This helper currently has no eligible services for direct booking.'
+      );
+      return;
+    }
+
+    isNavigatingRef.current = true;
+    releaseNavigationFocus();
+    router.push({
+      pathname: '/customer/booking',
+      params: {
+        categoryId: String(chosenCategory.categoryId),
+        taskId: String(chosenTask.taskId),
+        selectedHelperId: String(helper.id),
+        selectedHelperName: helper.fullName,
+        assignmentMode: 'DIRECT',
+      },
+    });
   };
 
   return (
@@ -53,6 +220,12 @@ export default function PreviousHelpersScreen() {
           style={styles.scrollView}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={() => void fetchHelpers(selectedFilter, 0, 'refresh')}
+            />
+          }
         >
           {/* Header */}
           <View style={styles.headingRow}>
@@ -83,19 +256,19 @@ export default function PreviousHelpersScreen() {
           {/* Filter buttons */}
           <View style={styles.filters}>
             {FILTERS.map((filter) => {
-              const selected = selectedFilter === filter;
+              const selected = selectedFilter === filter.value;
 
               return (
                 <Pressable
-                  key={filter}
-                  onPress={() => setSelectedFilter(filter)}
+                  key={filter.value}
+                  onPress={() => handleFilterChange(filter.value)}
                   style={[
                     styles.filterButton,
                     selected && styles.filterSelected,
                   ]}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  accessibilityLabel={`Filter by ${filter}`}
+                  accessibilityLabel={`Filter by ${filter.label}`}
                 >
                   <Text
                     style={[
@@ -103,7 +276,7 @@ export default function PreviousHelpersScreen() {
                       selected && styles.filterSelectedText,
                     ]}
                   >
-                    {filter}
+                    {filter.label}
                   </Text>
                 </Pressable>
               );
@@ -115,41 +288,221 @@ export default function PreviousHelpersScreen() {
             Your Previously Booked Helpers
           </Text>
 
-          {/* Empty state until backend integration */}
-          <View style={styles.stateBox}>
-            <Ionicons
-              name="people-outline"
-              size={48}
-              color="#A78BCE"
-            />
+          {isLoading ? (
+            <View style={styles.stateBox}>
+              <ActivityIndicator size="large" color="#392276" />
+              <Text style={styles.emptyDescription}>
+                Loading previous helpers...
+              </Text>
+            </View>
+          ) : errorMessage && helpers.length === 0 ? (
+            <View style={styles.stateBox}>
+              <Ionicons
+                name="alert-circle-outline"
+                size={44}
+                color="#B91C1C"
+              />
+              <Text style={styles.emptyTitle}>
+                Could not load helpers
+              </Text>
+              <Text style={styles.emptyDescription}>
+                {errorMessage}
+              </Text>
+              <Pressable
+                onPress={() => void fetchHelpers(selectedFilter, 0, 'initial')}
+                style={styles.exploreButton}
+                accessibilityRole="button"
+                accessibilityLabel="Retry"
+              >
+                <Text style={styles.exploreButtonText}>Retry</Text>
+              </Pressable>
+            </View>
+          ) : helpers.length === 0 ? (
+            <View style={styles.stateBox}>
+              <Ionicons
+                name="people-outline"
+                size={48}
+                color="#A78BCE"
+              />
 
-            <Text style={styles.emptyTitle}>
-              No previous helpers yet
-            </Text>
-
-            <Text style={styles.emptyDescription}>
-              Your previously booked helpers will appear here.
-              Book a service to get started.
-            </Text>
-
-            {/* Explore services */}
-            <Pressable
-              onPress={handleExploreServices}
-              style={styles.exploreButton}
-              accessibilityRole="button"
-              accessibilityLabel="Explore Services"
-            >
-              <Text style={styles.exploreButtonText}>
-                Explore Services
+              <Text style={styles.emptyTitle}>
+                {selectedFilter === 'RECENT' && totalElements === 0
+                  ? 'No previous helpers yet'
+                  : 'No matching helpers'}
               </Text>
 
-              <Ionicons
-                name="arrow-forward"
-                size={17}
-                color="#FFFFFF"
-              />
-            </Pressable>
-          </View>
+              <Text style={styles.emptyDescription}>
+                {selectedFilter === 'AVAILABLE_NOW'
+                  ? 'None of your previous helpers are currently available for instant booking.'
+                  : 'Your previously booked helpers will appear here. Book a service to get started.'}
+              </Text>
+
+              <Pressable
+                onPress={handleExploreServices}
+                style={styles.exploreButton}
+                accessibilityRole="button"
+                accessibilityLabel="Explore Services"
+              >
+                <Text style={styles.exploreButtonText}>
+                  Explore Services
+                </Text>
+
+                <Ionicons
+                  name="arrow-forward"
+                  size={17}
+                  color="#FFFFFF"
+                />
+              </Pressable>
+            </View>
+          ) : (
+            <View style={{ gap: 12 }}>
+              {errorMessage ? (
+                <View
+                  style={{
+                    backgroundColor: '#FEF2F2',
+                    borderRadius: 12,
+                    padding: 12,
+                    borderWidth: 1,
+                    borderColor: '#FECACA',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                  }}
+                >
+                  <Text style={{ flex: 1, fontSize: 13, color: '#991B1B' }}>
+                    {errorMessage}
+                  </Text>
+                  <Pressable
+                    onPress={() => void fetchHelpers(selectedFilter, 0, 'refresh')}
+                    accessibilityRole="button"
+                    accessibilityLabel="Retry refresh"
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#991B1B' }}>
+                      Retry
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
+
+              {helpers.map((helper) => {
+                const avatarUri = resolveCatalogImageUrl(
+                  helper.profilePictureUrl,
+                  API_BASE_URL
+                );
+                const canBook = helper.bookingEligible && !isAvailabilityStale;
+                const availabilityText = isAvailabilityStale
+                  ? 'Availability unverified · Refresh to check'
+                  : getAvailabilityLabel(helper);
+
+                return (
+                  <View
+                    key={helper.id}
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      borderRadius: 14,
+                      padding: 14,
+                      borderWidth: 1,
+                      borderColor: '#E8E0F5',
+                      gap: 10,
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      {avatarUri && !failedAvatarUris[avatarUri] ? (
+                        <Image
+                          source={{ uri: avatarUri }}
+                          style={{ width: 48, height: 48, borderRadius: 24 }}
+                          resizeMode="cover"
+                          onError={() =>
+                            setFailedAvatarUris((prev) =>
+                              prev[avatarUri] ? prev : { ...prev, [avatarUri]: true }
+                            )
+                          }
+                        />
+                      ) : (
+                        <View
+                          style={{
+                            width: 48,
+                            height: 48,
+                            borderRadius: 24,
+                            backgroundColor: '#EDE9FE',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Ionicons name="person" size={22} color="#392276" />
+                        </View>
+                      )}
+
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 16, fontWeight: '700', color: '#1F1635' }}>
+                          {helper.fullName}
+                        </Text>
+                        <Text style={{ fontSize: 13, color: '#6B7280' }}>
+                          {helper.ratingAverage != null
+                            ? `★ ${helper.ratingAverage.toFixed(1)} (${helper.ratingCount})`
+                            : 'No ratings yet'}{' '}
+                          · {helper.completedBookingCount} bookings
+                        </Text>
+                        <Text
+                          style={{
+                            fontSize: 12,
+                            fontWeight: '600',
+                            color: canBook ? '#15803D' : '#6B7280',
+                            marginTop: 2,
+                          }}
+                        >
+                          {availabilityText}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <Text style={{ fontSize: 13, color: '#4B5563' }}>
+                      Last service: {helper.lastCompletedService.categoryName}
+                      {helper.lastCompletedService.taskNames.length > 0
+                        ? ` (${helper.lastCompletedService.taskNames.join(', ')})`
+                        : ''}{' '}
+                      · {new Date(helper.lastBookingAt).toLocaleDateString()}
+                    </Text>
+
+                    <Pressable
+                      onPress={() => handleBookAgain(helper)}
+                      disabled={!canBook}
+                      style={[
+                        styles.exploreButton,
+                        !canBook && { opacity: 0.45 },
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Book ${helper.fullName} again`}
+                      accessibilityState={{ disabled: !canBook }}
+                    >
+                      <Text style={styles.exploreButtonText}>
+                        {canBook ? 'Book Again' : 'Unavailable'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                );
+              })}
+
+              {hasMore ? (
+                <Pressable
+                  onPress={() => {
+                    if (!isLoadingMore) {
+                      void fetchHelpers(selectedFilter, page + 1, 'more');
+                    }
+                  }}
+                  disabled={isLoadingMore}
+                  style={styles.exploreButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Load more helpers"
+                >
+                  <Text style={styles.exploreButtonText}>
+                    {isLoadingMore ? 'Loading...' : 'Load More'}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          )}
         </ScrollView>
       </View>
     </SafeAreaView>
