@@ -13,6 +13,8 @@ export interface DynamicQuoteRequest {
   addressText: string;
   latitude: number;
   longitude: number;
+  assignmentMode?: 'AUTOMATIC' | 'DIRECT';
+  selectedHelperId?: number;
   scheduledAt?: string;
   offerId?: string;
 }
@@ -63,6 +65,8 @@ export interface DynamicBookingQuote {
 
   categoryId: number;
   taskId: number;
+  assignmentMode: 'AUTOMATIC' | 'DIRECT';
+  selectedHelperId: number | null;
 
   pricingModel: ServicePricingModel;
   bookingMode: BookingMode;
