@@ -621,6 +621,88 @@ export default function CustomerHomeScreen() {
               }}
             />
           )}
+
+          {!isSearching && categories.length > 0 && (
+            <>
+              <View style={styles.sectionBlock}>
+                <Text style={styles.sectionHeaderTitle}>Running Promotions</Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.promoScrollContent}
+                >
+                  {categories.slice(0, 3).map((cat) => (
+                    <Pressable
+                      key={`promo-${cat.id}`}
+                      style={styles.promoCard}
+                      onPress={() => setSelectedCategory(cat)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Explore ${cat.name}`}
+                    >
+                      <View style={styles.promoBadge}>
+                        <Text style={styles.promoBadgeText}>Featured Service</Text>
+                      </View>
+                      <Text style={styles.promoTitle} numberOfLines={1}>
+                        {cat.name}
+                      </Text>
+                      <Text style={styles.promoDesc} numberOfLines={2}>
+                        {cat.description || `Starting from ₹${cat.startingHourlyRate}/hr`}
+                      </Text>
+                      <View style={styles.promoCtaRow}>
+                        <Text style={styles.promoCtaText}>Book Now</Text>
+                        <Ionicons name="arrow-forward" size={14} color="#5B21B6" />
+                      </View>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+
+              <View style={styles.sectionBlock}>
+                <Text style={styles.sectionHeaderTitle}>In the Spotlight</Text>
+                <Pressable
+                  style={styles.spotlightCard}
+                  onPress={() => setSelectedCategory(categories[0])}
+                  accessibilityRole="button"
+                  accessibilityLabel={`In the spotlight: ${categories[0].name}`}
+                >
+                  <View style={styles.spotlightContent}>
+                    <Text style={styles.spotlightTitle}>{categories[0].name}</Text>
+                    <Text style={styles.spotlightDesc} numberOfLines={2}>
+                      {categories[0].description ||
+                        `Verified helpers starting at ₹${categories[0].startingHourlyRate}/hr.`}
+                    </Text>
+                    <View style={styles.spotlightCta}>
+                      <Text style={styles.spotlightCtaText}>Explore Service</Text>
+                    </View>
+                  </View>
+                  <Ionicons name="sparkles" size={40} color="#7C3AED" />
+                </Pressable>
+              </View>
+
+              <View style={styles.finalBanner}>
+                <View style={styles.finalBannerTextCol}>
+                  <Text style={styles.finalBannerBrand}>MyDosth</Text>
+                  <Text style={styles.finalBannerTitle}>
+                    Elevating everyday living
+                  </Text>
+                  <Text style={styles.finalBannerSubtitle}>
+                    Trusted helpers for a cleaner, safer and happier home.
+                  </Text>
+                  <Pressable
+                    style={styles.finalBannerCta}
+                    onPress={scrollToServices}
+                    accessibilityRole="button"
+                    accessibilityLabel="Book a Service"
+                  >
+                    <Text style={styles.finalBannerCtaText}>Book a Service</Text>
+                  </Pressable>
+                </View>
+                <View style={styles.finalBannerArt}>
+                  <Ionicons name="home" size={48} color="#FFFFFF" />
+                </View>
+              </View>
+            </>
+          )}
         </BlurTargetView>
       </ScrollView>
 
