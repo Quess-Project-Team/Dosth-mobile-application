@@ -12,6 +12,8 @@ import { useFocusEffect } from 'expo-router';
 
 import WeeklyEarningsCard from '../../../components/helper/earnings/WeeklyEarningsCard';
 import RecentJobCard from '../../../components/helper/earnings/RecentJobCard';
+import DisputeStatusBanner from '../../../components/common/DisputeStatusBanner';
+import ReportProblemModal from '../../../components/common/ReportProblemModal';
 import type { DailyEarning } from '../../../components/helper/earnings/EarningsChart';
 
 import { helperService } from '../../../services/helperService';
@@ -32,6 +34,8 @@ export default function HelperEarningsScreen() {
   const [earnings, setEarnings] = useState<HelperEarningsResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  const [selectedDisputeBookingId, setSelectedDisputeBookingId] = useState<number | null>(null);
+  const [disputeRefreshTrigger, setDisputeRefreshTrigger] = useState(0);
 
   const requestIdRef = useRef(0);
 
@@ -167,18 +171,31 @@ export default function HelperEarningsScreen() {
             ) : (
               <View style={styles.jobsList}>
                 {entries.map((entry) => (
-                  <RecentJobCard
-                    key={entry.id}
-                    service={`Booking #${entry.bookingId}`}
-                    date={new Date(entry.createdAt).toLocaleDateString()}
-                    amount={Number(entry.amount || 0)}
-                    duration={entry.entryType || 'HELPER_EARNING'}
-                    paymentStatus={
-                      entry.paymentStatus === 'SUCCESS' || entry.paymentStatus === 'PAID'
-                        ? 'Paid'
-                        : 'Awaiting payment'
-                    }
-                  />
+                  <View key={entry.id} style={styles.entryWrapper}>
+                    <RecentJobCard
+                      service={`Booking #${entry.bookingId}`}
+                      date={new Date(entry.createdAt).toLocaleDateString()}
+                      amount={Number(entry.amount || 0)}
+                      duration={entry.entryType || 'HELPER_EARNING'}
+                      paymentStatus={
+                        entry.paymentStatus === 'SUCCESS' || entry.paymentStatus === 'PAID'
+                          ? 'Paid'
+                          : 'Awaiting payment'
+                      }
+                    />
+                    <DisputeStatusBanner
+                      bookingId={entry.bookingId}
+                      fetchDisputes={helperService.getDisputes}
+                      refreshTrigger={disputeRefreshTrigger}
+                    />
+                    <Pressable
+                      style={styles.reportLinkButton}
+                      onPress={() => setSelectedDisputeBookingId(entry.bookingId)}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.reportLinkText}>Report a Problem</Text>
+                    </Pressable>
+                  </View>
                 ))}
               </View>
             )}
@@ -200,6 +217,25 @@ export default function HelperEarningsScreen() {
           </View>
         </>
       )}
+
+      <ReportProblemModal
+        visible={selectedDisputeBookingId !== null}
+        bookingId={selectedDisputeBookingId ?? 0}
+        onClose={() => setSelectedDisputeBookingId(null)}
+        onSubmit={async ({ category, description }) => {
+          if (!selectedDisputeBookingId) {
+            throw new Error('No booking selected.');
+          }
+          await helperService.raiseDispute(
+            selectedDisputeBookingId,
+            description,
+            category
+          );
+        }}
+        onSubmitted={() => {
+          setDisputeRefreshTrigger((prev) => prev + 1);
+        }}
+      />
     </ScrollView>
   );
 }
@@ -361,5 +397,18 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.sm,
     lineHeight: 20,
+  },
+  entryWrapper: {
+    gap: SPACING.xs,
+  },
+  reportLinkButton: {
+    alignSelf: 'flex-end',
+    paddingVertical: 4,
+    paddingHorizontal: SPACING.xs,
+  },
+  reportLinkText: {
+    fontSize: FONT_SIZE.xs,
+    fontWeight: FONT_WEIGHT.semibold,
+    color: COLORS.primary,
   },
 });

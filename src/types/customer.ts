@@ -344,9 +344,7 @@ export interface CustomerRatingRequest {
   comment?: string;
 }
 
-export interface CustomerDisputeRequest {
-  description: string;
-}
+export type CustomerDisputeRequest = import('./dispute').CreateDisputeRequest;
 
 // ============================================================================
 // Billing & Payments

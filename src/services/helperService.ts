@@ -1,6 +1,11 @@
 import { Platform } from 'react-native';
 import api from './api';
 import type { ProfilePictureUploadResponse } from '../types/customer';
+import type {
+  CreateDisputeRequest,
+  DisputeCategory,
+  DisputeItem,
+} from '../types/dispute';
 import type { ProfilePictureFile } from './customerProfileService';
 import type {
   HelperAvailability,
@@ -196,8 +201,23 @@ export const helperService = {
     });
   },
 
-  async raiseDispute(bookingId: number, description: string): Promise<void> {
-    await api.post(`/bookings/${bookingId}/disputes`, { description });
+  async raiseDispute(
+    bookingId: number,
+    description: string,
+    category: DisputeCategory = 'GENERAL'
+  ): Promise<void> {
+    const payload: CreateDisputeRequest = { description, category };
+    await api.post<void>(`/bookings/${bookingId}/disputes`, payload);
+  },
+
+  async getDisputes(bookingId: number): Promise<DisputeItem[]> {
+    const response = await api.get<DisputeItem[]>(
+      `/bookings/${bookingId}/disputes`
+    );
+    if (!Array.isArray(response.data)) {
+      throw new Error('Invalid dispute list response.');
+    }
+    return response.data;
   },
 
   async getAvailabilityWindows(): Promise<HelperAvailabilityWindow[]> {

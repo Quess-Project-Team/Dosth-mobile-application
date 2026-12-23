@@ -1,14 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
@@ -16,7 +12,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
-import AppButton from '../../components/common/AppButton';
+import DisputeStatusBanner from '../../components/common/DisputeStatusBanner';
+import ReportProblemModal from '../../components/common/ReportProblemModal';
 import { customerBookingService } from '../../services/customerBookingService';
 import type {
   CustomerBookingDetail,
@@ -26,9 +23,8 @@ import type {
 import { parseApiError } from '../../utils/apiError';
 import { platformAlert } from '../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
-import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
+import { COLORS, SPACING } from '../../constants/theme';
 import { styles } from '../../styles/customer/customerActiveJob.styles';
-import AppDialogHost from '../../components/common/AppDialogHost';
 
 function formatElapsed(minutes: number): string {
   const hrs = Math.floor(minutes / 60);
@@ -47,8 +43,8 @@ export default function ActiveJobScreen() {
   const [isDecidingOvertime, setIsDecidingOvertime] = useState(false);
 
   const [disputeModalVisible, setDisputeModalVisible] = useState(false);
-  const [disputeText, setDisputeText] = useState('');
-  const [isSubmittingDispute, setIsSubmittingDispute] = useState(false);
+  const [disputeRefreshTrigger, setDisputeRefreshTrigger] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const hasNavigatedRef = useRef(false);
   const hasShownErrorRef = useRef(false);
 
@@ -123,7 +119,11 @@ export default function ActiveJobScreen() {
   );
 
   useEffect(() => {
-    void loadJobState(false);
+    const run = async () => {
+      await loadJobState(false);
+    };
+    void run();
+
     if (!Number.isFinite(bookingId) || bookingId <= 0) return;
 
     const timer = setInterval(() => {
@@ -131,6 +131,24 @@ export default function ActiveJobScreen() {
     }, 10000);
     return () => clearInterval(timer);
   }, [bookingId, loadJobState]);
+
+  const isJobEnded =
+    booking?.status === 'COMPLETED' ||
+    booking?.status === 'PAID' ||
+    booking?.status === 'CANCELLED' ||
+    booking?.status === 'NO_HELPER';
+
+  useEffect(() => {
+    if (!Number.isFinite(bookingId) || bookingId <= 0 || isJobEnded) {
+      return;
+    }
+
+    const tick = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+
+    return () => clearInterval(tick);
+  }, [bookingId, isJobEnded]);
 
   const handleOvertimeDecision = async (approve: boolean) => {
     if (!Number.isFinite(bookingId) || isDecidingOvertime) return;
@@ -149,26 +167,6 @@ export default function ActiveJobScreen() {
       platformAlert.error('Action Failed', parseApiError(error).userMessage);
     } finally {
       setIsDecidingOvertime(false);
-    }
-  };
-
-  const handleSubmitDispute = async () => {
-    if (!Number.isFinite(bookingId) || isSubmittingDispute) return;
-    if (!disputeText.trim()) {
-      platformAlert.warning('Description required', 'Please describe the issue.');
-      return;
-    }
-
-    setIsSubmittingDispute(true);
-    try {
-      await customerBookingService.createDispute(bookingId, disputeText.trim());
-      setDisputeModalVisible(false);
-      setDisputeText('');
-      platformAlert.success('Dispute Submitted', 'Our support team will review your report.');
-    } catch (error) {
-      platformAlert.error('Unable to Report', parseApiError(error).userMessage);
-    } finally {
-      setIsSubmittingDispute(false);
     }
   };
 
@@ -191,8 +189,40 @@ export default function ActiveJobScreen() {
     .slice(0, 2)
     .toUpperCase() || 'H';
 
-  const startedAtText = session?.startedAt || booking?.startedAt;
-  const elapsedMinutes = session?.elapsedMinutes ?? 0;
+  const isCurrentBooking = booking?.id === bookingId;
+  const sessionRecord = isCurrentBooking
+    ? (session as
+        | (CustomerJobSession & {
+            started_at?: string | null;
+            elapsed_minutes?: number | null;
+          })
+        | null)
+    : null;
+  const bookingRecord = isCurrentBooking
+    ? (booking as
+        | (CustomerBookingDetail & {
+            started_at?: string | null;
+          })
+        | null)
+    : null;
+
+  const startedAtText =
+    sessionRecord?.startedAt ||
+    sessionRecord?.started_at ||
+    bookingRecord?.startedAt ||
+    bookingRecord?.started_at ||
+    null;
+
+  const startedAtMs = startedAtText ? Date.parse(startedAtText) : NaN;
+  const backendElapsedRaw =
+    sessionRecord?.elapsedMinutes ?? sessionRecord?.elapsed_minutes ?? 0;
+  const backendElapsedMinutes = Number.isFinite(backendElapsedRaw)
+    ? Math.max(0, Math.floor(backendElapsedRaw))
+    : 0;
+
+  const elapsedMinutes = Number.isFinite(startedAtMs)
+    ? Math.max(0, Math.floor((nowMs - startedAtMs) / 60000))
+    : backendElapsedMinutes;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -302,6 +332,13 @@ export default function ActiveJobScreen() {
           <Text style={styles.previewButtonText}>Refresh job status</Text>
         </Pressable>
 
+        <DisputeStatusBanner
+          bookingId={bookingId}
+          fetchDisputes={customerBookingService.getDisputes}
+          refreshTrigger={disputeRefreshTrigger}
+          isActiveJob
+        />
+
         <Pressable
           style={styles.reportButton}
           onPress={() => setDisputeModalVisible(true)}
@@ -311,43 +348,21 @@ export default function ActiveJobScreen() {
         </Pressable>
       </View>
 
-      <Modal
+      <ReportProblemModal
         visible={disputeModalVisible}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setDisputeModalVisible(false)}
-      >
-        <KeyboardAvoidingView
-          style={localStyles.modalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={localStyles.modalSheet}>
-            <Text style={localStyles.modalTitle}>Report a problem</Text>
-            <TextInput
-              style={localStyles.disputeInput}
-              placeholder="Describe the issue with this booking..."
-              multiline
-              value={disputeText}
-              onChangeText={setDisputeText}
-              maxLength={2000}
-            />
-            <AppButton
-              title="Submit report"
-              onPress={() => void handleSubmitDispute()}
-              loading={isSubmittingDispute}
-              disabled={isSubmittingDispute}
-              fullWidth
-            />
-            <Pressable
-              onPress={() => setDisputeModalVisible(false)}
-              style={localStyles.cancelLink}
-            >
-              <Text style={localStyles.cancelText}>Close</Text>
-            </Pressable>
-          </View>
-        </KeyboardAvoidingView>
-        <AppDialogHost />
-      </Modal>
+        bookingId={bookingId}
+        onClose={() => setDisputeModalVisible(false)}
+        onSubmit={async ({ category, description }) => {
+          await customerBookingService.createDispute(
+            bookingId,
+            description,
+            category
+          );
+        }}
+        onSubmitted={() => {
+          setDisputeRefreshTrigger((prev) => prev + 1);
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -362,39 +377,5 @@ const localStyles = StyleSheet.create({
   stateText: {
     color: COLORS.textSecondary,
     fontSize: 14,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: COLORS.overlay,
-    justifyContent: 'flex-end',
-  },
-  modalSheet: {
-    backgroundColor: COLORS.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: SPACING.lg,
-    gap: SPACING.md,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  disputeInput: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.md,
-    padding: SPACING.md,
-    minHeight: 100,
-    textAlignVertical: 'top',
-    color: COLORS.text,
-  },
-  cancelLink: {
-    alignItems: 'center',
-    paddingVertical: SPACING.sm,
-  },
-  cancelText: {
-    color: COLORS.textSecondary,
-    fontWeight: '600',
   },
 });

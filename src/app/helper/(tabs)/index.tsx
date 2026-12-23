@@ -709,10 +709,15 @@ export default function HelperHomeScreen() {
               await helperService.requestOvertime(activeBooking.id, mins);
             }
           }}
-          onReportDispute={async (desc) => {
-            if (activeBooking) {
-              await helperService.raiseDispute(activeBooking.id, desc);
+          onReportDispute={async ({ category, description }) => {
+            if (!activeBooking) {
+              throw new Error('No active booking selected.');
             }
+            await helperService.raiseDispute(
+              activeBooking.id,
+              description,
+              category
+            );
           }}
         />
         <AppDialogHost />
