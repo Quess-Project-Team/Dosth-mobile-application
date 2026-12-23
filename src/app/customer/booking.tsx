@@ -600,6 +600,14 @@ export default function CustomerBookingScreen() {
   }, [quoteState, categoryId, selectedTaskIds, bookingType, assignmentMode]);
 
   const handleConfirmBooking = async () => {
+    if (assignmentMode === 'DIRECT' && (isInvalidDirectSelection || !dynamicConfig || !dynamicDraft)) {
+      platformAlert.show(
+        'Direct Booking Unavailable',
+        'Direct booking requires a valid helper selection, service configuration, and quote.'
+      );
+      return;
+    }
+
     if (dynamicConfig && dynamicDraft) {
       if (isConfirmingRef.current) {
         return;
@@ -611,7 +619,13 @@ export default function CustomerBookingScreen() {
         return;
       }
 
-      if (quoteState.status !== 'READY' || isQuoteExpired(quoteState.quote)) {
+      if (
+        quoteState.status !== 'READY' ||
+        isQuoteExpired(quoteState.quote) ||
+        (assignmentMode === 'DIRECT' &&
+          (quoteState.quote.assignmentMode !== 'DIRECT' ||
+            quoteState.quote.selectedHelperId !== selectedHelperId))
+      ) {
         platformAlert.show(
           'Quote Required',
           'Please wait for a valid quote before confirming your booking.'
