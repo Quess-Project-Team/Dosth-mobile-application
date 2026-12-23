@@ -9,6 +9,8 @@ import type {
 import type {
   CategoryFormConfig,
   CategoryTask,
+  EligibleHelper,
+  EligibleHelperDiscoveryParams,
   HelperReview,
   LocationValidationRequest,
   LocationValidationResponse,
@@ -81,6 +83,41 @@ export const customerCatalogService = {
         size: params?.size ?? 20,
       },
     });
+    return response.data;
+  },
+
+  async discoverEligibleHelpers(
+    params: EligibleHelperDiscoveryParams,
+    options?: { signal?: AbortSignal }
+  ): Promise<PageResponse<EligibleHelper>> {
+    const { categoryId, taskId, latitude, longitude, page = 0, size = 20 } = params;
+
+    if (!Number.isSafeInteger(categoryId) || categoryId <= 0) {
+      throw new Error('Valid categoryId is required.');
+    }
+    if (!Number.isSafeInteger(taskId) || taskId <= 0) {
+      throw new Error('Valid taskId is required.');
+    }
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+      throw new Error('Valid latitude between -90 and 90 is required.');
+    }
+    if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+      throw new Error('Valid longitude between -180 and 180 is required.');
+    }
+    if (!Number.isSafeInteger(page) || page < 0) {
+      throw new Error('Valid non-negative page is required.');
+    }
+    if (!Number.isSafeInteger(size) || size < 1 || size > 100) {
+      throw new Error('Valid size between 1 and 100 is required.');
+    }
+
+    const response = await api.get<PageResponse<EligibleHelper>>(
+      '/customers/me/eligible-helpers',
+      {
+        params: { categoryId, taskId, latitude, longitude, page, size },
+        signal: options?.signal,
+      }
+    );
     return response.data;
   },
 
