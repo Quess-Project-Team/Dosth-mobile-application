@@ -99,7 +99,10 @@ export default function CustomerActivityScreen() {
   }, [isActive]);
 
   useEffect(() => {
-    void loadBookings();
+    const run = async () => {
+      await loadBookings();
+    };
+    void run();
   }, [loadBookings]);
 
   const handleOpenBooking = (item: CustomerBookingDetail) => {
@@ -259,6 +262,34 @@ export default function CustomerActivityScreen() {
                       ₹{item.estimateAmount}
                     </Text>
                   </View>
+
+                  {!isActive &&
+                  (item.status === 'COMPLETED' ||
+                    item.status === 'PAID' ||
+                    item.status === 'CANCELLED') &&
+                  item.helperId ? (
+                    <Pressable
+                      style={localStyles.rebookBtn}
+                      onPress={(event) => {
+                        event.stopPropagation?.();
+                        releaseNavigationFocus();
+                        router.push({
+                          pathname: '/customer/previous-helpers',
+                          params: {
+                            bookingId: String(item.id),
+                            selectedHelperId: String(item.helperId),
+                            selectedHelperName: item.helperName || '',
+                            categoryId: String(item.categoryId),
+                            categoryName: item.categoryName,
+                          },
+                        });
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Rebook ${item.helperName || 'helper'}`}
+                    >
+                      <Text style={localStyles.rebookBtnText}>Rebook Helper</Text>
+                    </Pressable>
+                  ) : null}
                 </Pressable>
               );
             })}
@@ -274,6 +305,19 @@ const localStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  rebookBtn: {
+    marginTop: SPACING.sm,
+    alignSelf: 'flex-start',
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: COLORS.primaryMuted,
+  },
+  rebookBtnText: {
+    color: COLORS.primary,
+    fontSize: 12,
+    fontWeight: '700',
   },
   errorText: {
     color: COLORS.error,
