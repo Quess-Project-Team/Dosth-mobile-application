@@ -34,10 +34,10 @@ import { platformAlert } from '../../utils/platformAlert';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
 import CustomerAddressModal from '../../components/customer/address';
 import DynamicBookingForm from '../../components/customer/booking/DynamicBookingForm';
-import DynamicQuoteStatus from '../../components/customer/booking/DynamicQuoteStatus';
-import DynamicPriceBreakdown from '../../components/customer/booking/DynamicPriceBreakdown';
-import BookingOfferSelector from '../../components/customer/promotions/BookingOfferSelector';
-import PromotionalCarousel from '../../components/customer/promotions/PromotionalCarousel';
+import { DynamicQuoteStatus } from '../../components/customer/booking/DynamicQuoteStatus';
+import { DynamicPriceBreakdown } from '../../components/customer/booking/DynamicPriceBreakdown';
+import { BookingOfferSelector } from '../../components/customer/promotions/BookingOfferSelector';
+import { PromotionalCarousel } from '../../components/customer/promotions/PromotionalCarousel';
 import type {
   BookingOffersState,
   PromotionAction,
