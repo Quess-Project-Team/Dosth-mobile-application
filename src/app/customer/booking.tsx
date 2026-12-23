@@ -371,6 +371,9 @@ export default function CustomerBookingScreen() {
   };
 
   const handleAddressSaved = (address: CustomerAddress) => {
+    if (assignmentMode === 'DIRECT') {
+      setIsDirectContextChanged(true);
+    }
     setSavedAddresses((current) => {
       const exists = current.some((item) => item.id === address.id);
       return exists
@@ -383,6 +386,9 @@ export default function CustomerBookingScreen() {
   };
 
   const handleAddressDeleted = (addressId: number) => {
+    if (assignmentMode === 'DIRECT') {
+      setIsDirectContextChanged(true);
+    }
     setSavedAddresses((current) =>
       current.filter((item) => item.id !== addressId)
     );
@@ -691,9 +697,32 @@ export default function CustomerBookingScreen() {
           },
         });
       } catch (error) {
+        const parsed = parseApiError(error);
+        if (parsed.code === 'QUOTE_STALE') {
+          confirmationAttemptRef.current = null;
+          setQuoteRefreshNonce((n) => n + 1);
+          platformAlert.show(
+            'Quote Updated',
+            'Pricing or availability changed. Please review the refreshed quote and confirm again.'
+          );
+          return;
+        }
+        if (
+          parsed.code === 'DIRECT_HELPER_INELIGIBLE' ||
+          parsed.code === 'DIRECT_TASK_NOT_ELIGIBLE' ||
+          parsed.code === 'HELPER_OFFLINE' ||
+          parsed.code === 'HELPER_LOCATION_STALE' ||
+          parsed.code === 'HELPER_OUT_OF_COVERAGE' ||
+          parsed.code === 'HELPER_UNAVAILABLE'
+        ) {
+          confirmationAttemptRef.current = null;
+          setIsDirectContextChanged(true);
+          platformAlert.show('Helper Unavailable', parsed.userMessage);
+          return;
+        }
         platformAlert.show(
           'Confirmation Failed',
-          parseApiError(error).userMessage
+          parsed.userMessage
         );
       } finally {
         isConfirmingRef.current = false;
