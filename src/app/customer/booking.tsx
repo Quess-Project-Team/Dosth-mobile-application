@@ -28,7 +28,6 @@ import { customerBookingService } from '../../services/customerBookingService';
 import type {
   BookingEstimateResponse,
   CategoryFormConfig,
-  CategoryTask,
   CustomerAddress,
 } from '../../types/customer';
 import { parseApiError } from '../../utils/apiError';
@@ -102,7 +101,6 @@ export default function CustomerBookingScreen() {
   );
   const [categoryName, setCategoryName] = useState<string>(params.categoryName || 'Service');
   const [formConfig, setFormConfig] = useState<CategoryFormConfig | null>(null);
-  const [tasks, setTasks] = useState<CategoryTask[]>([]);
   const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([]);
   const [dynamicConfig, setDynamicConfig] = useState<ServiceBookingConfig | null>(null);
   const [dynamicDraft, setDynamicDraft] = useState<DynamicBookingDraft | null>(null);
@@ -207,15 +205,12 @@ export default function CustomerBookingScreen() {
         resolvedCategoryId
       );
       if (selectedHelperId && activeTasks.length === 0) {
-        setTasks([]);
         setSelectedTaskIds([]);
         setLoadError(
           'This helper has no eligible instant-booking tasks for this category.'
         );
         return;
       }
-      setTasks(activeTasks);
-
       const shouldApplyInitialTask = !hasAppliedInitialTask.current;
 
       hasAppliedInitialTask.current = true;
@@ -324,12 +319,6 @@ export default function CustomerBookingScreen() {
       estimateRequestId.current += 1;
     };
   }, [fetchEstimate]);
-
-  const toggleTask = (taskId: number) => {
-    setSelectedTaskIds((current) =>
-      current.includes(taskId) ? [] : [taskId]
-    );
-  };
 
   const changeHours = (amount: number) => {
     setEstimatedHours((current) =>
@@ -881,7 +870,14 @@ export default function CustomerBookingScreen() {
       <View style={styles.header}>
         <Pressable
           style={styles.backButton}
-          onPress={() => router.back()}
+          onPress={() => {
+            releaseNavigationFocus();
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace('/customer/(tabs)');
+            }
+          }}
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
@@ -898,32 +894,33 @@ export default function CustomerBookingScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {tasks.length > 0 && (
+        {!isLoadingConfig && !loadError && selectedTaskIds.length === 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>What needs doing</Text>
-            <View style={styles.taskGrid}>
-              {tasks.map((task) => {
-                const selected = selectedTaskIds.includes(task.id);
-                return (
-                  <Pressable
-                    key={task.id}
-                    onPress={() => toggleTask(task.id)}
-                    style={[styles.taskChip, selected && styles.selectedTaskChip]}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: selected }}
-                  >
-                    <Text
-                      style={[
-                        styles.taskChipText,
-                        selected && styles.selectedTaskChipText,
-                      ]}
-                    >
-                      {task.name}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <Text style={styles.sectionTitle}>Service Selection Required</Text>
+            <Text style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 12 }}>
+              No valid service task is selected for this booking. Please select a service to continue.
+            </Text>
+            <AppButton
+              title="Select Service"
+              variant="outline"
+              onPress={() => {
+                releaseNavigationFocus();
+                if (router.canGoBack()) {
+                  router.back();
+                } else if (categoryId) {
+                  router.replace({
+                    pathname: '/customer/service-details',
+                    params: {
+                      categoryId: String(categoryId),
+                      categoryName,
+                    },
+                  });
+                } else {
+                  router.replace('/customer/(tabs)');
+                }
+              }}
+              fullWidth
+            />
           </View>
         )}
 
@@ -1018,27 +1015,45 @@ export default function CustomerBookingScreen() {
                     <Text style={{ fontSize: 11, color: COLORS.textSecondary, marginBottom: 4 }}>
                       Date
                     </Text>
-                    <TextInput
-                      style={{ color: COLORS.text, fontSize: 14, padding: 0 }}
-                      placeholder="YYYY-MM-DD"
-                      accessibilityLabel="Scheduled booking date"
-                      placeholderTextColor={COLORS.textSecondary}
-                      value={scheduledDate}
-                      onChangeText={setScheduledDate}
-                    />
+                    {React.createElement('input', {
+                      type: 'date',
+                      min: (() => {
+                        const now = new Date();
+                        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                      })(),
+                      value: scheduledDate,
+                      'aria-label': 'Scheduled booking date',
+                      onChange: (e: { target: { value: string } }) =>
+                        setScheduledDate(e.target.value),
+                      style: {
+                        color: COLORS.text,
+                        fontSize: 14,
+                        border: 'none',
+                        outline: 'none',
+                        backgroundColor: 'transparent',
+                        width: '100%',
+                      },
+                    })}
                   </View>
                   <View style={styles.scheduleInput}>
                     <Text style={{ fontSize: 11, color: COLORS.textSecondary, marginBottom: 4 }}>
                       Time
                     </Text>
-                    <TextInput
-                      style={{ color: COLORS.text, fontSize: 14, padding: 0 }}
-                      placeholder="HH:mm"
-                      accessibilityLabel="Scheduled booking time"
-                      placeholderTextColor={COLORS.textSecondary}
-                      value={scheduledTime}
-                      onChangeText={setScheduledTime}
-                    />
+                    {React.createElement('input', {
+                      type: 'time',
+                      value: scheduledTime,
+                      'aria-label': 'Scheduled booking time',
+                      onChange: (e: { target: { value: string } }) =>
+                        setScheduledTime(e.target.value),
+                      style: {
+                        color: COLORS.text,
+                        fontSize: 14,
+                        border: 'none',
+                        outline: 'none',
+                        backgroundColor: 'transparent',
+                        width: '100%',
+                      },
+                    })}
                   </View>
                 </>
               ) : (

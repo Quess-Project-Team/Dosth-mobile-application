@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createQuoteRequestFingerprint } from '../src/utils/dynamicQuoteSnapshot.ts';
+import { resolveTaskSelection } from '../src/utils/catalogTaskSelection.ts';
 
 const bookingPath = path.resolve(
   process.cwd(),
@@ -37,17 +38,17 @@ test('createQuoteRequestFingerprint invalidates quote when taskId changes', () =
   assert.notEqual(fp1, fp2);
 });
 
-test('booking.tsx enforces single-task selection, clears estimate on 0 tasks, and guards picker dismissal', () => {
+test('booking.tsx removes What needs doing UI, preserves back navigation fallback, and uses cross-platform date/time pickers', () => {
   const source = fs.readFileSync(bookingPath, 'utf8');
-  assert.match(
-    source,
-    /const toggleTask = \(taskId: number\) => \{\s*setSelectedTaskIds\(\(current\) =>\s*current\.includes\(taskId\) \? \[\] : \[taskId\]\s*\);/
-  );
+  assert.doesNotMatch(source, /What needs doing/);
+  assert.match(source, /if \(router\.canGoBack\(\)\) \{\s*router\.back\(\);\s*\} else \{\s*router\.replace\('\/customer\/\(tabs\)'\);/);
+  assert.match(source, /type:\s*'date'/);
+  assert.match(source, /type:\s*'time'/);
+  assert.match(source, /event\.type !== 'dismissed' && selected/);
   assert.match(
     source,
     /if \(!categoryId \|\| isLoadingConfig \|\| loadError \|\| selectedTaskIds\.length === 0\)/
   );
-  assert.match(source, /event\.type !== 'dismissed' && selected/);
   assert.match(
     source,
     /const handleConfirmBooking = async \(\) => \{\s*if \(selectedTaskIds\.length === 0\)/
@@ -56,4 +57,23 @@ test('booking.tsx enforces single-task selection, clears estimate on 0 tasks, an
     source,
     /disabled=\{\s*isSubmitting \|\|\s*selectedTaskIds\.length === 0/
   );
+});
+
+test('resolveTaskSelection handles valid, missing, invalid, changed, and multiple selections', () => {
+  const activeTasks = [
+    { id: 10, name: 'Task A', active: true },
+    { id: 20, name: 'Task B', active: true },
+  ];
+
+  // Valid requested task
+  assert.deepEqual(resolveTaskSelection([], activeTasks, '10', true), [10]);
+  // Changed requested task overrides previous selection
+  assert.deepEqual(resolveTaskSelection([10], activeTasks, '20', false), [20]);
+  // Missing requested task on initial load returns empty
+  assert.deepEqual(resolveTaskSelection([], activeTasks, undefined, true), []);
+  // Invalid/ineligible requested task clears stale selection
+  assert.deepEqual(resolveTaskSelection([10], activeTasks, '999', false), []);
+  assert.deepEqual(resolveTaskSelection([10], activeTasks, 'abc', false), []);
+  // Multiple previous selections collapse to single task when no requested param
+  assert.deepEqual(resolveTaskSelection([10, 20], activeTasks, undefined, false), [10]);
 });
