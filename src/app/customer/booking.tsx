@@ -81,9 +81,10 @@ export default function CustomerBookingScreen() {
       ? parsedSelectedHelperId
       : undefined;
   const selectedHelperName = params.selectedHelperName?.trim() || undefined;
+  const [isDirectContextChanged, setIsDirectContextChanged] = useState(false);
   const isInvalidDirectSelection =
     assignmentMode === 'DIRECT' &&
-    (selectedHelperId === undefined || !selectedHelperName);
+    (selectedHelperId === undefined || !selectedHelperName || isDirectContextChanged);
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const whereSectionY = React.useRef(0);
 
@@ -405,6 +406,9 @@ export default function CustomerBookingScreen() {
   };
 
   const handleAddressSelected = (address: CustomerAddress) => {
+    if (assignmentMode === 'DIRECT') {
+      setIsDirectContextChanged(true);
+    }
     selectSavedAddress(address);
   };
 
@@ -902,6 +906,37 @@ export default function CustomerBookingScreen() {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>When</Text>
+          {assignmentMode === 'DIRECT' && selectedHelperName ? (
+            <View
+              style={{
+                backgroundColor: COLORS.primaryLight,
+                borderRadius: 12,
+                padding: 12,
+                borderWidth: 1,
+                borderColor: COLORS.primary,
+                marginBottom: 12,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+              }}
+            >
+              <Ionicons name="person-circle-outline" size={28} color={COLORS.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 12, fontWeight: '600', color: COLORS.primary }}>
+                  Selected Helper (Direct Booking)
+                </Text>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: COLORS.text }}>
+                  {selectedHelperName}
+                </Text>
+                {isDirectContextChanged ? (
+                  <Text style={{ fontSize: 12, color: COLORS.error, marginTop: 2 }}>
+                    Service location changed. Please go back and reselect a helper for this address.
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
+
           <View style={styles.bookingTypeRow}>
             <Pressable
               style={[
@@ -946,6 +981,11 @@ export default function CustomerBookingScreen() {
               </Text>
             </Pressable>
           </View>
+          {assignmentMode === 'DIRECT' ? (
+            <Text style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 6 }}>
+              Direct helper booking supports instant (Now) booking only.
+            </Text>
+          ) : null}
 
           {bookingType === 'SCHEDULE' && (
             <View style={styles.scheduleFields}>
@@ -1166,7 +1206,7 @@ export default function CustomerBookingScreen() {
         </View>
 
         <AppButton
-          title="Confirm and find helper"
+          title={assignmentMode === 'DIRECT' ? 'Confirm Booking' : 'Confirm and find helper'}
           onPress={() => void handleConfirmBooking()}
           variant="primary"
           size="medium"
