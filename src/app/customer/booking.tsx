@@ -6,6 +6,7 @@ import { styles } from '../../styles/customer/customerBooking.styles';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +19,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 import AppButton from '../../components/common/AppButton';
 import { customerCatalogService } from '../../services/customerCatalogService';
@@ -137,6 +139,8 @@ export default function CustomerBookingScreen() {
   const [estimatedHours, setEstimatedHours] = useState(2);
   const [scheduledDate, setScheduledDate] = useState('');
   const [scheduledTime, setScheduledTime] = useState('');
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showTimePicker, setShowTimePicker] = useState(false);
 
   const [estimate, setEstimate] = useState<BookingEstimateResponse | null>(null);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
@@ -258,7 +262,7 @@ export default function CustomerBookingScreen() {
   const fetchEstimate = useCallback(async () => {
     const requestId = ++estimateRequestId.current;
     setEstimate(null);
-    if (!categoryId || isLoadingConfig || loadError) {
+    if (!categoryId || isLoadingConfig || loadError || selectedTaskIds.length === 0) {
       setIsEstimating(false);
       return;
     }
@@ -323,9 +327,7 @@ export default function CustomerBookingScreen() {
 
   const toggleTask = (taskId: number) => {
     setSelectedTaskIds((current) =>
-      current.includes(taskId)
-        ? current.filter((item) => item !== taskId)
-        : [...current, taskId]
+      current.includes(taskId) ? [] : [taskId]
     );
   };
 
@@ -610,6 +612,14 @@ export default function CustomerBookingScreen() {
   }, [quoteState, categoryId, selectedTaskIds, bookingType, assignmentMode]);
 
   const handleConfirmBooking = async () => {
+    if (selectedTaskIds.length === 0) {
+      platformAlert.warning(
+        'Select a Service',
+        'Please select a service option before confirming.'
+      );
+      return;
+    }
+
     if (assignmentMode === 'DIRECT' && (isInvalidDirectSelection || !dynamicConfig || !dynamicDraft)) {
       platformAlert.warning(
         'Direct Booking Unavailable',
@@ -1002,22 +1012,99 @@ export default function CustomerBookingScreen() {
 
           {bookingType === 'SCHEDULE' && (
             <View style={styles.scheduleFields}>
-              <TextInput
-                style={styles.scheduleInput}
-                placeholder="Date: YYYY-MM-DD"
-                accessibilityLabel="Scheduled booking date"
-                placeholderTextColor={COLORS.textSecondary}
-                value={scheduledDate}
-                onChangeText={setScheduledDate}
-              />
-              <TextInput
-                style={styles.scheduleInput}
-                placeholder="Time: HH:mm"
-                accessibilityLabel="Scheduled booking time"
-                placeholderTextColor={COLORS.textSecondary}
-                value={scheduledTime}
-                onChangeText={setScheduledTime}
-              />
+              {Platform.OS === 'web' ? (
+                <>
+                  <View style={styles.scheduleInput}>
+                    <Text style={{ fontSize: 11, color: COLORS.textSecondary, marginBottom: 4 }}>
+                      Date
+                    </Text>
+                    <TextInput
+                      style={{ color: COLORS.text, fontSize: 14, padding: 0 }}
+                      placeholder="YYYY-MM-DD"
+                      accessibilityLabel="Scheduled booking date"
+                      placeholderTextColor={COLORS.textSecondary}
+                      value={scheduledDate}
+                      onChangeText={setScheduledDate}
+                    />
+                  </View>
+                  <View style={styles.scheduleInput}>
+                    <Text style={{ fontSize: 11, color: COLORS.textSecondary, marginBottom: 4 }}>
+                      Time
+                    </Text>
+                    <TextInput
+                      style={{ color: COLORS.text, fontSize: 14, padding: 0 }}
+                      placeholder="HH:mm"
+                      accessibilityLabel="Scheduled booking time"
+                      placeholderTextColor={COLORS.textSecondary}
+                      value={scheduledTime}
+                      onChangeText={setScheduledTime}
+                    />
+                  </View>
+                </>
+              ) : (
+                <>
+                  <Pressable
+                    style={styles.scheduleInput}
+                    onPress={() => setShowDatePicker(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Select scheduled booking date"
+                  >
+                    <Text style={{ color: scheduledDate ? COLORS.text : COLORS.textSecondary, fontSize: 14 }}>
+                      {scheduledDate || 'Select Date (YYYY-MM-DD)'}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.scheduleInput}
+                    onPress={() => setShowTimePicker(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Select scheduled booking time"
+                  >
+                    <Text style={{ color: scheduledTime ? COLORS.text : COLORS.textSecondary, fontSize: 14 }}>
+                      {scheduledTime || 'Select Time (HH:mm)'}
+                    </Text>
+                  </Pressable>
+                  {showDatePicker && (
+                    <DateTimePicker
+                      value={scheduledDate ? new Date(`${scheduledDate}T00:00:00`) : new Date()}
+                      mode="date"
+                      minimumDate={new Date()}
+                      onChange={(event, selected) => {
+                        setShowDatePicker(false);
+                        if (event.type !== 'dismissed' && selected) {
+                          const y = selected.getFullYear();
+                          const m = String(selected.getMonth() + 1).padStart(2, '0');
+                          const d = String(selected.getDate()).padStart(2, '0');
+                          setScheduledDate(`${y}-${m}-${d}`);
+                        }
+                      }}
+                    />
+                  )}
+                  {showTimePicker && (
+                    <DateTimePicker
+                      value={(() => {
+                        const base = new Date();
+                        if (scheduledTime) {
+                          const [hh, mm] = scheduledTime.split(':').map(Number);
+                          if (Number.isFinite(hh) && Number.isFinite(mm)) {
+                            base.setHours(hh, mm, 0, 0);
+                          }
+                        }
+                        return base;
+                      })()}
+                      mode="time"
+                      is24Hour
+                      onChange={(event, selected) => {
+                        setShowTimePicker(false);
+                        if (event.type !== 'dismissed' && selected) {
+                          const hh = String(selected.getHours()).padStart(2, '0');
+                          const mm = String(selected.getMinutes()).padStart(2, '0');
+                          setScheduledTime(`${hh}:${mm}`);
+                        }
+                      }}
+                    />
+                  )}
+                </>
+              )}
             </View>
           )}
         </View>
@@ -1225,7 +1312,16 @@ export default function CustomerBookingScreen() {
           size="medium"
           fullWidth
           loading={isSubmitting}
-          disabled={isSubmitting}
+          disabled={
+            isSubmitting ||
+            selectedTaskIds.length === 0 ||
+            isEstimating ||
+            quoteState.status === 'LOADING' ||
+            (Boolean(dynamicConfig && dynamicDraft) &&
+              quoteState.status !== 'READY') ||
+            (bookingType === 'SCHEDULE' &&
+              (!scheduledDate.trim() || !scheduledTime.trim()))
+          }
           style={styles.confirmButton}
         />
       </View>
