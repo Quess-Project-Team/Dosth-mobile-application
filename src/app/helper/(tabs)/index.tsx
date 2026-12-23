@@ -38,7 +38,6 @@ import HelperHeader from '../../../components/helper/dashboard/HelperHeader';
 import AvailabilityCard from '../../../components/helper/dashboard/AvailabilityCard';
 import TodayStats from '../../../components/helper/dashboard/TodayStats';
 import HelperStanding from '../../../components/helper/dashboard/HelperStanding';
-import ServicesOffered from '../../../components/helper/dashboard/ServicesOffered';
 import LocationPreview from '../../../components/helper/dashboard/LocationPreview';
 import WaitingForJob from '../../../components/helper/dashboard/WaitingForJob';
 
@@ -644,10 +643,6 @@ export default function HelperHomeScreen() {
                 rating={rating}
                 acceptanceRate={acceptanceRate}
                 jobsDone={completedJobs}
-              />
-
-              <ServicesOffered
-                services={categoryNames.length > 0 ? categoryNames : ['No active categories']}
               />
             </View>
           </View>

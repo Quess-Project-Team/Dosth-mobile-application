@@ -200,21 +200,6 @@ export default function HelperEarningsScreen() {
               </View>
             )}
           </View>
-
-          <View style={styles.payoutInfoCard}>
-            <View style={styles.payoutInfoIcon}>
-              <Text style={styles.payoutInfoIconText}>↗</Text>
-            </View>
-
-            <View style={styles.payoutInfoContent}>
-              <Text style={styles.payoutInfoTitle}>Earnings breakdown</Text>
-              <Text style={styles.payoutInfoDescription}>
-                Gross: ₹{Number(earnings?.grossAmount ?? 0)} · Commission: ₹
-                {Number(earnings?.commissionAmount ?? 0)} · Net: ₹
-                {Number(earnings?.totalEarned ?? 0)}
-              </Text>
-            </View>
-          </View>
         </>
       )}
 
@@ -359,44 +344,6 @@ const styles = StyleSheet.create({
   },
   jobsList: {
     gap: SPACING.md,
-  },
-  payoutInfoCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: COLORS.primaryLight,
-    borderRadius: 18,
-    padding: SPACING.md,
-    marginTop: SPACING.xl,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  payoutInfoIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    backgroundColor: COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: SPACING.md,
-  },
-  payoutInfoIconText: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZE.lg,
-    fontWeight: FONT_WEIGHT.bold,
-  },
-  payoutInfoContent: {
-    flex: 1,
-  },
-  payoutInfoTitle: {
-    color: COLORS.primaryDark,
-    fontSize: FONT_SIZE.md,
-    fontWeight: FONT_WEIGHT.bold,
-    marginBottom: SPACING.xs,
-  },
-  payoutInfoDescription: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZE.sm,
-    lineHeight: 20,
   },
   entryWrapper: {
     gap: SPACING.xs,

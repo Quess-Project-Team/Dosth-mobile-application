@@ -19,7 +19,6 @@ import {
   SHADOWS,
 } from '../../../constants/theme';
 
-import AppButton from '../../common/AppButton';
 
 interface AvailabilityCardProps {
   availability: HelperAvailability | null;
@@ -254,17 +253,6 @@ export default function AvailabilityCard({
             )}
           </View>
         </View>
-      )}
-
-      {/* Offline CTA */}
-      {!isOnline && (
-        <AppButton
-          title="Go online"
-          onPress={() => onToggle(true)}
-          variant="primary"
-          fullWidth
-          style={styles.button}
-        />
       )}
     </View>
   );
