@@ -11,9 +11,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { API_BASE_URL } from '../../services/api';
+import { customerBookingService } from '../../services/customerBookingService';
 import { customerCatalogService } from '../../services/customerCatalogService';
 import type {
   PreviousHelper,
@@ -52,6 +53,35 @@ function getAvailabilityLabel(helper: PreviousHelper): string {
 }
 
 export default function PreviousHelpersScreen() {
+  const {
+    bookingId: rawBookingId,
+    selectedHelperId: rawSelectedHelperId,
+    selectedHelperName: rawSelectedHelperName,
+    categoryId: rawCategoryId,
+    categoryName: rawCategoryName,
+  } = useLocalSearchParams<{
+    bookingId?: string;
+    selectedHelperId?: string;
+    selectedHelperName?: string;
+    categoryId?: string;
+    categoryName?: string;
+  }>();
+
+  const targetBookingId = rawBookingId ? Number(rawBookingId) : NaN;
+  const hasTargetedBooking =
+    Number.isSafeInteger(targetBookingId) && targetBookingId > 0;
+  const targetHelperId = rawSelectedHelperId ? Number(rawSelectedHelperId) : NaN;
+  const hasTargetedHelper =
+    Number.isSafeInteger(targetHelperId) && targetHelperId > 0;
+  const targetCategoryId = rawCategoryId ? Number(rawCategoryId) : NaN;
+  const hasTargetedCategory =
+    Number.isSafeInteger(targetCategoryId) && targetCategoryId > 0;
+  const hasInvalidTargetParams =
+    (rawSelectedHelperId !== undefined && !hasTargetedHelper) ||
+    (hasTargetedHelper && (!hasTargetedBooking || !hasTargetedCategory));
+
+  const [targetedBookingTaskIds, setTargetedBookingTaskIds] = useState<number[]>([]);
+
   const [selectedFilter, setSelectedFilter] =
     useState<PreviousHelperFilter>('RECENT');
   const [helpers, setHelpers] = useState<PreviousHelper[]>([]);
@@ -94,6 +124,95 @@ export default function PreviousHelpersScreen() {
       }
 
       try {
+        if (hasInvalidTargetParams) {
+          setHelpers([]);
+          setTotalElements(0);
+          setPage(0);
+          setHasMore(false);
+          setIsAvailabilityStale(true);
+          setErrorMessage('Invalid helper selection for rebooking.');
+          return;
+        }
+
+        if (hasTargetedHelper) {
+          const bookingDetail =
+            await customerBookingService.getBookingDetails(targetBookingId);
+          if (requestId !== requestIdRef.current) return;
+
+          if (
+            bookingDetail.helperId !== targetHelperId ||
+            bookingDetail.categoryId !== targetCategoryId
+          ) {
+            setHelpers([]);
+            setTotalElements(0);
+            setPage(0);
+            setHasMore(false);
+            setIsAvailabilityStale(true);
+            setTargetedBookingTaskIds([]);
+            setErrorMessage(
+              'Selected booking details do not match the helper or service.'
+            );
+            return;
+          }
+
+          const bookingRecord = bookingDetail as unknown as {
+            taskId?: number;
+            taskIds?: number[];
+            tasks?: { taskId?: number; id?: number }[];
+          };
+          const extractedTaskIds = Array.isArray(bookingRecord.taskIds)
+            ? bookingRecord.taskIds.filter((id): id is number =>
+                Number.isSafeInteger(id)
+              )
+            : Array.isArray(bookingRecord.tasks)
+              ? bookingRecord.tasks
+                  .map((t) => t.taskId ?? t.id)
+                  .filter((id): id is number => Number.isSafeInteger(id))
+              : Number.isSafeInteger(bookingRecord.taskId)
+                ? [bookingRecord.taskId as number]
+                : [];
+          setTargetedBookingTaskIds(extractedTaskIds);
+
+          let currentPage = 0;
+          let matchedHelper: PreviousHelper | undefined;
+          let isLastPage = false;
+
+          while (!isLastPage) {
+            const result = await customerCatalogService.getPreviousHelpers(
+              'RECENT',
+              currentPage,
+              PAGE_SIZE
+            );
+            if (requestId !== requestIdRef.current) return;
+
+            matchedHelper = result.content.find((h) => h.id === targetHelperId);
+            if (matchedHelper || result.last) {
+              isLastPage = true;
+            } else {
+              currentPage += 1;
+            }
+          }
+
+          setPage(0);
+          setHasMore(false);
+          setIsAvailabilityStale(false);
+
+          if (matchedHelper) {
+            setHelpers([matchedHelper]);
+            setTotalElements(1);
+          } else {
+            setHelpers([]);
+            setTotalElements(0);
+            setIsAvailabilityStale(true);
+            setErrorMessage(
+              rawSelectedHelperName
+                ? `${rawSelectedHelperName} is not currently available for direct rebooking.`
+                : 'The selected helper is not currently available for direct rebooking.'
+            );
+          }
+          return;
+        }
+
         const result = await customerCatalogService.getPreviousHelpers(
           filter,
           targetPage,
@@ -117,8 +236,11 @@ export default function PreviousHelpersScreen() {
         }
       } catch (error) {
         if (requestId !== requestIdRef.current) return;
-        if (mode === 'refresh') {
-          setIsAvailabilityStale(true);
+        setIsAvailabilityStale(true);
+        if (hasTargetedHelper) {
+          setHelpers([]);
+          setTotalElements(0);
+          setTargetedBookingTaskIds([]);
         }
         setErrorMessage(parseApiError(error).userMessage);
       } finally {
@@ -132,7 +254,14 @@ export default function PreviousHelpersScreen() {
         }
       }
     },
-    []
+    [
+      hasInvalidTargetParams,
+      hasTargetedHelper,
+      rawSelectedHelperName,
+      targetBookingId,
+      targetCategoryId,
+      targetHelperId,
+    ]
   );
 
   useFocusEffect(
@@ -172,6 +301,45 @@ export default function PreviousHelpersScreen() {
 
   const handleBookAgain = (helper: PreviousHelper) => {
     if (isNavigatingRef.current || !helper.bookingEligible || isAvailabilityStale) return;
+
+    if (hasTargetedCategory) {
+      const targetedCategory = helper.eligibleCategories.find(
+        (cat) => cat.categoryId === targetCategoryId && cat.tasks.length > 0
+      );
+      if (!targetedCategory) {
+        platformAlert.warning(
+          'Service Unavailable',
+          `${helper.fullName} is not currently eligible for ${rawCategoryName || 'this service'}.`
+        );
+        return;
+      }
+
+      const targetedTask = targetedCategory.tasks.find((t) =>
+        targetedBookingTaskIds.includes(t.taskId)
+      );
+
+      if (!targetedTask) {
+        platformAlert.warning(
+          'Task Unavailable',
+          `${helper.fullName} is not currently eligible for the original task in ${rawCategoryName || 'this service'}.`
+        );
+        return;
+      }
+
+      isNavigatingRef.current = true;
+      releaseNavigationFocus();
+      router.push({
+        pathname: '/customer/booking',
+        params: {
+          categoryId: String(targetedCategory.categoryId),
+          taskId: String(targetedTask.taskId),
+          selectedHelperId: String(helper.id),
+          selectedHelperName: helper.fullName,
+          assignmentMode: 'DIRECT',
+        },
+      });
+      return;
+    }
 
     const preferredCategory = helper.eligibleCategories.find(
       (cat) => cat.categoryId === helper.lastCompletedService.categoryId && cat.tasks.length > 0

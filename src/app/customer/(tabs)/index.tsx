@@ -30,7 +30,6 @@ import AppDialogHost from '../../../components/common/AppDialogHost';
 import CustomerHeader from '../../../components/customer/home/CustomerHeader';
 import ServiceSearchBar from '../../../components/customer/home/ServiceSearchBar';
 import ServiceCard from '../../../components/customer/home/ServiceCard';
-import BrowseHelpersCard from '../../../components/customer/home/BrowseHelpersCard';
 
 import { customerCatalogService } from '../../../services/customerCatalogService';
 import { customerProfileService } from '../../../services/customerProfileService';
@@ -44,23 +43,14 @@ import { sortCategories } from '../../../utils/catalogOrdering';
 import { releaseNavigationFocus } from '../../../utils/navigationFocus';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../../constants/theme';
 import CustomerAddressModal from '../../../components/customer/address';
-import CatalogServiceImage from '../../../components/customer/home/CatalogServiceImage';
-import { getServiceImage } from '../../../constants/serviceImages';
-
-const AC_PROMO_IMAGE = require('../../../../assets/images/promotions/ac-service.webp.png');
-const HOME_CLEANING_PROMO_IMAGE = require('../../../../assets/images/promotions/home-cleaning-promo-v2.png');
-const ERRAND_PROMO_IMAGE = require('../../../../assets/images/promotions/errand-service-promo.png');
-const EMERGENCY_PROMO_IMAGE = require('../../../../assets/images/promotions/emergency-help-promo.png');
-const SPOTLIGHT_DEEP_CLEANING_IMAGE = require('../../../../assets/images/promotions/spotlight-deep-cleaning.png');
-const AC_NOTEWORTHY_IMAGE = require('../../../../assets/images/promotions/ac-service-promo-v2.png');
-const ELECTRICAL_NOTEWORTHY_IMAGE = require('../../../../assets/images/promotions/electrical-service-promo.png');
-const PLUMBING_NOTEWORTHY_IMAGE = require('../../../../assets/images/promotions/plumbing-service-promo.png');
-const MYDOSTH_HOME_BANNER_IMAGE = require('../../../../assets/images/promotions/mydosth-home-banner-v4.png');
 import { PromotionalCarousel } from '../../../components/customer/promotions/PromotionalCarousel';
 import type {
   PromotionAction,
   PromotionalBannerState,
 } from '../../../types/dynamicPromotions';
+
+const SPOTLIGHT_DEEP_CLEANING_IMAGE = require('../../../../assets/images/promotions/spotlight-deep-cleaning.png');
+const MYDOSTH_HOME_BANNER_IMAGE = require('../../../../assets/images/promotions/mydosth-home-banner-v4.png');
 
 type ServiceIconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -128,9 +118,9 @@ export default function CustomerHomeScreen() {
       y: Math.max(
         0,
         mainContentY.current +
-        servicesY.current -
-        stickySearchHeight.current -
-        8
+          servicesY.current -
+          stickySearchHeight.current -
+          8
       ),
       animated: true,
     });
@@ -548,7 +538,6 @@ export default function CustomerHomeScreen() {
             <Text style={styles.sectionTitle}>
               {isSearching ? 'Search results' : 'Services'}
             </Text>
-            <Text style={styles.hourlyRateLabel}>Hourly rate</Text>
           </View>
 
           {bannerState.status === 'READY' && bannerState.items.length === 0 ? null : (
@@ -613,7 +602,6 @@ export default function CustomerHomeScreen() {
                 <ServiceCard
                   key={category.id}
                   title={category.name}
-                  rate={`₹${Math.round(category.startingHourlyRate)}`}
                   icon={getCategoryIcon(category.name)}
                   imageUrl={category.imageUrl}
                   onPress={() => setSelectedCategory(category)}
@@ -622,111 +610,8 @@ export default function CustomerHomeScreen() {
             </View>
           )}
 
-          {!isSearching && (
-            <BrowseHelpersCard
-              onPress={() => {
-                releaseNavigationFocus();
-                router.push('/customer/previous-helpers');
-              }}
-            />
-          )}
-
           {!isSearching && categories.length > 0 && (
             <>
-              <View style={styles.sectionBlock}>
-                <Text style={styles.sectionHeaderTitle}>Running Promotions</Text>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.promoScrollContent}
-                >
-                  {categories.slice(0, 3).map((cat) => {
-                    const fallbackImg = getServiceImage(cat.name);
-                    const lowerName = cat.name.toLowerCase();
-                    const isHomeCleaning = lowerName.includes('clean');
-                    const isAcService =
-                      lowerName.includes('ac') || lowerName.includes('air condition');
-                    const isErrand = lowerName.includes('errand');
-                    const isEmergency =
-                      lowerName.includes('emerg') || lowerName.includes('instant');
-                    return (
-                      <Pressable
-                        key={`promo-${cat.id}`}
-                        style={({ pressed }) => [
-                          styles.promoCard,
-                          pressed && styles.promoCardPressed,
-                        ]}
-                        onPress={() => setSelectedCategory(cat)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Explore ${cat.name}`}
-                      >
-                        {isAcService ? (
-                          <Image
-                            source={AC_PROMO_IMAGE}
-                            style={styles.promoBgImage}
-                            resizeMode="cover"
-                          />
-                        ) : (
-                          <>
-                            {isHomeCleaning ? (
-                              <Image
-                                source={HOME_CLEANING_PROMO_IMAGE}
-                                style={styles.promoBgImage}
-                                resizeMode="cover"
-                              />
-                            ) : isErrand ? (
-                              <Image
-                                source={ERRAND_PROMO_IMAGE}
-                                style={styles.promoBgImage}
-                                resizeMode="cover"
-                              />
-                            ) : isEmergency ? (
-                              <Image
-                                source={EMERGENCY_PROMO_IMAGE}
-                                style={styles.promoBgImage}
-                                resizeMode="cover"
-                              />
-                            ) : (
-                              <CatalogServiceImage
-                                imageUrl={cat.imageUrl}
-                                style={styles.promoBgImage}
-                                fallback={
-                                  fallbackImg ? (
-                                    <Image
-                                      source={fallbackImg}
-                                      style={styles.promoBgImage}
-                                      resizeMode="cover"
-                                    />
-                                  ) : (
-                                    <View style={styles.promoBgImage} />
-                                  )
-                                }
-                              />
-                            )}
-                            <View style={styles.promoOverlay} />
-                            <View style={styles.promoOverlayContent}>
-                              <View style={styles.promoBadge}>
-                                <Text style={styles.promoBadgeText}>MyDosth</Text>
-                              </View>
-                              <Text style={styles.promoTitle} numberOfLines={1}>
-                                {cat.name}
-                              </Text>
-                              <Text style={styles.promoDesc} numberOfLines={2}>
-                                {cat.description || `Trusted helpers for ${cat.name.toLowerCase()}.`}
-                              </Text>
-                              <View style={styles.promoCtaRow}>
-                                <Text style={styles.promoCtaText}>Book Now</Text>
-                                <Ionicons name="arrow-forward" size={14} color="#32145F" />
-                              </View>
-                            </View>
-                          </>
-                        )}
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-
               <View style={styles.sectionBlock}>
                 <Text style={styles.sectionHeaderTitle}>In the Spotlight</Text>
                 {(() => {
@@ -767,89 +652,8 @@ export default function CustomerHomeScreen() {
                 })()}
               </View>
 
-              <View style={styles.sectionBlock}>
-                <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionHeaderTitle}>New and Noteworthy</Text>
-                  <Pressable
-                    onPress={scrollToServices}
-                    accessibilityRole="button"
-                    accessibilityLabel="View all services"
-                  >
-                    <Text style={styles.sectionViewAll}>View All</Text>
-                  </Pressable>
-                </View>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.promoScrollContent}
-                >
-                  {categories.map((cat) => {
-                    const fallbackImg = getServiceImage(cat.name);
-                    const lowerName = cat.name.toLowerCase();
-                    const isAcService =
-                      lowerName.includes('ac') || lowerName.includes('air condition');
-                    const isElectrical = lowerName.includes('electric');
-                    const isPlumbing = lowerName.includes('plumb');
-                    const noteworthyPhoto = isAcService
-                      ? AC_NOTEWORTHY_IMAGE
-                      : isElectrical
-                        ? ELECTRICAL_NOTEWORTHY_IMAGE
-                        : isPlumbing
-                          ? PLUMBING_NOTEWORTHY_IMAGE
-                          : null;
-                    return (
-                      <Pressable
-                        key={`noteworthy-${cat.id}`}
-                        style={({ pressed }) => [
-                          styles.noteworthyCard,
-                          pressed && styles.noteworthyCardPressed,
-                        ]}
-                        onPress={() => setSelectedCategory(cat)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Explore ${cat.name}`}
-                      >
-                        <View style={styles.noteworthyImageBox}>
-                          {noteworthyPhoto ? (
-                            <Image
-                              source={noteworthyPhoto}
-                              style={{ width: '100%', height: '100%' }}
-                              resizeMode="cover"
-                            />
-                          ) : (
-                            <CatalogServiceImage
-                              imageUrl={cat.imageUrl}
-                              style={styles.noteworthyImage}
-                              fallback={
-                                fallbackImg ? (
-                                  <Image
-                                    source={fallbackImg}
-                                    style={styles.noteworthyImage}
-                                    resizeMode="contain"
-                                  />
-                                ) : (
-                                  <Ionicons name="grid-outline" size={28} color="#45247F" />
-                                )
-                              }
-                            />
-                          )}
-                        </View>
-                        <Text style={styles.noteworthyTitle} numberOfLines={1}>
-                          {cat.name}
-                        </Text>
-                        <Text style={styles.noteworthyDesc} numberOfLines={2}>
-                          {cat.description || `Explore ${cat.name.toLowerCase()} services.`}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-
               <Pressable
-                onPress={() => {
-                  releaseNavigationFocus();
-                  router.push('/customer/booking');
-                }}
+                onPress={scrollToServices}
                 accessibilityRole="button"
                 accessibilityLabel="Book a Service"
                 style={({ pressed }) => [

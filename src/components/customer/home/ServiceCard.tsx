@@ -23,7 +23,7 @@ type ServiceIconName = React.ComponentProps<
 
 interface ServiceCardProps {
   title: string;
-  rate: string;
+  rate?: string;
   icon: ServiceIconName;
   imageUrl?: string | null;
   onPress: () => void;
@@ -72,7 +72,9 @@ export default function ServiceCard({
       style={styles.wrapper}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${displayTitle}, ${rate} per hour`}
+      accessibilityLabel={
+        rate ? `${displayTitle}, ${rate} per hour` : displayTitle
+      }
     >
       <AppCard
         style={styles.card}
@@ -95,9 +97,11 @@ export default function ServiceCard({
           {displayTitle}
         </Text>
 
-        <Text style={styles.rate}>
-          {rate} / hour
-        </Text>
+        {rate ? (
+          <Text style={styles.rate}>
+            {rate} / hour
+          </Text>
+        ) : null}
       </AppCard>
     </Pressable>
   );

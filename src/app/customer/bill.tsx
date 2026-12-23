@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import AppButton from '../../components/common/AppButton';
 import DisputeStatusBanner from '../../components/common/DisputeStatusBanner';
@@ -174,6 +175,20 @@ export default function BillScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        <Pressable
+          style={localStyles.backToActivityBtn}
+          onPress={() => {
+            releaseNavigationFocus();
+            router.replace('/customer/(tabs)/activity');
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Back to Activity"
+        >
+          <Ionicons name="arrow-back" size={18} color={COLORS.primary} />
+          <Text style={localStyles.backToActivityText}>Back to Activity</Text>
+        </Pressable>
+
         <View style={styles.header}>
           <Text style={styles.title}>Your bill</Text>
           <View style={styles.statusBadge}>
@@ -376,5 +391,18 @@ const localStyles = StyleSheet.create({
     color: COLORS.primary,
     fontWeight: '700',
     fontSize: 13,
+  },
+  backToActivityBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    marginBottom: SPACING.sm,
+    paddingVertical: 4,
+  },
+  backToActivityText: {
+    color: COLORS.primary,
+    fontSize: 14,
+    fontWeight: '600',
   },
 });
