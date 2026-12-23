@@ -2,6 +2,7 @@ import api from './api';
 import { parseDynamicBookingQuote } from '../utils/dynamicQuoteValidation';
 import { getAvailableBookingOffers } from '../utils/dynamicPromotionValidation';
 import type { BookingOfferEligibility } from '../types/dynamicPromotions';
+import type { DisputeCategory, DisputeItem } from '../types/dispute';
 import type {
   DynamicBookingConfirmationRequest,
   DynamicBookingConfirmationResponse,
@@ -172,9 +173,20 @@ export const customerBookingService = {
 
   async createDispute(
     bookingId: number,
-    description: string
+    description: string,
+    category: DisputeCategory = 'GENERAL'
   ): Promise<void> {
-    const payload: CustomerDisputeRequest = { description };
+    const payload: CustomerDisputeRequest = { description, category };
     await api.post<void>(`/bookings/${bookingId}/disputes`, payload);
+  },
+
+  async getDisputes(bookingId: number): Promise<DisputeItem[]> {
+    const response = await api.get<DisputeItem[]>(
+      `/bookings/${bookingId}/disputes`
+    );
+    if (!Array.isArray(response.data)) {
+      throw new Error('Invalid dispute list response.');
+    }
+    return response.data;
   },
 };

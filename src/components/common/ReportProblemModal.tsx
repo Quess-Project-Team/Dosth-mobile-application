@@ -1,0 +1,478 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import {
+  BORDER_RADIUS,
+  COLORS,
+  FONT_SIZE,
+  FONT_WEIGHT,
+  SPACING,
+} from '../../constants/theme';
+import {
+  DISPUTE_CATEGORIES,
+  DISPUTE_CATEGORY_LABELS,
+  DISPUTE_DESCRIPTION_MAX_LENGTH,
+  type CreateDisputeRequest,
+  type DisputeCategory,
+  type DisputeItem,
+} from '../../types/dispute';
+import { parseApiError } from '../../utils/apiError';
+import { platformAlert } from '../../utils/platformAlert';
+import AppButton from './AppButton';
+
+export interface ReportProblemModalProps {
+  visible: boolean;
+  bookingId: number;
+  onClose: () => void;
+  onSubmit: (payload: CreateDisputeRequest) => Promise<DisputeItem | void>;
+  onSubmitted?: () => void;
+}
+
+const DUPLICATE_DISPUTE_MESSAGE =
+  'You already reported this job. We are reviewing it.';
+
+function resolveDisputeErrorMessage(error: unknown): {
+  bannerError: string;
+  fieldError?: string;
+} {
+  const parsed = parseApiError(error);
+
+  if (parsed.status === 409 && parsed.code === 'DISPUTE_EXISTS') {
+    return { bannerError: DUPLICATE_DISPUTE_MESSAGE };
+  }
+
+  if (parsed.code === 'VALIDATION_ERROR') {
+    const fieldError =
+      parsed.fieldErrors.description || parsed.fieldErrors.category;
+    return {
+      bannerError: fieldError || parsed.userMessage,
+      fieldError: parsed.fieldErrors.description,
+    };
+  }
+
+  if (parsed.code === 'DISPUTE_NOT_ELIGIBLE') {
+    return {
+      bannerError:
+        parsed.userMessage ||
+        'This job is not eligible for reporting right now.',
+    };
+  }
+
+  if (parsed.code === 'BOOKING_CONFLICT') {
+    return {
+      bannerError:
+        parsed.userMessage ||
+        'This booking could not be updated due to a status conflict. Please refresh and try again.',
+    };
+  }
+
+  if (parsed.status === 403 || parsed.isForbidden) {
+    return {
+      bannerError:
+        parsed.userMessage ||
+        'You are not authorized to report a problem for this booking.',
+    };
+  }
+
+  if (parsed.code === 'BOOKING_NOT_FOUND' || parsed.status === 404) {
+    return {
+      bannerError: parsed.userMessage || 'Booking not found.',
+    };
+  }
+
+  return { bannerError: parsed.userMessage };
+}
+
+export default function ReportProblemModal({
+  visible,
+  bookingId,
+  onClose,
+  onSubmit,
+  onSubmitted,
+}: ReportProblemModalProps) {
+  const [category, setCategory] = useState<DisputeCategory>('GENERAL');
+  const [description, setDescription] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [fieldError, setFieldError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const isSubmittingRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const resetForm = () => {
+    setCategory('GENERAL');
+    setDescription('');
+    setErrorMessage('');
+    setFieldError('');
+    isSubmittingRef.current = false;
+    setIsSubmitting(false);
+  };
+
+  const handleClose = () => {
+    if (isSubmittingRef.current) {
+      return;
+    }
+    resetForm();
+    onClose();
+  };
+
+  const handleSubmit = async () => {
+    if (isSubmittingRef.current) {
+      return;
+    }
+
+    const trimmed = description.trim();
+    if (!trimmed) {
+      setFieldError('Please describe the problem.');
+      setErrorMessage('');
+      return;
+    }
+
+    if (trimmed.length > DISPUTE_DESCRIPTION_MAX_LENGTH) {
+      setFieldError(
+        `Description must be ${DISPUTE_DESCRIPTION_MAX_LENGTH} characters or fewer.`
+      );
+      setErrorMessage('');
+      return;
+    }
+
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
+    setErrorMessage('');
+    setFieldError('');
+
+    try {
+      await onSubmit({
+        category,
+        description: trimmed,
+      });
+
+      if (!mountedRef.current) {
+        return;
+      }
+
+      onSubmitted?.();
+      resetForm();
+      onClose();
+      platformAlert.show(
+        'Report Submitted',
+        'Thank you. Our admin team will review your report.'
+      );
+    } catch (error) {
+      if (!mountedRef.current) {
+        return;
+      }
+
+      const resolved = resolveDisputeErrorMessage(error);
+      setErrorMessage(resolved.bannerError);
+      if (resolved.fieldError) {
+        setFieldError(resolved.fieldError);
+      }
+    } finally {
+      isSubmittingRef.current = false;
+      if (mountedRef.current) {
+        setIsSubmitting(false);
+      }
+    }
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={handleClose}
+    >
+      <KeyboardAvoidingView
+        style={styles.overlay}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={styles.card}>
+          <View style={styles.header}>
+            <Text style={styles.title}>Report a Problem</Text>
+            <Pressable
+              onPress={handleClose}
+              disabled={isSubmitting}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Close report modal"
+            >
+              <Ionicons
+                name="close"
+                size={24}
+                color={isSubmitting ? COLORS.textSecondary : COLORS.text}
+              />
+            </Pressable>
+          </View>
+
+          <ScrollView
+            style={styles.scrollArea}
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.privacyBanner}>
+              <Ionicons
+                name="shield-checkmark-outline"
+                size={18}
+                color={COLORS.primary}
+              />
+              <Text style={styles.privacyText}>
+                Your report is private and visible only to the MyDosth admin
+                team. Reporting will not pause or block the current job.
+              </Text>
+            </View>
+
+            {errorMessage ? (
+              <View style={styles.errorBanner}>
+                <Ionicons
+                  name="alert-circle-outline"
+                  size={18}
+                  color={COLORS.error}
+                />
+                <Text style={styles.errorBannerText}>{errorMessage}</Text>
+              </View>
+            ) : null}
+
+            <Text style={styles.label}>Category</Text>
+            <View style={styles.categoryGrid}>
+              {DISPUTE_CATEGORIES.map((item) => {
+                const selected = category === item;
+                return (
+                  <Pressable
+                    key={item}
+                    style={[
+                      styles.categoryChip,
+                      selected && styles.categoryChipSelected,
+                    ]}
+                    onPress={() => setCategory(item)}
+                    disabled={isSubmitting}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                  >
+                    <Text
+                      style={[
+                        styles.categoryChipText,
+                        selected && styles.categoryChipTextSelected,
+                      ]}
+                    >
+                      {DISPUTE_CATEGORY_LABELS[item]}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={styles.labelRow}>
+              <Text style={styles.label}>Description *</Text>
+              <Text style={styles.charCount}>
+                {description.length} / {DISPUTE_DESCRIPTION_MAX_LENGTH}
+              </Text>
+            </View>
+
+            <TextInput
+              style={[
+                styles.textArea,
+                fieldError ? styles.textAreaError : undefined,
+              ]}
+              value={description}
+              onChangeText={(text) => {
+                setDescription(text);
+                if (fieldError) {
+                  setFieldError('');
+                }
+              }}
+              placeholder="Describe what happened..."
+              placeholderTextColor={COLORS.textSecondary}
+              multiline
+              maxLength={DISPUTE_DESCRIPTION_MAX_LENGTH}
+              editable={!isSubmitting}
+              textAlignVertical="top"
+            />
+
+            {fieldError ? (
+              <Text style={styles.fieldErrorText}>{fieldError}</Text>
+            ) : null}
+          </ScrollView>
+
+          <View style={styles.footer}>
+            <View style={styles.footerButton}>
+              <AppButton
+                title="Cancel"
+                variant="outline"
+                onPress={handleClose}
+                disabled={isSubmitting}
+                fullWidth
+              />
+            </View>
+            <View style={styles.footerButton}>
+              <AppButton
+                title="Submit Report"
+                variant="primary"
+                onPress={() => void handleSubmit()}
+                loading={isSubmitting}
+                disabled={isSubmitting}
+                fullWidth
+              />
+            </View>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(17, 24, 39, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SPACING.md,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 500,
+    maxHeight: '90%',
+    backgroundColor: COLORS.surface,
+    borderRadius: BORDER_RADIUS.lg,
+    padding: SPACING.lg,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.md,
+  },
+  title: {
+    fontSize: FONT_SIZE.lg,
+    fontWeight: FONT_WEIGHT.bold,
+    color: COLORS.text,
+  },
+  scrollArea: {
+    flexGrow: 0,
+  },
+  scrollContent: {
+    paddingBottom: SPACING.sm,
+  },
+  privacyBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.xs,
+    backgroundColor: COLORS.primaryMuted,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.sm,
+    marginBottom: SPACING.md,
+  },
+  privacyText: {
+    flex: 1,
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.primaryDark,
+    lineHeight: 18,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.xs,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.sm,
+    marginBottom: SPACING.md,
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.error,
+    lineHeight: 18,
+  },
+  labelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: SPACING.sm,
+    marginBottom: SPACING.xs,
+  },
+  label: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.semibold,
+    color: COLORS.text,
+    marginBottom: SPACING.xs,
+  },
+  charCount: {
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.textSecondary,
+  },
+  categoryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.xs,
+    marginBottom: SPACING.sm,
+  },
+  categoryChip: {
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    borderRadius: BORDER_RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.background,
+  },
+  categoryChipSelected: {
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primaryMuted,
+  },
+  categoryChipText: {
+    fontSize: FONT_SIZE.xs,
+    fontWeight: FONT_WEIGHT.medium,
+    color: COLORS.textSecondary,
+  },
+  categoryChipTextSelected: {
+    color: COLORS.primary,
+    fontWeight: FONT_WEIGHT.semibold,
+  },
+  textArea: {
+    minHeight: 110,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.sm,
+    fontSize: FONT_SIZE.sm,
+    color: COLORS.text,
+    backgroundColor: COLORS.background,
+  },
+  textAreaError: {
+    borderColor: COLORS.error,
+  },
+  fieldErrorText: {
+    marginTop: SPACING.xs,
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.error,
+  },
+  footer: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+    marginTop: SPACING.md,
+  },
+  footerButton: {
+    flex: 1,
+  },
+});
