@@ -69,10 +69,6 @@ export default function FindingHelperScreen() {
 
       requestInFlightRef.current = true;
 
-      if (manual && mountedRef.current) {
-        setIsRefreshing(true);
-      }
-
       try {
         const latest =
           await customerBookingService.getBookingDetails(bookingId);
@@ -152,14 +148,33 @@ export default function FindingHelperScreen() {
         }
       } finally {
         requestInFlightRef.current = false;
-
-        if (mountedRef.current) {
-          setIsRefreshing(false);
-        }
       }
     },
-    [bookingId]
+    [bookingId, isDirectBooking, selectedHelperName]
   );
+
+  const handleManualRefresh = useCallback(async () => {
+    if (
+      !Number.isFinite(bookingId) ||
+      bookingId <= 0 ||
+      hasNavigatedRef.current ||
+      requestInFlightRef.current
+    ) {
+      return;
+    }
+
+    if (mountedRef.current) {
+      setIsRefreshing(true);
+    }
+
+    try {
+      await checkStatus(true);
+    } finally {
+      if (mountedRef.current) {
+        setIsRefreshing(false);
+      }
+    }
+  }, [bookingId, checkStatus]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -170,10 +185,14 @@ export default function FindingHelperScreen() {
       };
     }
 
-    void checkStatus();
+    const pollStatus = async () => {
+      await checkStatus(false);
+    };
+
+    void pollStatus();
 
     const timer = setInterval(() => {
-      void checkStatus();
+      void checkStatus(false);
     }, 5000);
 
     return () => {
@@ -343,7 +362,7 @@ export default function FindingHelperScreen() {
               ]}
               onPress={() => {
                 console.log('Manual refresh pressed');
-                void checkStatus(true)
+                void handleManualRefresh();
               }}
               accessibilityRole="button"
               accessibilityLabel="Refresh booking status"
