@@ -59,10 +59,14 @@ export const customerCatalogService = {
 
   async getTaskFormConfig(
     categoryId: number,
-    taskId: number
+    taskId: number,
+    assignmentMode?: 'AUTOMATIC' | 'DIRECT'
   ): Promise<ServiceBookingConfig> {
     const response = await api.get<unknown>(
-      `/categories/${categoryId}/tasks/${taskId}/form-config`
+      `/categories/${categoryId}/tasks/${taskId}/form-config`,
+      assignmentMode === 'DIRECT'
+        ? { params: { assignmentMode: 'DIRECT' } }
+        : undefined
     );
     const parsed = parseDynamicBookingConfig(response.data);
     if (!parsed) {

@@ -44,7 +44,7 @@ export const styles = StyleSheet.create({
         paddingHorizontal: 0,
         paddingTop: 0,
         paddingBottom: 0,
-        backgroundColor: AUTH_COLORS.panel,
+        backgroundColor: AUTH_COLORS.background,
     },
 
     // Form panel below purple header
