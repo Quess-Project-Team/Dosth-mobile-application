@@ -28,6 +28,7 @@ import { platformAlert } from '../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
 import { styles } from '../../styles/customer/customerActiveJob.styles';
+import AppDialogHost from '../../components/common/AppDialogHost';
 
 function formatElapsed(minutes: number): string {
   const hrs = Math.floor(minutes / 60);
@@ -102,7 +103,7 @@ export default function ActiveJobScreen() {
 
         if (detail.status === 'CANCELLED') {
           hasNavigatedRef.current = true;
-          platformAlert.show(
+          platformAlert.warning(
             'Booking Cancelled',
             `Booking #${detail.id} has been cancelled.`
           );
@@ -112,7 +113,7 @@ export default function ActiveJobScreen() {
       } catch (error) {
         if (!isBackgroundPoll && !hasShownErrorRef.current) {
           hasShownErrorRef.current = true;
-          platformAlert.show('Job Error', parseApiError(error).userMessage);
+          platformAlert.error('Job Error', parseApiError(error).userMessage);
         }
       } finally {
         setIsLoading(false);
@@ -138,14 +139,14 @@ export default function ActiveJobScreen() {
     try {
       if (approve) {
         await customerBookingService.approveOvertime(bookingId);
-        platformAlert.show('Approved', 'Overtime request approved.');
+        platformAlert.success('Approved', 'Overtime request approved.');
       } else {
         await customerBookingService.declineOvertime(bookingId);
-        platformAlert.show('Declined', 'Overtime request declined.');
+        platformAlert.warning('Declined', 'Overtime request declined.');
       }
       await loadJobState(false);
     } catch (error) {
-      platformAlert.show('Action Failed', parseApiError(error).userMessage);
+      platformAlert.error('Action Failed', parseApiError(error).userMessage);
     } finally {
       setIsDecidingOvertime(false);
     }
@@ -154,7 +155,7 @@ export default function ActiveJobScreen() {
   const handleSubmitDispute = async () => {
     if (!Number.isFinite(bookingId) || isSubmittingDispute) return;
     if (!disputeText.trim()) {
-      platformAlert.show('Description required', 'Please describe the issue.');
+      platformAlert.warning('Description required', 'Please describe the issue.');
       return;
     }
 
@@ -163,9 +164,9 @@ export default function ActiveJobScreen() {
       await customerBookingService.createDispute(bookingId, disputeText.trim());
       setDisputeModalVisible(false);
       setDisputeText('');
-      platformAlert.show('Dispute Submitted', 'Our support team will review your report.');
+      platformAlert.success('Dispute Submitted', 'Our support team will review your report.');
     } catch (error) {
-      platformAlert.show('Unable to Report', parseApiError(error).userMessage);
+      platformAlert.error('Unable to Report', parseApiError(error).userMessage);
     } finally {
       setIsSubmittingDispute(false);
     }
@@ -345,6 +346,7 @@ export default function ActiveJobScreen() {
             </Pressable>
           </View>
         </KeyboardAvoidingView>
+        <AppDialogHost />
       </Modal>
     </SafeAreaView>
   );

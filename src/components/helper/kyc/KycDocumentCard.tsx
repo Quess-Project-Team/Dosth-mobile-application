@@ -113,7 +113,7 @@ export default function KycDocumentCard({
     } catch (error) {
       console.error('Document selection failed:', error);
 
-      platformAlert.show(
+      platformAlert.error(
         'Unable to select document',
         'Something went wrong while selecting your document. Please try again.',
       );

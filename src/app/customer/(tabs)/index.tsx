@@ -26,9 +26,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import AppDialogHost from '../../../components/common/AppDialogHost';
 import CustomerHeader from '../../../components/customer/home/CustomerHeader';
 import ServiceSearchBar from '../../../components/customer/home/ServiceSearchBar';
-import QuickBookingCard from '../../../components/customer/home/QuickBookingCard';
 import ServiceCard from '../../../components/customer/home/ServiceCard';
 import BrowseHelpersCard from '../../../components/customer/home/BrowseHelpersCard';
 
@@ -536,10 +536,6 @@ export default function CustomerHomeScreen() {
               <Text style={styles.pageTitle}>
                 What do you need{'\n'}help with?
               </Text>
-
-              <QuickBookingCard
-                onBookNowPress={scrollToServices}
-              />
             </>
           )}
 
@@ -962,6 +958,7 @@ export default function CustomerHomeScreen() {
             </ScrollView>
           </View>
         </View>
+        <AppDialogHost />
       </Modal>
     </SafeAreaView >
   );
