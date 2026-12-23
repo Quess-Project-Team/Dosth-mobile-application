@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  Alert,
   Animated,
   Easing,
   Pressable,
@@ -22,7 +23,6 @@ import AppBadge from '../../common/AppBadge';
 
 import type { HelperWorkflowBooking } from '../../../types/helper';
 import { resolveHistoricalPricingAliases } from '../../../utils/historicalPricing';
-import { platformAlert } from '../../../utils/platformAlert';
 
 interface JobTimerProps {
   booking?: HelperWorkflowBooking | null;
@@ -185,12 +185,12 @@ const historicalPricing = resolveHistoricalPricingAliases(
       try {
         await onRequestOvertime(30);
         setExtensionRequested(true);
-        platformAlert.success(
+        Alert.alert(
           'Request sent',
           'Your request for 30 additional minutes has been sent to the customer.',
         );
       } catch (err) {
-        platformAlert.error(
+        Alert.alert(
           'Request failed',
           err instanceof Error ? err.message : 'Unable to send overtime request.',
         );
@@ -199,7 +199,7 @@ const historicalPricing = resolveHistoricalPricingAliases(
     }
 
     setExtensionRequested(true);
-    platformAlert.warning(
+    Alert.alert(
       'Request unavailable',
       'Overtime workflow requires active backend workflow connection.',
     );
@@ -207,20 +207,28 @@ const historicalPricing = resolveHistoricalPricingAliases(
 
   // Report problem
   const handleReport = () => {
-    platformAlert.confirm(
+    Alert.alert(
       'Report a problem',
       'Would you like to report an issue with this job?',
-      () => {
-        if (onReportDispute) {
-          void onReportDispute('Issue reported by helper during job');
-        } else {
-          platformAlert.warning(
-            'Unavailable',
-            'Disputes can be submitted once the job is completed.',
-          );
-        }
-      },
-      { confirmLabel: 'Report', destructive: false },
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Report',
+          onPress: () => {
+            if (onReportDispute) {
+              void onReportDispute('Issue reported by helper during job');
+            } else {
+              Alert.alert(
+                'Unavailable',
+                'Disputes can be submitted once the job is completed.',
+              );
+            }
+          },
+        },
+      ],
     );
   };
 

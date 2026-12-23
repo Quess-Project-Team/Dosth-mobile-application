@@ -133,7 +133,7 @@ export default function FindingHelperScreen() {
         } else if (latest.status === 'CANCELLED') {
           hasNavigatedRef.current = true;
 
-          platformAlert.warning(
+          platformAlert.show(
             'Booking Cancelled',
             `Booking #${latest.id} has been cancelled.`
           );
@@ -145,7 +145,7 @@ export default function FindingHelperScreen() {
         // Automatic polling stays silent for transient errors.
         // Manual refresh provides visible feedback.
         if (manual && mountedRef.current) {
-          platformAlert.error(
+          platformAlert.show(
             'Refresh Failed',
             parseApiError(error).userMessage
           );
@@ -202,7 +202,7 @@ export default function FindingHelperScreen() {
               releaseNavigationFocus();
               router.replace('/customer/(tabs)/activity');
             } catch (error) {
-              platformAlert.error(
+              platformAlert.show(
                 'Cancel Failed',
                 parseApiError(error).userMessage
               );
@@ -214,8 +214,7 @@ export default function FindingHelperScreen() {
             router.replace('/customer/booking');
           }
         })();
-      },
-      { confirmLabel: 'Cancel booking', cancelLabel: 'Keep booking' }
+      }
     );
   };
 

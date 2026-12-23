@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -6,9 +6,7 @@ import {
   StyleSheet,
   Text,
   View,
-  AppState,
 } from 'react-native';
-import { useFocusEffect } from 'expo-router';
 
 import WeeklyEarningsCard from '../../../components/helper/earnings/WeeklyEarningsCard';
 import RecentJobCard from '../../../components/helper/earnings/RecentJobCard';
@@ -33,11 +31,8 @@ export default function HelperEarningsScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const requestIdRef = useRef(0);
-
-  // A background refresh keeps the current figures on screen; the newest request wins.
   const loadEarnings = useCallback(async () => {
-    const requestId = ++requestIdRef.current;
+    setIsLoading(true);
     setErrorMessage('');
     try {
       const response = await helperService.getEarnings({
@@ -45,33 +40,16 @@ export default function HelperEarningsScreen() {
         size: 20,
         period: 'ALL',
       });
-      if (requestId === requestIdRef.current) setEarnings(response);
+      setEarnings(response);
     } catch (error) {
-      if (requestId === requestIdRef.current) {
-        setErrorMessage(parseApiError(error).userMessage);
-      }
+      setErrorMessage(parseApiError(error).userMessage);
     } finally {
-      if (requestId === requestIdRef.current) setIsLoading(false);
+      setIsLoading(false);
     }
   }, []);
 
-  const retry = () => {
-    setIsLoading(true);
-    void loadEarnings();
-  };
-
-  // Tabs stay mounted, so a payment made after the first visit needs a refetch.
-  useFocusEffect(
-    useCallback(() => {
-      void loadEarnings();
-    }, [loadEarnings])
-  );
-
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void loadEarnings();
-    });
-    return () => subscription.remove();
+    void loadEarnings();
   }, [loadEarnings]);
 
   const dailyData: DailyEarning[] = useMemo(() => {
@@ -116,7 +94,7 @@ export default function HelperEarningsScreen() {
           </Text>
         </View>
 
-        <Pressable onPress={retry} style={styles.headerBadge} accessibilityRole="button" accessibilityLabel="Refresh earnings">
+        <Pressable onPress={() => void loadEarnings()} style={styles.headerBadge}>
           <Text style={styles.headerBadgeText}>₹</Text>
         </Pressable>
       </View>
@@ -126,10 +104,10 @@ export default function HelperEarningsScreen() {
           <ActivityIndicator size="large" color={COLORS.primary} />
           <Text style={styles.stateText}>Loading earnings...</Text>
         </View>
-      ) : errorMessage && !earnings ? (
+      ) : errorMessage ? (
         <View style={styles.stateBox}>
           <Text style={styles.errorText}>{errorMessage}</Text>
-          <Pressable onPress={retry} style={styles.retryBtn}>
+          <Pressable onPress={() => void loadEarnings()} style={styles.retryBtn}>
             <Text style={styles.retryText}>Retry</Text>
           </Pressable>
         </View>

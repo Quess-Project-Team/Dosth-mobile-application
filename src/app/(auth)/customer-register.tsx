@@ -194,7 +194,7 @@ export default function CustomerRegisterScreen() {
         password,
       });
 
-      platformAlert.success(
+      platformAlert.show(
         'Account Created Successfully',
         'Your customer account has been created. Please log in with your credentials.'
       );
@@ -261,7 +261,7 @@ export default function CustomerRegisterScreen() {
         parsed.isServerError ||
         parsed.isNetworkError
       ) {
-        platformAlert.error('Registration Failed', parsed.userMessage);
+        platformAlert.show('Registration Failed', parsed.userMessage);
       }
     } finally {
       setIsSubmitting(false);

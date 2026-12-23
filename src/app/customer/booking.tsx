@@ -612,7 +612,7 @@ export default function CustomerBookingScreen() {
       }
 
       if (quoteState.status !== 'READY' || isQuoteExpired(quoteState.quote)) {
-        platformAlert.warning(
+        platformAlert.show(
           'Quote Required',
           'Please wait for a valid quote before confirming your booking.'
         );
@@ -644,7 +644,7 @@ export default function CustomerBookingScreen() {
               latestQuote.selectedHelperId !== selectedHelperId))
         ) {
           confirmationAttemptRef.current = null;
-          platformAlert.warning(
+          platformAlert.show(
             'Quote Unavailable',
             'Your quote is no longer valid for this booking. Please refresh and try again.'
           );
@@ -673,7 +673,7 @@ export default function CustomerBookingScreen() {
           },
         });
       } catch (error) {
-        platformAlert.error(
+        platformAlert.show(
           'Confirmation Failed',
           parseApiError(error).userMessage
         );
@@ -708,7 +708,7 @@ export default function CustomerBookingScreen() {
       const iso = getScheduledIso();
 
       if (!iso) {
-        platformAlert.warning(
+        platformAlert.show(
           'Invalid schedule',
           'Enter a valid future date (YYYY-MM-DD) and time (HH:MM).'
         );
@@ -731,7 +731,7 @@ export default function CustomerBookingScreen() {
       if (!locationValidation.serviceable) {
         scrollToAddressSection();
 
-        platformAlert.warning(
+        platformAlert.show(
           'Location Outside Service Area',
           locationValidation.message ||
             'MyDosth service is not available at this location.'
@@ -772,7 +772,7 @@ export default function CustomerBookingScreen() {
         },
       });
     } catch (error) {
-      platformAlert.error(
+      platformAlert.show(
         'Booking Failed',
         parseApiError(error).userMessage
       );

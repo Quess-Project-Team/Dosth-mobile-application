@@ -29,7 +29,6 @@ import { platformAlert } from '../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
 import { styles } from '../../styles/customer/customerBill.styles';
-import AppDialogHost from '../../components/common/AppDialogHost';
 
 type PaymentMethod = 'UPI' | 'Card' | 'Netbanking';
 const PAYMENT_METHODS: PaymentMethod[] = ['UPI', 'Card', 'Netbanking'];
@@ -93,7 +92,7 @@ export default function BillScreen() {
           'Complete checkout with the payment gateway and verify status below.'
       );
     } catch (error) {
-      platformAlert.error('Payment Error', parseApiError(error).userMessage);
+      platformAlert.show('Payment Error', parseApiError(error).userMessage);
     } finally {
       setIsCreatingOrder(false);
     }
@@ -111,7 +110,7 @@ export default function BillScreen() {
       setPaymentStatus(verified);
 
       if (verified.status === 'SUCCESS' || verified.bookingStatus === 'PAID') {
-        platformAlert.success('Payment Confirmed', 'Your booking has been marked PAID.');
+        platformAlert.show('Payment Confirmed', 'Your booking has been marked PAID.');
         await loadBill();
       } else {
         platformAlert.show(
@@ -120,7 +119,7 @@ export default function BillScreen() {
         );
       }
     } catch (error) {
-      platformAlert.error('Verification Failed', parseApiError(error).userMessage);
+      platformAlert.show('Verification Failed', parseApiError(error).userMessage);
     } finally {
       setIsVerifying(false);
     }
@@ -129,7 +128,7 @@ export default function BillScreen() {
   const handleSubmitDispute = async () => {
     if (!Number.isFinite(bookingId) || isSubmittingDispute) return;
     if (!disputeText.trim()) {
-      platformAlert.warning('Description required', 'Please explain the issue with this bill.');
+      platformAlert.show('Description required', 'Please explain the issue with this bill.');
       return;
     }
 
@@ -138,9 +137,9 @@ export default function BillScreen() {
       await customerBookingService.createDispute(bookingId, disputeText.trim());
       setDisputeModalVisible(false);
       setDisputeText('');
-      platformAlert.success('Dispute Raised', 'Your billing dispute has been submitted.');
+      platformAlert.show('Dispute Raised', 'Your billing dispute has been submitted.');
     } catch (error) {
-      platformAlert.error('Dispute Failed', parseApiError(error).userMessage);
+      platformAlert.show('Dispute Failed', parseApiError(error).userMessage);
     } finally {
       setIsSubmittingDispute(false);
     }
@@ -361,7 +360,6 @@ export default function BillScreen() {
             </Pressable>
           </View>
         </KeyboardAvoidingView>
-        <AppDialogHost />
       </Modal>
     </SafeAreaView>
   );

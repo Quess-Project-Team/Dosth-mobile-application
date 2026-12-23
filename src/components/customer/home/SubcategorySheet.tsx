@@ -22,7 +22,6 @@ import type {
 } from '../../../types/customer';
 
 import CatalogServiceImage from './CatalogServiceImage';
-import AppDialogHost from '../../common/AppDialogHost';
 
 interface SubcategorySheetProps {
     category: ServiceCategory;
@@ -268,7 +267,6 @@ export default function SubcategorySheet({
                     </ScrollView>
                 </View>
             </View>
-          <AppDialogHost />
         </Modal>
     );
 }

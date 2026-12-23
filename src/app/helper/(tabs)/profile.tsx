@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Modal,
   Platform,
   Pressable,
@@ -35,7 +36,6 @@ import {
   FONT_SIZE,
   FONT_WEIGHT,
 } from '../../../constants/theme';
-import AppDialogHost from '../../../components/common/AppDialogHost';
 
 export default function HelperProfileScreen() {
   const { user, logout } = useAuth();
@@ -104,13 +104,13 @@ export default function HelperProfileScreen() {
       if (source === 'camera') {
         const perm = await ImagePicker.requestCameraPermissionsAsync();
         if (!perm.granted) {
-          platformAlert.warning('Permission Required', 'Camera permission is required to take a photo.');
+          platformAlert.show('Permission Required', 'Camera permission is required to take a photo.');
           return;
         }
       } else {
         const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!perm.granted) {
-          platformAlert.warning('Permission Required', 'Gallery permission is required to choose a photo.');
+          platformAlert.show('Permission Required', 'Gallery permission is required to choose a photo.');
           return;
         }
       }
@@ -137,17 +137,17 @@ export default function HelperProfileScreen() {
       const asset = result.assets[0];
       const mimeType = asset.mimeType || (asset.uri.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg');
       if (mimeType !== 'image/png' && mimeType !== 'image/jpeg') {
-        platformAlert.warning('Unsupported Format', 'Please select a PNG or JPEG image.');
+        platformAlert.show('Unsupported Format', 'Please select a PNG or JPEG image.');
         return;
       }
 
       if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
-        platformAlert.warning('File Too Large', 'Profile picture must be 5 MB or smaller.');
+        platformAlert.show('File Too Large', 'Profile picture must be 5 MB or smaller.');
         return;
       }
 
       if ((asset.width && asset.width > 4096) || (asset.height && asset.height > 4096)) {
-        platformAlert.warning('Image Too Large', 'Maximum allowed dimensions are 4096 x 4096 pixels.');
+        platformAlert.show('Image Too Large', 'Maximum allowed dimensions are 4096 x 4096 pixels.');
         return;
       }
 
@@ -168,7 +168,7 @@ export default function HelperProfileScreen() {
           : prev
       );
     } catch (error) {
-      platformAlert.error('Upload Failed', parseApiError(error).userMessage);
+      platformAlert.show('Upload Failed', parseApiError(error).userMessage);
     } finally {
       setIsUpdatingPicture(false);
     }
@@ -190,7 +190,7 @@ export default function HelperProfileScreen() {
           : prev
       );
     } catch (error) {
-      platformAlert.error('Remove Failed', parseApiError(error).userMessage);
+      platformAlert.show('Remove Failed', parseApiError(error).userMessage);
     } finally {
       setIsUpdatingPicture(false);
     }
@@ -249,7 +249,7 @@ export default function HelperProfileScreen() {
     const trimmed = draftName.trim();
 
     if (!trimmed) {
-      platformAlert.warning('Invalid Name', 'Display name cannot be empty.');
+      platformAlert.show('Invalid Name', 'Display name cannot be empty.');
       return;
     }
 
@@ -260,7 +260,7 @@ export default function HelperProfileScreen() {
       setProfile(updated);
       setIsEditingName(false);
     } catch (error) {
-      platformAlert.error(
+      platformAlert.show(
         'Update Failed',
         parseApiError(error).userMessage
       );
@@ -273,7 +273,7 @@ export default function HelperProfileScreen() {
     try {
       await logout();
     } catch {
-      platformAlert.error('Error', 'Unable to logout. Please try again.');
+      Alert.alert('Error', 'Unable to logout. Please try again.');
     }
   };
 
@@ -509,7 +509,6 @@ export default function HelperProfileScreen() {
             </Pressable>
           </View>
         </Pressable>
-        <AppDialogHost />
       </Modal>
     </View>
   );

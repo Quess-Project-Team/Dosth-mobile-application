@@ -178,7 +178,7 @@ export default function HelperRegisterScreen() {
         password,
       });
 
-      platformAlert.success(
+      platformAlert.show(
         'Account Created Successfully',
         'Your helper account has been created. Please log in with your credentials.'
       );
@@ -240,7 +240,7 @@ export default function HelperRegisterScreen() {
         parsed.isServerError ||
         parsed.isNetworkError
       ) {
-        platformAlert.error('Registration Failed', parsed.userMessage);
+        platformAlert.show('Registration Failed', parsed.userMessage);
       }
     } finally {
       setIsSubmitting(false);

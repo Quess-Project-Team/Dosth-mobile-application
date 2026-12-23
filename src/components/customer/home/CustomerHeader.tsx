@@ -2,6 +2,7 @@ import { styles } from '../../../styles/customer/customerHeader.styles';
 import React, { useEffect, useRef } from 'react';
 import DosthLogo from '../../auth/DosthLogo';
 import {
+  Alert,
   Animated,
   Easing,
   Pressable,
@@ -9,7 +10,6 @@ import {
   View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { platformAlert } from '../../../utils/platformAlert';
 interface CustomerHeaderProps {
   serviceAddress?: string;
   onNotificationPress?: () => void;
@@ -61,7 +61,7 @@ export default function CustomerHeader({
       return;
     }
 
-    platformAlert.show(
+    Alert.alert(
       'Notifications',
       'Notifications will be available in a future development step.'
     );
@@ -73,7 +73,7 @@ export default function CustomerHeader({
       return;
     }
 
-    platformAlert.show(
+    Alert.alert(
       'Service location',
       'Service location selection will be available in a future development step.'
     );

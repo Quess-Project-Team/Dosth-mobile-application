@@ -117,7 +117,7 @@ export default function HelperOnWayScreen() {
         if (detail.status === 'CANCELLED') {
           hasNavigatedRef.current = true;
           stopTrackingPolling();
-          platformAlert.warning(
+          platformAlert.show(
             'Booking Cancelled',
             `Booking #${detail.id} has been cancelled.`
           );
@@ -138,7 +138,7 @@ export default function HelperOnWayScreen() {
       } catch (error) {
         if (!isBackgroundPoll && !hasShownErrorRef.current) {
           hasShownErrorRef.current = true;
-          platformAlert.error('Tracking Error', parseApiError(error).userMessage);
+          platformAlert.show('Tracking Error', parseApiError(error).userMessage);
         }
       } finally {
         setIsLoading(false);
@@ -159,7 +159,7 @@ export default function HelperOnWayScreen() {
 
   const handleCallHelper = async () => {
     if (!booking?.helperPhone) {
-      platformAlert.warning('Unavailable', 'Helper phone number is not available yet.');
+      platformAlert.show('Unavailable', 'Helper phone number is not available yet.');
       return;
     }
     const url = `tel:${booking.helperPhone}`;
@@ -174,7 +174,7 @@ export default function HelperOnWayScreen() {
   const handleViewProfile = () => {
     const helperId = tracking?.helperId ?? booking?.helperId;
     if (!helperId) {
-      platformAlert.warning('Unavailable', 'Helper profile is not assigned yet.');
+      platformAlert.show('Unavailable', 'Helper profile is not assigned yet.');
       return;
     }
     releaseNavigationFocus();
@@ -198,13 +198,12 @@ export default function HelperOnWayScreen() {
             releaseNavigationFocus();
             router.replace('/customer/(tabs)/activity');
           } catch (error) {
-            platformAlert.error('Cannot Cancel', parseApiError(error).userMessage);
+            platformAlert.show('Cannot Cancel', parseApiError(error).userMessage);
           } finally {
             setIsCancelling(false);
           }
         })();
-      },
-      { confirmLabel: 'Cancel booking', cancelLabel: 'Keep booking' }
+      }
     );
   };
 

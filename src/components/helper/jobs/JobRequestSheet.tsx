@@ -15,7 +15,6 @@ import AppButton from '../../common/AppButton';
 
 import type { HelperJobOffer } from '../../../types/helper';
 import { resolveHistoricalPricingAliases } from '../../../utils/historicalPricing';
-import { formatScheduledAt } from '../../../utils/formatScheduledAt';
 
 interface JobRequestSheetProps {
   countdownSeconds: number;
@@ -62,12 +61,6 @@ const historicalPricing = resolveHistoricalPricingAliases(
         historicalPricing.pricingModel === 'HOURLY'
       )
     );
-
-  const scheduledLabel = formatScheduledAt(offer?.scheduled_at);
-  const taskSummary = (offer?.tasks ?? [])
-    .map((task) => (task.quantity && task.quantity > 1 ? `${task.name} × ${task.quantity}` : task.name))
-    .filter(Boolean)
-    .join(', ');
 
   const pricingModelLabels = {
     HOURLY: 'Hourly pricing',
@@ -148,30 +141,8 @@ const historicalPricing = resolveHistoricalPricingAliases(
 
           <Text style={styles.label}>Location</Text>
           <Text style={styles.value}>
-            {offer?.location_visibility === 'RESTRICTED_BEFORE_ASSIGNMENT'
-              ? 'Shown after you accept'
-              : 'Nearby customer'}
+            {offer?.location_visibility || 'Nearby customer'}
           </Text>
-        </View>
-
-        {taskSummary ? (
-          <View style={styles.detailRow}>
-            <View style={styles.detailIcon}>
-              <Ionicons name="list-outline" size={16} color={COLORS.primary} />
-            </View>
-
-            <Text style={styles.label}>Tasks</Text>
-            <Text style={styles.value} numberOfLines={2}>{taskSummary}</Text>
-          </View>
-        ) : null}
-
-        <View style={styles.detailRow}>
-          <View style={styles.detailIcon}>
-            <Ionicons name="calendar-outline" size={16} color={COLORS.primary} />
-          </View>
-
-          <Text style={styles.label}>When</Text>
-          <Text style={styles.value}>{scheduledLabel ?? 'As soon as possible'}</Text>
         </View>
 
         <View style={styles.detailRow}>

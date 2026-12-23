@@ -189,7 +189,7 @@ export default function HelperKycScreen() {
       setPersonalServerErrors(mappedErrors);
 
       if (Object.keys(mappedErrors).length === 0) {
-        platformAlert.error('Unable to Save Details', parsed.userMessage);
+        platformAlert.show('Unable to Save Details', parsed.userMessage);
       }
     } finally {
       setIsSavingDetails(false);
@@ -223,7 +223,7 @@ export default function HelperKycScreen() {
       if (parsed.status === 409) {
         await hydrateFromBackend();
       }
-      platformAlert.error('Document Upload Failed', parsed.userMessage);
+      platformAlert.show('Document Upload Failed', parsed.userMessage);
     } finally {
       setUploadingType(null);
     }
@@ -240,7 +240,7 @@ export default function HelperKycScreen() {
       await helperKycService.deleteDocument(doc.documentId, kycVersion);
       await hydrateFromBackend();
     } catch (error) {
-      platformAlert.error('Remove Failed', parseApiError(error).userMessage);
+      platformAlert.show('Remove Failed', parseApiError(error).userMessage);
     } finally {
       setUploadingType(null);
     }
@@ -318,11 +318,11 @@ export default function HelperKycScreen() {
 
       if (app.status === 'APPROVED') {
         await restoreSession();
-        platformAlert.success('KYC Approved', 'Your helper account is approved! Redirecting...');
+        platformAlert.show('KYC Approved', 'Your helper account is approved! Redirecting...');
       } else if (app.status === 'REJECTED') {
         setDocuments(mapApplicationDocuments(app));
         setCurrentStep(2);
-        platformAlert.warning(
+        platformAlert.show(
           'KYC Requires Correction',
           app.reviewer_remarks || 'Please review the remarks and resubmit your KYC.'
         );
@@ -333,7 +333,7 @@ export default function HelperKycScreen() {
         );
       }
     } catch (error) {
-      platformAlert.error('Status Check Failed', parseApiError(error).userMessage);
+      platformAlert.show('Status Check Failed', parseApiError(error).userMessage);
     } finally {
       setIsCheckingStatus(false);
     }

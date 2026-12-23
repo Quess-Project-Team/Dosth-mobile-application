@@ -58,7 +58,7 @@ export default function OtpScreen() {
 
     // Validate the six-digit OTP format.
     if (!/^\d{6}$/.test(otp)) {
-      platformAlert.error(
+      platformAlert.show(
         'Invalid OTP',
         'Please enter the 6-digit verification code.'
       );
