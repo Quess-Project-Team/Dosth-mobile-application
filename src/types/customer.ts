@@ -183,6 +183,27 @@ export interface PreviousHelper {
   completedBookingCount: number;
 }
 
+export interface EligibleHelper {
+  helperId: number;
+  displayName: string;
+  profilePictureUrl: string | null;
+  profilePictureVersion: string | null;
+  rating: number | null;
+  reviewCount: number;
+  approximateDistanceMeters: number | null;
+  availableNow: boolean;
+  directBookingEligible: boolean;
+}
+
+export interface EligibleHelperDiscoveryParams {
+  categoryId: number;
+  taskId: number;
+  latitude: number;
+  longitude: number;
+  page?: number;
+  size?: number;
+}
+
 export interface PublicHelper {
   id: number;
   fullName: string;
