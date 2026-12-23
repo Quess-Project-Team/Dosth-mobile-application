@@ -879,22 +879,6 @@ export default function CustomerBookingScreen() {
         </Pressable>
 
         <Text style={styles.headerTitle}>{categoryName}</Text>
-
-        {categoryId ? (
-          <Pressable
-            style={localStyles.browseLink}
-            accessibilityRole="button"
-            onPress={() => {
-              releaseNavigationFocus();
-              router.push({
-                pathname: '/customer/cleaning-helpers',
-                params: { categoryId: String(categoryId), categoryName },
-              });
-            }}
-          >
-            <Text style={localStyles.browseLinkText}>Helpers</Text>
-          </Pressable>
-        ) : null}
       </View>
 
       <ScrollView
@@ -1279,19 +1263,6 @@ const localStyles = StyleSheet.create({
     color: COLORS.error,
     fontSize: 14,
     textAlign: 'center',
-  },
-  browseLink: {
-    marginLeft: 'auto',
-    minHeight: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.xs,
-  },
-  browseLinkText: {
-    color: COLORS.primary,
-    fontWeight: '700',
-    fontSize: 14,
   },
   savedAddressScroll: {
     marginBottom: SPACING.sm,
