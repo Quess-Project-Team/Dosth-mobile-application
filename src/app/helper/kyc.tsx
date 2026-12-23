@@ -32,6 +32,7 @@ import type {
   KycDocumentType,
 } from '../../types/kyc';
 
+import CategoryChipSelector from '../../components/common/CategoryChipSelector';
 import {
   COLORS,
   FONT_SIZE,
@@ -492,39 +493,11 @@ export default function HelperKycScreen() {
               <Text style={styles.sectionCaption}>Select all that apply</Text>
             </View>
 
-            <View style={styles.categoryContainer}>
-              {availableCategories.map((category) => {
-                const isSelected = selectedCategoryIds.includes(category.id);
-                return (
-                  <Pressable
-                    key={category.id}
-                    onPress={() => toggleCategory(category.id)}
-                    style={[
-                      styles.categoryChip,
-                      isSelected && styles.categorySelected,
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
-                  >
-                    <Text
-                      style={[
-                        styles.categoryText,
-                        isSelected && styles.categorySelectedText,
-                      ]}
-                    >
-                      {category.name}
-                    </Text>
-                    {isSelected && (
-                      <Ionicons
-                        name="checkmark-circle"
-                        size={16}
-                        color={COLORS.textInverse}
-                      />
-                    )}
-                  </Pressable>
-                );
-              })}
-            </View>
+            <CategoryChipSelector
+              categories={availableCategories}
+              selectedIds={selectedCategoryIds}
+              onToggle={toggleCategory}
+            />
           </View>
 
           <AppCard style={styles.privacyCard}>
@@ -726,34 +699,6 @@ const styles = StyleSheet.create({
     color: COLORS.textTertiary,
     fontSize: FONT_SIZE.xs,
     marginTop: SPACING.xs,
-  },
-  categoryContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-  },
-  categoryChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: BORDER_RADIUS.full,
-  },
-  categorySelected: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  categoryText: {
-    color: COLORS.text,
-    fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.medium,
-  },
-  categorySelectedText: {
-    color: COLORS.textInverse,
   },
   privacyCard: {
     marginBottom: SPACING.lg,

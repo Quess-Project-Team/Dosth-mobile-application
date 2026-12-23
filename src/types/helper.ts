@@ -9,6 +9,7 @@ import type { HistoricalPricingSnapshot } from './dynamicPricing';
 export interface HelperProfile {
   helper_id: number;
   full_name: string;
+  nickname: string | null;
   phone: string;
   photo_object_key: string | null;
   approval_status: string;
@@ -22,6 +23,11 @@ export interface HelperProfile {
   account_status: string;
   has_profile_picture?: boolean;
   profile_picture_version?: number | null;
+}
+
+export interface HelperCategoriesResponse {
+  available: KycCategory[];
+  selected: KycCategory[];
 }
 
 export interface HelperLocation {
