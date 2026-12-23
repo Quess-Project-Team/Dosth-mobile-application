@@ -56,6 +56,7 @@ import type {
 import { createDynamicBookingDraft } from '../../utils/dynamicBookingDraft';
 import { validateDynamicBookingDraft } from '../../utils/dynamicBookingValidation';
 import { isQuoteExpired } from '../../utils/dynamicQuoteValidation';
+import { createQuoteRequestFingerprint } from '../../utils/dynamicQuoteSnapshot';
 
 type BookingType = 'NOW' | 'SCHEDULE';
 
@@ -109,6 +110,7 @@ export default function CustomerBookingScreen() {
   const [quoteState, setQuoteState] = useState<DynamicQuoteState>({ status: 'IDLE' });
   const [quoteRefreshNonce, setQuoteRefreshNonce] = useState(0);
   const quoteRequestIdRef = useRef(0);
+  const quoteFingerprintRef = useRef<string | null>(null);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(
     params.offerId || null
   );
@@ -257,6 +259,11 @@ export default function CustomerBookingScreen() {
   const fetchEstimate = useCallback(async () => {
     const requestId = ++estimateRequestId.current;
     setEstimate(null);
+    if (dynamicConfig && dynamicDraft) {
+      setIsEstimating(false);
+      return;
+    }
+
     if (!categoryId || isLoadingConfig || loadError || selectedTaskIds.length === 0) {
       setIsEstimating(false);
       return;
@@ -305,6 +312,8 @@ export default function CustomerBookingScreen() {
     longitude,
     serviceAddress,
     estimatedHours,
+    dynamicConfig,
+    dynamicDraft,
     isLoadingConfig,
     loadError,
   ]);
@@ -320,13 +329,41 @@ export default function CustomerBookingScreen() {
     };
   }, [fetchEstimate]);
 
+  const handleSafeBack = useCallback(() => {
+    releaseNavigationFocus();
+    const canGoBackSafely =
+      Platform.OS === 'web'
+        ? typeof window !== 'undefined' &&
+          window.history.length > 1 &&
+          router.canGoBack()
+        : router.canGoBack();
+
+    if (canGoBackSafely) {
+      router.back();
+      return;
+    }
+
+    if (categoryId) {
+      router.replace({
+        pathname: '/customer/service-details',
+        params: {
+          categoryId: String(categoryId),
+          categoryName,
+        },
+      });
+      return;
+    }
+
+    router.replace('/customer/(tabs)');
+  }, [categoryId, categoryName]);
+
   const changeHours = (amount: number) => {
     setEstimatedHours((current) =>
       Math.min(MAX_HOURS, Math.max(minHours, current + amount))
     );
   };
 
-  const getScheduledIso = (): string | null => {
+  const getScheduledIso = useCallback((): string | null => {
     const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(scheduledDate.trim());
     const timeMatch = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(scheduledTime.trim());
     if (!dateMatch || !timeMatch) return null;
@@ -350,7 +387,7 @@ export default function CustomerBookingScreen() {
     }
 
     return requested.toISOString();
-  };
+  }, [scheduledDate, scheduledTime]);
 
   const selectSavedAddress = (addr: CustomerAddress) => {
     setServiceAddress(`${addr.addressLine1}, ${addr.city} ${addr.postalCode}`);
@@ -438,8 +475,59 @@ export default function CustomerBookingScreen() {
       });
   }, [assignmentMode, categoryId, selectedTaskIds]);
 
+  const buildCurrentQuoteRequest = useCallback((): DynamicQuoteRequest | null => {
+    if (
+      !dynamicConfig ||
+      !dynamicDraft ||
+      isInvalidDirectSelection ||
+      !serviceAddress.trim() ||
+      dynamicDraft.categoryId !== categoryId ||
+      selectedTaskIds.length !== 1 ||
+      dynamicDraft.taskId !== selectedTaskIds[0]
+    ) return null;
+
+    const coords = parseBookingCoordinates(latitude, longitude);
+    if (!coords) return null;
+
+    const scheduledAt =
+      assignmentMode !== 'DIRECT' && bookingType === 'SCHEDULE'
+        ? getScheduledIso()
+        : undefined;
+
+    if (
+      assignmentMode !== 'DIRECT' &&
+      bookingType === 'SCHEDULE' &&
+      !scheduledAt
+    ) return null;
+
+    return {
+      bookingDraft: dynamicDraft,
+      bookingMode:
+        assignmentMode === 'DIRECT'
+          ? 'INSTANT'
+          : bookingType === 'NOW'
+            ? 'INSTANT'
+            : 'SCHEDULED',
+      ...(scheduledAt ? { scheduledAt } : {}),
+      addressText: serviceAddress.trim(),
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+      ...(selectedOfferId ? { offerId: selectedOfferId } : {}),
+      ...(assignmentMode === 'DIRECT' && selectedHelperId !== undefined
+        ? { assignmentMode: 'DIRECT', selectedHelperId }
+        : {}),
+    };
+
+  }, [
+    dynamicConfig, dynamicDraft, isInvalidDirectSelection,
+    serviceAddress, categoryId, selectedTaskIds,
+    latitude, longitude, assignmentMode, bookingType,
+    getScheduledIso, selectedOfferId, selectedHelperId,
+  ]);
+
   useEffect(() => {
     const requestId = ++quoteRequestIdRef.current;
+    quoteFingerprintRef.current = null;
     if (isInvalidDirectSelection) {
       void Promise.resolve().then(() => {
         if (requestId !== quoteRequestIdRef.current) return;
@@ -469,22 +557,14 @@ export default function CustomerBookingScreen() {
       return;
     }
 
-    const quoteRequest: DynamicQuoteRequest = {
-      bookingDraft: dynamicDraft,
-      bookingMode:
-        assignmentMode === 'DIRECT'
-          ? 'INSTANT'
-          : bookingType === 'NOW'
-            ? 'INSTANT'
-            : 'SCHEDULED',
-      addressText: serviceAddress.trim(),
-      latitude: coords.latitude,
-      longitude: coords.longitude,
-      ...(selectedOfferId ? { offerId: selectedOfferId } : {}),
-      ...(assignmentMode === 'DIRECT' && selectedHelperId !== undefined
-        ? { assignmentMode: 'DIRECT', selectedHelperId }
-        : {}),
-    };
+    const quoteRequest = buildCurrentQuoteRequest();
+    if (!quoteRequest) {
+      void Promise.resolve().then(() => {
+        if (requestId !== quoteRequestIdRef.current) return;
+        setQuoteState({ status: 'IDLE' });
+      });
+      return;
+    }
 
     void Promise.resolve().then(() => {
       if (requestId !== quoteRequestIdRef.current) return;
@@ -507,6 +587,10 @@ export default function CustomerBookingScreen() {
           if (isQuoteExpired(quote)) {
             setQuoteState({ status: 'EXPIRED', quote });
           } else {
+            quoteFingerprintRef.current = createQuoteRequestFingerprint(
+              quoteRequest,
+              dynamicConfig.pricingModel
+            );
             setQuoteState({ status: 'READY', quote });
           }
         })
@@ -528,6 +612,7 @@ export default function CustomerBookingScreen() {
     latitude,
     longitude,
     scheduledDate,
+    buildCurrentQuoteRequest,
     quoteRefreshNonce,
     selectedOfferId,
     assignmentMode,
@@ -628,7 +713,14 @@ export default function CustomerBookingScreen() {
         return;
       }
 
+      const currentRequest = buildCurrentQuoteRequest();
+
       if (
+        !currentRequest ||
+        quoteFingerprintRef.current !== createQuoteRequestFingerprint(
+          currentRequest,
+          dynamicConfig.pricingModel
+        ) ||
         quoteState.status !== 'READY' ||
         isQuoteExpired(quoteState.quote) ||
         (assignmentMode === 'DIRECT' &&
@@ -643,6 +735,7 @@ export default function CustomerBookingScreen() {
       }
 
       const activeQuote = quoteState.quote;
+      const activeRequestId = quoteRequestIdRef.current;
       const idempotencyKey =
         confirmationAttemptRef.current?.quoteId === activeQuote.quoteId
           ? confirmationAttemptRef.current.idempotencyKey
@@ -660,6 +753,7 @@ export default function CustomerBookingScreen() {
           activeQuote.quoteId
         );
         if (
+          activeRequestId !== quoteRequestIdRef.current ||
           latestQuote.quoteId !== activeQuote.quoteId ||
           isQuoteExpired(latestQuote) ||
           (assignmentMode === 'DIRECT' &&
@@ -870,14 +964,7 @@ export default function CustomerBookingScreen() {
       <View style={styles.header}>
         <Pressable
           style={styles.backButton}
-          onPress={() => {
-            releaseNavigationFocus();
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.replace('/customer/(tabs)');
-            }
-          }}
+          onPress={handleSafeBack}
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
@@ -903,22 +990,7 @@ export default function CustomerBookingScreen() {
             <AppButton
               title="Select Service"
               variant="outline"
-              onPress={() => {
-                releaseNavigationFocus();
-                if (router.canGoBack()) {
-                  router.back();
-                } else if (categoryId) {
-                  router.replace({
-                    pathname: '/customer/service-details',
-                    params: {
-                      categoryId: String(categoryId),
-                      categoryName,
-                    },
-                  });
-                } else {
-                  router.replace('/customer/(tabs)');
-                }
-              }}
+              onPress={handleSafeBack}
               fullWidth
             />
           </View>
@@ -1218,6 +1290,8 @@ export default function CustomerBookingScreen() {
           />
         </View>
 
+        {!(dynamicConfig && dynamicDraft) && (
+          <>
         <View style={styles.hoursSection}>
           <View style={styles.hoursDescription}>
             <Text style={styles.sectionTitle}>Estimated hours</Text>
@@ -1300,6 +1374,8 @@ export default function CustomerBookingScreen() {
             </>
           )}
         </View>
+          </>
+        )}
       </ScrollView>
 
       <View style={styles.footer}>
@@ -1312,11 +1388,17 @@ export default function CustomerBookingScreen() {
             style={styles.totalAmount}
             accessibilityLiveRegion="polite"
           >
-            {isEstimating
-              ? 'Calculating...'
-              : totalEstimate !== null
-                ? `₹${totalEstimate}`
-                : 'Unavailable'}
+            {dynamicConfig && dynamicDraft
+              ? quoteState.status === 'LOADING'
+                ? 'Calculating...'
+                : quoteState.status === 'READY'
+                  ? `₹${(quoteState.quote.breakdown.totalMinor / 100).toFixed(2)}`
+                  : 'Unavailable'
+              : isEstimating
+                ? 'Calculating...'
+                : totalEstimate !== null
+                  ? `₹${totalEstimate}`
+                  : 'Unavailable'}
           </Text>
         </View>
 
@@ -1330,7 +1412,7 @@ export default function CustomerBookingScreen() {
           disabled={
             isSubmitting ||
             selectedTaskIds.length === 0 ||
-            isEstimating ||
+            (!(dynamicConfig && dynamicDraft) && isEstimating) ||
             quoteState.status === 'LOADING' ||
             (Boolean(dynamicConfig && dynamicDraft) &&
               quoteState.status !== 'READY') ||

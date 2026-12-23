@@ -41,7 +41,9 @@ test('createQuoteRequestFingerprint invalidates quote when taskId changes', () =
 test('booking.tsx removes What needs doing UI, preserves back navigation fallback, and uses cross-platform date/time pickers', () => {
   const source = fs.readFileSync(bookingPath, 'utf8');
   assert.doesNotMatch(source, /What needs doing/);
-  assert.match(source, /if \(router\.canGoBack\(\)\) \{\s*router\.back\(\);\s*\} else \{\s*router\.replace\('\/customer\/\(tabs\)'\);/);
+  assert.match(source, /handleSafeBack/);
+  assert.match(source, /window\.history\.length > 1/);
+  assert.match(source, /\(quoteState\.quote\.breakdown\.totalMinor \/ 100\)\.toFixed\(2\)/);
   assert.match(source, /type:\s*'date'/);
   assert.match(source, /type:\s*'time'/);
   assert.match(source, /event\.type !== 'dismissed' && selected/);
