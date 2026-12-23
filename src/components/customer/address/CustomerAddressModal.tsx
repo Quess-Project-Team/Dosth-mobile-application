@@ -31,6 +31,7 @@ import {
   SPACING,
   BORDER_RADIUS,
 } from '../../../constants/theme';
+import AppDialogHost from '../../common/AppDialogHost';
 
 type ReverseGeocodePlace = {
   placeId: string;
@@ -118,7 +119,7 @@ export default function CustomerAddressModal({
         await Location.hasServicesEnabledAsync();
 
       if (!servicesEnabled) {
-        platformAlert.show(
+        platformAlert.warning(
           'Location Services Disabled',
           'Please enable your device location services and try again.'
         );
@@ -129,7 +130,7 @@ export default function CustomerAddressModal({
         await Location.requestForegroundPermissionsAsync();
 
       if (permission.status !== 'granted') {
-        platformAlert.show(
+        platformAlert.warning(
           'Location Permission Required',
           'Allow MyDosth to access your location to fill your service address.'
         );
@@ -177,7 +178,7 @@ export default function CustomerAddressModal({
       );
 
       if (validPlaces.length === 0) {
-        platformAlert.show(
+        platformAlert.warning(
           'Address Not Found',
           'Your GPS position was detected, but no readable address was returned. Please enter your address manually.'
         );
@@ -283,7 +284,7 @@ export default function CustomerAddressModal({
       setNewLatitude(String(latitude));
       setNewLongitude(String(longitude));
 
-      platformAlert.show(
+      platformAlert.success(
         'Address Filled',
         `Your address fields have been filled from your current location${
           typeof accuracy === 'number'
@@ -298,7 +299,7 @@ export default function CustomerAddressModal({
         error as { response?: { status?: number } }
       )?.response?.status;
 
-      platformAlert.show(
+      platformAlert.error(
         'Unable to Fill Address',
         status === 503
           ? 'The address lookup service is temporarily unavailable. Please try again later or enter your address manually.'
@@ -324,7 +325,7 @@ export default function CustomerAddressModal({
     const longitude = Number(newLongitude);
 
     if (!line1 || !city || !postalCode) {
-      platformAlert.show(
+      platformAlert.warning(
         'Missing Fields',
         'Please enter address line, city and postal code.'
       );
@@ -332,7 +333,7 @@ export default function CustomerAddressModal({
     }
 
     if (!/^[a-zA-Z\s'-]+$/.test(city)) {
-      platformAlert.show(
+      platformAlert.warning(
         'Invalid City',
         'Please enter a valid city name without numbers.'
       );
@@ -340,7 +341,7 @@ export default function CustomerAddressModal({
     }
 
     if (!/^[1-9][0-9]{5}$/.test(postalCode)) {
-      platformAlert.show(
+      platformAlert.warning(
         'Invalid Postal Code',
         'Please enter a valid 6-digit postal code.'
       );
@@ -357,7 +358,7 @@ export default function CustomerAddressModal({
       longitude < -180 ||
       longitude > 180
     ) {
-      platformAlert.show(
+      platformAlert.warning(
         'Location Required',
         'Please use your current location to fill valid coordinates before saving.'
       );
@@ -377,7 +378,7 @@ export default function CustomerAddressModal({
         });
 
       if (!validation.serviceable) {
-        platformAlert.show(
+        platformAlert.warning(
           'Outside Service Area',
           validation.message ||
             'MyDosth services are not available at these coordinates.'
@@ -437,7 +438,7 @@ export default function CustomerAddressModal({
 
       resetForm();
     } catch (error) {
-      platformAlert.show(
+      platformAlert.error(
         'Address Error',
         parseApiError(error).userMessage
       );
@@ -480,7 +481,7 @@ export default function CustomerAddressModal({
         resetForm();
       }
     } catch (error) {
-      platformAlert.show(
+      platformAlert.error(
         'Delete Failed',
         parseApiError(error).userMessage
       );
@@ -713,6 +714,7 @@ export default function CustomerAddressModal({
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
+      <AppDialogHost />
     </Modal>
   );
 }

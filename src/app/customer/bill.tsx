@@ -92,7 +92,7 @@ export default function BillScreen() {
           'Complete checkout with the payment gateway and verify status below.'
       );
     } catch (error) {
-      platformAlert.show('Payment Error', parseApiError(error).userMessage);
+      platformAlert.error('Payment Error', parseApiError(error).userMessage);
     } finally {
       setIsCreatingOrder(false);
     }
@@ -110,7 +110,7 @@ export default function BillScreen() {
       setPaymentStatus(verified);
 
       if (verified.status === 'SUCCESS' || verified.bookingStatus === 'PAID') {
-        platformAlert.show('Payment Confirmed', 'Your booking has been marked PAID.');
+        platformAlert.success('Payment Confirmed', 'Your booking has been marked PAID.');
         await loadBill();
       } else {
         platformAlert.show(
@@ -119,7 +119,7 @@ export default function BillScreen() {
         );
       }
     } catch (error) {
-      platformAlert.show('Verification Failed', parseApiError(error).userMessage);
+      platformAlert.error('Verification Failed', parseApiError(error).userMessage);
     } finally {
       setIsVerifying(false);
     }

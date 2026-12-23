@@ -99,7 +99,7 @@ export default function ActiveJobScreen() {
 
         if (detail.status === 'CANCELLED') {
           hasNavigatedRef.current = true;
-          platformAlert.show(
+          platformAlert.warning(
             'Booking Cancelled',
             `Booking #${detail.id} has been cancelled.`
           );
@@ -109,7 +109,7 @@ export default function ActiveJobScreen() {
       } catch (error) {
         if (!isBackgroundPoll && !hasShownErrorRef.current) {
           hasShownErrorRef.current = true;
-          platformAlert.show('Job Error', parseApiError(error).userMessage);
+          platformAlert.error('Job Error', parseApiError(error).userMessage);
         }
       } finally {
         setIsLoading(false);
@@ -157,14 +157,14 @@ export default function ActiveJobScreen() {
     try {
       if (approve) {
         await customerBookingService.approveOvertime(bookingId);
-        platformAlert.show('Approved', 'Overtime request approved.');
+        platformAlert.success('Approved', 'Overtime request approved.');
       } else {
         await customerBookingService.declineOvertime(bookingId);
-        platformAlert.show('Declined', 'Overtime request declined.');
+        platformAlert.warning('Declined', 'Overtime request declined.');
       }
       await loadJobState(false);
     } catch (error) {
-      platformAlert.show('Action Failed', parseApiError(error).userMessage);
+      platformAlert.error('Action Failed', parseApiError(error).userMessage);
     } finally {
       setIsDecidingOvertime(false);
     }

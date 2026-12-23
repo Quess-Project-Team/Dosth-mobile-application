@@ -60,7 +60,7 @@ export default function RatingScreen() {
     if (isSubmitting) return;
 
     if (rating < 1 || rating > 5) {
-      platformAlert.show(
+      platformAlert.warning(
         'Select a rating',
         'Please choose a star rating between 1 and 5 before submitting.'
       );
@@ -68,7 +68,7 @@ export default function RatingScreen() {
     }
 
     if (!Number.isFinite(bookingId) || bookingId <= 0) {
-      platformAlert.show('Invalid Booking', 'No booking ID found to submit rating.');
+      platformAlert.warning('Invalid Booking', 'No booking ID found to submit rating.');
       return;
     }
 
@@ -86,11 +86,11 @@ export default function RatingScreen() {
         ...(combinedComment ? { comment: combinedComment.slice(0, 2000) } : {}),
       });
 
-      platformAlert.show('Thank you!', 'Your rating has been submitted.');
+      platformAlert.success('Thank you!', 'Your rating has been submitted.');
       releaseNavigationFocus();
       router.replace('/customer/(tabs)/activity');
     } catch (error) {
-      platformAlert.show('Unable to Submit Rating', parseApiError(error).userMessage);
+      platformAlert.error('Unable to Submit Rating', parseApiError(error).userMessage);
     } finally {
       setIsSubmitting(false);
     }

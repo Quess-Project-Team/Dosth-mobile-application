@@ -69,10 +69,6 @@ export default function FindingHelperScreen() {
 
       requestInFlightRef.current = true;
 
-      if (manual && mountedRef.current) {
-        setIsRefreshing(true);
-      }
-
       try {
         const latest =
           await customerBookingService.getBookingDetails(bookingId);
@@ -133,7 +129,7 @@ export default function FindingHelperScreen() {
         } else if (latest.status === 'CANCELLED') {
           hasNavigatedRef.current = true;
 
-          platformAlert.show(
+          platformAlert.warning(
             'Booking Cancelled',
             `Booking #${latest.id} has been cancelled.`
           );
@@ -145,21 +141,40 @@ export default function FindingHelperScreen() {
         // Automatic polling stays silent for transient errors.
         // Manual refresh provides visible feedback.
         if (manual && mountedRef.current) {
-          platformAlert.show(
+          platformAlert.error(
             'Refresh Failed',
             parseApiError(error).userMessage
           );
         }
       } finally {
         requestInFlightRef.current = false;
-
-        if (mountedRef.current) {
-          setIsRefreshing(false);
-        }
       }
     },
-    [bookingId]
+    [bookingId, isDirectBooking, selectedHelperName]
   );
+
+  const handleManualRefresh = useCallback(async () => {
+    if (
+      !Number.isFinite(bookingId) ||
+      bookingId <= 0 ||
+      hasNavigatedRef.current ||
+      requestInFlightRef.current
+    ) {
+      return;
+    }
+
+    if (mountedRef.current) {
+      setIsRefreshing(true);
+    }
+
+    try {
+      await checkStatus(true);
+    } finally {
+      if (mountedRef.current) {
+        setIsRefreshing(false);
+      }
+    }
+  }, [bookingId, checkStatus]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -170,10 +185,14 @@ export default function FindingHelperScreen() {
       };
     }
 
-    void checkStatus();
+    const pollStatus = async () => {
+      await checkStatus(false);
+    };
+
+    void pollStatus();
 
     const timer = setInterval(() => {
-      void checkStatus();
+      void checkStatus(false);
     }, 5000);
 
     return () => {
@@ -202,7 +221,7 @@ export default function FindingHelperScreen() {
               releaseNavigationFocus();
               router.replace('/customer/(tabs)/activity');
             } catch (error) {
-              platformAlert.show(
+              platformAlert.error(
                 'Cancel Failed',
                 parseApiError(error).userMessage
               );
@@ -214,7 +233,8 @@ export default function FindingHelperScreen() {
             router.replace('/customer/booking');
           }
         })();
-      }
+      },
+      { confirmLabel: 'Cancel booking', cancelLabel: 'Keep booking' }
     );
   };
 
@@ -343,7 +363,7 @@ export default function FindingHelperScreen() {
               ]}
               onPress={() => {
                 console.log('Manual refresh pressed');
-                void checkStatus(true)
+                void handleManualRefresh();
               }}
               accessibilityRole="button"
               accessibilityLabel="Refresh booking status"

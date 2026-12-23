@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert,
   Animated,
   Easing,
   Pressable,
@@ -190,12 +189,12 @@ const historicalPricing = resolveHistoricalPricingAliases(
       try {
         await onRequestOvertime(30);
         setExtensionRequested(true);
-        Alert.alert(
+        platformAlert.success(
           'Request sent',
           'Your request for 30 additional minutes has been sent to the customer.',
         );
       } catch (err) {
-        Alert.alert(
+        platformAlert.error(
           'Request failed',
           err instanceof Error ? err.message : 'Unable to send overtime request.',
         );
@@ -204,7 +203,7 @@ const historicalPricing = resolveHistoricalPricingAliases(
     }
 
     setExtensionRequested(true);
-    Alert.alert(
+    platformAlert.warning(
       'Request unavailable',
       'Overtime workflow requires active backend workflow connection.',
     );
@@ -216,9 +215,9 @@ const historicalPricing = resolveHistoricalPricingAliases(
   // Report problem
   const handleReport = () => {
     if (!booking?.id) {
-      platformAlert.show(
+      platformAlert.warning(
         'Unavailable',
-        'Disputes can be submitted once the job is completed.'
+        'No active booking available. Please refresh and try again.'
       );
       return;
     }

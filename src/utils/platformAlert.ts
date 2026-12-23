@@ -1,46 +1,38 @@
+import { enqueueDialog, type DialogType } from './dialogStore.ts';
 
-import { Alert, Platform } from 'react-native';
+export interface ConfirmOptions {
+  confirmLabel?: string;
+  cancelLabel?: string;
+  destructive?: boolean;
+}
 
+function notify(type: DialogType) {
+  return (title: string, message: string): void => {
+    enqueueDialog({ type, title, message, confirmLabel: 'OK' });
+  };
+}
+
+/** In-app replacement for native alerts, shown with AppCard and AppButton. */
 export const platformAlert = {
-  show(title: string, message: string): void {
-    if (Platform.OS === 'web') {
-      if (typeof window !== 'undefined') {
-        window.alert(`${title}\n\n${message}`);
-      }
-      return;
-    }
-
-    Alert.alert(title, message);
-  },
+  show: notify('info'),
+  success: notify('success'),
+  error: notify('error'),
+  warning: notify('warning'),
 
   confirm(
     title: string,
     message: string,
-    onConfirm: () => void
+    onConfirm: () => void,
+    options: ConfirmOptions = {}
   ): void {
-    if (Platform.OS === 'web') {
-      if (typeof window !== 'undefined') {
-        const confirmed = window.confirm(
-          `${title}\n\n${message}`
-        );
-
-        if (confirmed) {
-          onConfirm();
-        }
-      }
-      return;
-    }
-
-    Alert.alert(title, message, [
-      {
-        text: 'Cancel',
-        style: 'cancel',
-      },
-      {
-        text: 'Confirm',
-        style: 'destructive',
-        onPress: onConfirm,
-      },
-    ]);
+    enqueueDialog({
+      type: 'warning',
+      title,
+      message,
+      onConfirm,
+      confirmLabel: options.confirmLabel ?? 'Confirm',
+      cancelLabel: options.cancelLabel ?? 'Cancel',
+      destructive: options.destructive ?? true,
+    });
   },
 };

@@ -154,8 +154,9 @@ export interface HelperWorkflowPage<T> {
 // ============================================================================
 
 export interface HelperJobOfferTask {
-  id: number;
+  task_id: number;
   name: string;
+  quantity: number;
 }
 
 export interface HelperJobOfferPricePreview {

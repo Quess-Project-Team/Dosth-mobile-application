@@ -81,9 +81,10 @@ export default function CustomerBookingScreen() {
       ? parsedSelectedHelperId
       : undefined;
   const selectedHelperName = params.selectedHelperName?.trim() || undefined;
+  const [isDirectContextChanged, setIsDirectContextChanged] = useState(false);
   const isInvalidDirectSelection =
     assignmentMode === 'DIRECT' &&
-    (selectedHelperId === undefined || !selectedHelperName);
+    (selectedHelperId === undefined || !selectedHelperName || isDirectContextChanged);
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const whereSectionY = React.useRef(0);
 
@@ -370,6 +371,9 @@ export default function CustomerBookingScreen() {
   };
 
   const handleAddressSaved = (address: CustomerAddress) => {
+    if (assignmentMode === 'DIRECT') {
+      setIsDirectContextChanged(true);
+    }
     setSavedAddresses((current) => {
       const exists = current.some((item) => item.id === address.id);
       return exists
@@ -382,6 +386,9 @@ export default function CustomerBookingScreen() {
   };
 
   const handleAddressDeleted = (addressId: number) => {
+    if (assignmentMode === 'DIRECT') {
+      setIsDirectContextChanged(true);
+    }
     setSavedAddresses((current) =>
       current.filter((item) => item.id !== addressId)
     );
@@ -405,6 +412,9 @@ export default function CustomerBookingScreen() {
   };
 
   const handleAddressSelected = (address: CustomerAddress) => {
+    if (assignmentMode === 'DIRECT') {
+      setIsDirectContextChanged(true);
+    }
     selectSavedAddress(address);
   };
 
@@ -600,6 +610,14 @@ export default function CustomerBookingScreen() {
   }, [quoteState, categoryId, selectedTaskIds, bookingType, assignmentMode]);
 
   const handleConfirmBooking = async () => {
+    if (assignmentMode === 'DIRECT' && (isInvalidDirectSelection || !dynamicConfig || !dynamicDraft)) {
+      platformAlert.warning(
+        'Direct Booking Unavailable',
+        'Direct booking requires a valid helper selection, service configuration, and quote.'
+      );
+      return;
+    }
+
     if (dynamicConfig && dynamicDraft) {
       if (isConfirmingRef.current) {
         return;
@@ -611,8 +629,14 @@ export default function CustomerBookingScreen() {
         return;
       }
 
-      if (quoteState.status !== 'READY' || isQuoteExpired(quoteState.quote)) {
-        platformAlert.show(
+      if (
+        quoteState.status !== 'READY' ||
+        isQuoteExpired(quoteState.quote) ||
+        (assignmentMode === 'DIRECT' &&
+          (quoteState.quote.assignmentMode !== 'DIRECT' ||
+            quoteState.quote.selectedHelperId !== selectedHelperId))
+      ) {
+        platformAlert.warning(
           'Quote Required',
           'Please wait for a valid quote before confirming your booking.'
         );
@@ -644,7 +668,7 @@ export default function CustomerBookingScreen() {
               latestQuote.selectedHelperId !== selectedHelperId))
         ) {
           confirmationAttemptRef.current = null;
-          platformAlert.show(
+          platformAlert.warning(
             'Quote Unavailable',
             'Your quote is no longer valid for this booking. Please refresh and try again.'
           );
@@ -673,9 +697,32 @@ export default function CustomerBookingScreen() {
           },
         });
       } catch (error) {
-        platformAlert.show(
+        const parsed = parseApiError(error);
+        if (parsed.code === 'QUOTE_STALE') {
+          confirmationAttemptRef.current = null;
+          setQuoteRefreshNonce((n) => n + 1);
+          platformAlert.warning(
+            'Quote Updated',
+            'Pricing or availability changed. Please review the refreshed quote and confirm again.'
+          );
+          return;
+        }
+        if (
+          parsed.code === 'DIRECT_HELPER_INELIGIBLE' ||
+          parsed.code === 'DIRECT_TASK_NOT_ELIGIBLE' ||
+          parsed.code === 'HELPER_OFFLINE' ||
+          parsed.code === 'HELPER_LOCATION_STALE' ||
+          parsed.code === 'HELPER_OUT_OF_COVERAGE' ||
+          parsed.code === 'HELPER_UNAVAILABLE'
+        ) {
+          confirmationAttemptRef.current = null;
+          setIsDirectContextChanged(true);
+          platformAlert.warning('Helper Unavailable', parsed.userMessage);
+          return;
+        }
+        platformAlert.error(
           'Confirmation Failed',
-          parseApiError(error).userMessage
+          parsed.userMessage
         );
       } finally {
         isConfirmingRef.current = false;
@@ -708,7 +755,7 @@ export default function CustomerBookingScreen() {
       const iso = getScheduledIso();
 
       if (!iso) {
-        platformAlert.show(
+        platformAlert.warning(
           'Invalid schedule',
           'Enter a valid future date (YYYY-MM-DD) and time (HH:MM).'
         );
@@ -731,7 +778,7 @@ export default function CustomerBookingScreen() {
       if (!locationValidation.serviceable) {
         scrollToAddressSection();
 
-        platformAlert.show(
+        platformAlert.warning(
           'Location Outside Service Area',
           locationValidation.message ||
             'MyDosth service is not available at this location.'
@@ -772,7 +819,7 @@ export default function CustomerBookingScreen() {
         },
       });
     } catch (error) {
-      platformAlert.show(
+      platformAlert.error(
         'Booking Failed',
         parseApiError(error).userMessage
       );
@@ -832,22 +879,6 @@ export default function CustomerBookingScreen() {
         </Pressable>
 
         <Text style={styles.headerTitle}>{categoryName}</Text>
-
-        {categoryId ? (
-          <Pressable
-            style={localStyles.browseLink}
-            accessibilityRole="button"
-            onPress={() => {
-              releaseNavigationFocus();
-              router.push({
-                pathname: '/customer/cleaning-helpers',
-                params: { categoryId: String(categoryId), categoryName },
-              });
-            }}
-          >
-            <Text style={localStyles.browseLinkText}>Helpers</Text>
-          </Pressable>
-        ) : null}
       </View>
 
       <ScrollView
@@ -888,6 +919,37 @@ export default function CustomerBookingScreen() {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>When</Text>
+          {assignmentMode === 'DIRECT' && selectedHelperName ? (
+            <View
+              style={{
+                backgroundColor: COLORS.primaryLight,
+                borderRadius: 12,
+                padding: 12,
+                borderWidth: 1,
+                borderColor: COLORS.primary,
+                marginBottom: 12,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+              }}
+            >
+              <Ionicons name="person-circle-outline" size={28} color={COLORS.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 12, fontWeight: '600', color: COLORS.primary }}>
+                  Selected Helper (Direct Booking)
+                </Text>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: COLORS.text }}>
+                  {selectedHelperName}
+                </Text>
+                {isDirectContextChanged ? (
+                  <Text style={{ fontSize: 12, color: COLORS.error, marginTop: 2 }}>
+                    Service location changed. Please go back and reselect a helper for this address.
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
+
           <View style={styles.bookingTypeRow}>
             <Pressable
               style={[
@@ -932,6 +994,11 @@ export default function CustomerBookingScreen() {
               </Text>
             </Pressable>
           </View>
+          {assignmentMode === 'DIRECT' ? (
+            <Text style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 6 }}>
+              Direct helper booking supports instant (Now) booking only.
+            </Text>
+          ) : null}
 
           {bookingType === 'SCHEDULE' && (
             <View style={styles.scheduleFields}>
@@ -1152,7 +1219,7 @@ export default function CustomerBookingScreen() {
         </View>
 
         <AppButton
-          title="Confirm and find helper"
+          title={assignmentMode === 'DIRECT' ? 'Confirm Booking' : 'Confirm and find helper'}
           onPress={() => void handleConfirmBooking()}
           variant="primary"
           size="medium"
@@ -1196,19 +1263,6 @@ const localStyles = StyleSheet.create({
     color: COLORS.error,
     fontSize: 14,
     textAlign: 'center',
-  },
-  browseLink: {
-    marginLeft: 'auto',
-    minHeight: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.xs,
-  },
-  browseLinkText: {
-    color: COLORS.primary,
-    fontWeight: '700',
-    fontSize: 14,
   },
   savedAddressScroll: {
     marginBottom: SPACING.sm,
