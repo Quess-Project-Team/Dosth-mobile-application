@@ -19,13 +19,13 @@ import {
   FONT_WEIGHT,
   SPACING,
 } from '../../constants/theme';
+import { useAuth } from '../../context/authContext';
 import {
   DISPUTE_CATEGORIES,
   DISPUTE_CATEGORY_LABELS,
   DISPUTE_DESCRIPTION_MAX_LENGTH,
   type CreateDisputeRequest,
   type DisputeCategory,
-  type DisputeItem,
 } from '../../types/dispute';
 import { parseApiError } from '../../utils/apiError';
 import { platformAlert } from '../../utils/platformAlert';
@@ -35,7 +35,7 @@ export interface ReportProblemModalProps {
   visible: boolean;
   bookingId: number;
   onClose: () => void;
-  onSubmit: (payload: CreateDisputeRequest) => Promise<DisputeItem | void>;
+  onSubmit: (payload: CreateDisputeRequest) => Promise<void>;
   onSubmitted?: () => void;
 }
 
@@ -101,14 +101,31 @@ export default function ReportProblemModal({
   onSubmit,
   onSubmitted,
 }: ReportProblemModalProps) {
+  const { user } = useAuth();
+  const contextKey = `${user?.id ?? 'anon'}:${
+    Number.isSafeInteger(bookingId) && bookingId > 0 ? bookingId : 'invalid'
+  }`;
+
+  const [prevContextKey, setPrevContextKey] = useState(contextKey);
   const [category, setCategory] = useState<DisputeCategory>('GENERAL');
   const [description, setDescription] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [fieldError, setFieldError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  if (prevContextKey !== contextKey) {
+    setPrevContextKey(contextKey);
+    setCategory('GENERAL');
+    setDescription('');
+    setErrorMessage('');
+    setFieldError('');
+    setIsSubmitting(false);
+  }
+
   const isSubmittingRef = useRef(false);
   const mountedRef = useRef(true);
+  const activeContextRef = useRef(contextKey);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -116,6 +133,12 @@ export default function ReportProblemModal({
       mountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    activeContextRef.current = contextKey;
+    requestIdRef.current += 1;
+    isSubmittingRef.current = false;
+  }, [contextKey]);
 
   const resetForm = () => {
     setCategory('GENERAL');
@@ -139,6 +162,11 @@ export default function ReportProblemModal({
       return;
     }
 
+    if (!Number.isSafeInteger(bookingId) || bookingId <= 0) {
+      setErrorMessage('Invalid booking ID. Please refresh and try again.');
+      return;
+    }
+
     const trimmed = description.trim();
     if (!trimmed) {
       setFieldError('Please describe the problem.');
@@ -154,6 +182,8 @@ export default function ReportProblemModal({
       return;
     }
 
+    const targetContext = contextKey;
+    const currentRequestId = ++requestIdRef.current;
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     setErrorMessage('');
@@ -165,11 +195,19 @@ export default function ReportProblemModal({
         description: trimmed,
       });
 
-      if (!mountedRef.current) {
+      if (
+        !mountedRef.current ||
+        activeContextRef.current !== targetContext ||
+        requestIdRef.current !== currentRequestId
+      ) {
         return;
       }
 
-      onSubmitted?.();
+      try {
+        onSubmitted?.();
+      } catch {
+        // Do not report a successful submission as failed if refresh throws.
+      }
       resetForm();
       onClose();
       platformAlert.show(
@@ -177,8 +215,21 @@ export default function ReportProblemModal({
         'Thank you. Our admin team will review your report.'
       );
     } catch (error) {
-      if (!mountedRef.current) {
+      if (
+        !mountedRef.current ||
+        activeContextRef.current !== targetContext ||
+        requestIdRef.current !== currentRequestId
+      ) {
         return;
+      }
+
+      const parsed = parseApiError(error);
+      if (parsed.status === 409 && parsed.code === 'DISPUTE_EXISTS') {
+        try {
+          onSubmitted?.();
+        } catch {
+          // Ignore refresh errors on duplicate dispute notice.
+        }
       }
 
       const resolved = resolveDisputeErrorMessage(error);
@@ -187,9 +238,11 @@ export default function ReportProblemModal({
         setFieldError(resolved.fieldError);
       }
     } finally {
-      isSubmittingRef.current = false;
-      if (mountedRef.current) {
-        setIsSubmitting(false);
+      if (requestIdRef.current === currentRequestId) {
+        isSubmittingRef.current = false;
+        if (mountedRef.current) {
+          setIsSubmitting(false);
+        }
       }
     }
   };

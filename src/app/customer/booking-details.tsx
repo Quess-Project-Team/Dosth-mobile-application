@@ -13,6 +13,8 @@ import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import AppButton from '../../components/common/AppButton';
+import DisputeStatusBanner from '../../components/common/DisputeStatusBanner';
+import ReportProblemModal from '../../components/common/ReportProblemModal';
 import { DynamicPriceBreakdown } from '../../components/customer/booking/DynamicPriceBreakdown';
 import { customerBookingService } from '../../services/customerBookingService';
 import type { CustomerBookingDetail } from '../../types/customer';
@@ -58,6 +60,8 @@ export default function BookingDetailsScreen() {
   const bookingId = rawId ? Number(rawId) : NaN;
 
   const [retryCount, setRetryCount] = useState(0);
+  const [disputeModalVisible, setDisputeModalVisible] = useState(false);
+  const [disputeRefreshTrigger, setDisputeRefreshTrigger] = useState(0);
 
   const [bookingResult, setBookingResult] = useState<{
     bookingId: number;
@@ -280,7 +284,43 @@ export default function BookingDetailsScreen() {
             </Text>
           </View>
         )}
+
+        <DisputeStatusBanner
+          bookingId={booking.id}
+          fetchDisputes={customerBookingService.getDisputes}
+          refreshTrigger={disputeRefreshTrigger}
+          isActiveJob={booking.status === 'STARTED'}
+        />
+
+        {(booking.status === 'STARTED' ||
+          booking.status === 'COMPLETED' ||
+          booking.status === 'PAID' ||
+          booking.status === 'DISPUTED' ||
+          booking.status === 'CANCELLED') && (
+          <AppButton
+            title="Report a Problem"
+            variant="outline"
+            onPress={() => setDisputeModalVisible(true)}
+            fullWidth
+          />
+        )}
       </ScrollView>
+
+      <ReportProblemModal
+        visible={disputeModalVisible}
+        bookingId={booking.id}
+        onClose={() => setDisputeModalVisible(false)}
+        onSubmit={async ({ category, description }) => {
+          await customerBookingService.createDispute(
+            booking.id,
+            description,
+            category
+          );
+        }}
+        onSubmitted={() => {
+          setDisputeRefreshTrigger((prev) => prev + 1);
+        }}
+      />
     </SafeAreaView>
   );
 }

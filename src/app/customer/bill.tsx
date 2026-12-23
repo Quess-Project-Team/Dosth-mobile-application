@@ -2,20 +2,18 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
 import AppButton from '../../components/common/AppButton';
+import DisputeStatusBanner from '../../components/common/DisputeStatusBanner';
+import ReportProblemModal from '../../components/common/ReportProblemModal';
 import { paymentService } from '../../services/paymentService';
 import { customerBookingService } from '../../services/customerBookingService';
 import type {
@@ -49,8 +47,7 @@ export default function BillScreen() {
   const [isVerifying, setIsVerifying] = useState(false);
 
   const [disputeModalVisible, setDisputeModalVisible] = useState(false);
-  const [disputeText, setDisputeText] = useState('');
-  const [isSubmittingDispute, setIsSubmittingDispute] = useState(false);
+  const [disputeRefreshTrigger, setDisputeRefreshTrigger] = useState(0);
 
   const loadBill = useCallback(async () => {
     if (!Number.isFinite(bookingId) || bookingId <= 0) {
@@ -76,7 +73,10 @@ export default function BillScreen() {
   }, [bookingId]);
 
   useEffect(() => {
-    void loadBill();
+    const run = async () => {
+      await loadBill();
+    };
+    void run();
   }, [loadBill]);
 
   const handlePayment = async () => {
@@ -122,26 +122,6 @@ export default function BillScreen() {
       platformAlert.show('Verification Failed', parseApiError(error).userMessage);
     } finally {
       setIsVerifying(false);
-    }
-  };
-
-  const handleSubmitDispute = async () => {
-    if (!Number.isFinite(bookingId) || isSubmittingDispute) return;
-    if (!disputeText.trim()) {
-      platformAlert.show('Description required', 'Please explain the issue with this bill.');
-      return;
-    }
-
-    setIsSubmittingDispute(true);
-    try {
-      await customerBookingService.createDispute(bookingId, disputeText.trim());
-      setDisputeModalVisible(false);
-      setDisputeText('');
-      platformAlert.show('Dispute Raised', 'Your billing dispute has been submitted.');
-    } catch (error) {
-      platformAlert.show('Dispute Failed', parseApiError(error).userMessage);
-    } finally {
-      setIsSubmittingDispute(false);
     }
   };
 
@@ -313,6 +293,12 @@ export default function BillScreen() {
           <Text style={styles.previewRatingText}>Rate this service</Text>
         </Pressable>
 
+        <DisputeStatusBanner
+          bookingId={bookingId}
+          fetchDisputes={customerBookingService.getDisputes}
+          refreshTrigger={disputeRefreshTrigger}
+        />
+
         <Pressable
           style={styles.disputeButton}
           onPress={() => setDisputeModalVisible(true)}
@@ -325,42 +311,21 @@ export default function BillScreen() {
         </Pressable>
       </View>
 
-      <Modal
+      <ReportProblemModal
         visible={disputeModalVisible}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setDisputeModalVisible(false)}
-      >
-        <KeyboardAvoidingView
-          style={localStyles.modalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={localStyles.modalSheet}>
-            <Text style={localStyles.modalTitle}>Raise a billing dispute</Text>
-            <TextInput
-              style={localStyles.disputeInput}
-              placeholder="Describe the billing issue..."
-              multiline
-              value={disputeText}
-              onChangeText={setDisputeText}
-              maxLength={2000}
-            />
-            <AppButton
-              title="Submit dispute"
-              onPress={() => void handleSubmitDispute()}
-              loading={isSubmittingDispute}
-              disabled={isSubmittingDispute}
-              fullWidth
-            />
-            <Pressable
-              onPress={() => setDisputeModalVisible(false)}
-              style={localStyles.cancelLink}
-            >
-              <Text style={localStyles.cancelText}>Close</Text>
-            </Pressable>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+        bookingId={bookingId}
+        onClose={() => setDisputeModalVisible(false)}
+        onSubmit={async ({ category, description }) => {
+          await customerBookingService.createDispute(
+            bookingId,
+            description,
+            category
+          );
+        }}
+        onSubmitted={() => {
+          setDisputeRefreshTrigger((prev) => prev + 1);
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -411,39 +376,5 @@ const localStyles = StyleSheet.create({
     color: COLORS.primary,
     fontWeight: '700',
     fontSize: 13,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: COLORS.overlay,
-    justifyContent: 'flex-end',
-  },
-  modalSheet: {
-    backgroundColor: COLORS.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: SPACING.lg,
-    gap: SPACING.md,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  disputeInput: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.md,
-    padding: SPACING.md,
-    minHeight: 100,
-    textAlignVertical: 'top',
-    color: COLORS.text,
-  },
-  cancelLink: {
-    alignItems: 'center',
-    paddingVertical: SPACING.sm,
-  },
-  cancelText: {
-    color: COLORS.textSecondary,
-    fontWeight: '600',
   },
 });

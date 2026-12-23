@@ -20,15 +20,20 @@ import {
 
 import AppButton from '../../common/AppButton';
 import AppBadge from '../../common/AppBadge';
+import DisputeStatusBanner from '../../common/DisputeStatusBanner';
+import ReportProblemModal from '../../common/ReportProblemModal';
 
+import { helperService } from '../../../services/helperService';
+import type { CreateDisputeRequest } from '../../../types/dispute';
 import type { HelperWorkflowBooking } from '../../../types/helper';
 import { resolveHistoricalPricingAliases } from '../../../utils/historicalPricing';
+import { platformAlert } from '../../../utils/platformAlert';
 
 interface JobTimerProps {
   booking?: HelperWorkflowBooking | null;
   onComplete: () => void;
   onRequestOvertime?: (minutes: number) => Promise<void>;
-  onReportDispute?: (description: string) => Promise<void>;
+  onReportDispute?: (payload: CreateDisputeRequest) => Promise<void>;
 }
 
 export default function JobTimer({
@@ -205,31 +210,19 @@ const historicalPricing = resolveHistoricalPricingAliases(
     );
   };
 
+  const [reportModalVisible, setReportModalVisible] = useState(false);
+  const [disputeRefreshTrigger, setDisputeRefreshTrigger] = useState(0);
+
   // Report problem
   const handleReport = () => {
-    Alert.alert(
-      'Report a problem',
-      'Would you like to report an issue with this job?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Report',
-          onPress: () => {
-            if (onReportDispute) {
-              void onReportDispute('Issue reported by helper during job');
-            } else {
-              Alert.alert(
-                'Unavailable',
-                'Disputes can be submitted once the job is completed.',
-              );
-            }
-          },
-        },
-      ],
-    );
+    if (!booking?.id) {
+      platformAlert.show(
+        'Unavailable',
+        'Disputes can be submitted once the job is completed.'
+      );
+      return;
+    }
+    setReportModalVisible(true);
   };
 
   return (
@@ -456,6 +449,15 @@ const historicalPricing = resolveHistoricalPricingAliases(
           style={styles.completeButton}
         />
 
+        {booking?.id ? (
+          <DisputeStatusBanner
+            bookingId={booking.id}
+            fetchDisputes={helperService.getDisputes}
+            refreshTrigger={disputeRefreshTrigger}
+            isActiveJob
+          />
+        ) : null}
+
         <View style={styles.reportRow}>
           <Text style={styles.reportLabel}>
             Problem with this job?
@@ -479,6 +481,28 @@ const historicalPricing = resolveHistoricalPricingAliases(
           </Pressable>
         </View>
       </View>
+
+      {booking?.id ? (
+        <ReportProblemModal
+          visible={reportModalVisible}
+          bookingId={booking.id}
+          onClose={() => setReportModalVisible(false)}
+          onSubmit={async (payload) => {
+            if (onReportDispute) {
+              await onReportDispute(payload);
+              return;
+            }
+            await helperService.raiseDispute(
+              booking.id,
+              payload.description,
+              payload.category
+            );
+          }}
+          onSubmitted={() => {
+            setDisputeRefreshTrigger((prev) => prev + 1);
+          }}
+        />
+      ) : null}
     </Animated.View>
   );
 }
