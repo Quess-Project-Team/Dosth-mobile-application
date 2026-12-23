@@ -11,6 +11,7 @@ import type {
   HelperAvailability,
   HelperAvailabilityWindow,
   HelperBookingRoute,
+  HelperCategoriesResponse,
   HelperDashboard,
   HelperEarningsResponse,
   HelperJobOffer,
@@ -33,9 +34,21 @@ export const helperService = {
     return response.data;
   },
 
-  async updateProfile(fullName: string): Promise<HelperProfile> {
+  async updateProfile(payload: { nickname: string }): Promise<HelperProfile> {
     const response = await api.patch<HelperProfile>('/helpers/me/profile', {
-      full_name: fullName,
+      nickname: payload.nickname,
+    });
+    return response.data;
+  },
+
+  async getCategories(): Promise<HelperCategoriesResponse> {
+    const response = await api.get<HelperCategoriesResponse>('/helpers/me/categories');
+    return response.data;
+  },
+
+  async updateCategories(categoryIds: number[]): Promise<HelperProfile> {
+    const response = await api.put<HelperProfile>('/helpers/me/categories', {
+      category_ids: categoryIds,
     });
     return response.data;
   },

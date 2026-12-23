@@ -25,6 +25,7 @@ import type {
 import { parseApiError } from '../../../utils/apiError';
 import { selectNextValidOffer } from '../../../utils/helperOfferPolling';
 import { platformAlert } from '../../../utils/platformAlert';
+import { getHelperDisplayName } from '../../../utils/helperNickname';
 
 import {
   COLORS,
@@ -519,6 +520,7 @@ export default function HelperHomeScreen() {
   }
 
   const profile = dashboard?.profile;
+  const displayName = getHelperDisplayName(profile, user);
   const todayEarned = Number(dashboard?.today_earnings?.totalEarned ?? 0);
   const completedJobs = dashboard?.completed_jobs ?? 0;
   const activeCount = dashboard?.active_booking_count ?? 0;
@@ -614,7 +616,7 @@ export default function HelperHomeScreen() {
           </>
         ) : (
           <View>
-            <HelperHeader name={profile?.full_name || user?.name} />
+            <HelperHeader name={displayName} />
 
             <View style={styles.content}>
               <AvailabilityCard

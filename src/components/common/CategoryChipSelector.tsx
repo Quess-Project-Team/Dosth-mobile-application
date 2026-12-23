@@ -1,0 +1,79 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import type { KycCategory } from '../../types/kyc';
+import {
+  COLORS,
+  SPACING,
+  FONT_SIZE,
+  FONT_WEIGHT,
+  BORDER_RADIUS,
+} from '../../constants/theme';
+
+interface CategoryChipSelectorProps {
+  categories: KycCategory[];
+  selectedIds: number[];
+  onToggle: (categoryId: number) => void;
+  disabled?: boolean;
+}
+
+export default function CategoryChipSelector({
+  categories,
+  selectedIds,
+  onToggle,
+  disabled = false,
+}: CategoryChipSelectorProps) {
+  return (
+    <View style={styles.container}>
+      {categories.map((category) => {
+        const isSelected = selectedIds.includes(category.id);
+        return (
+          <Pressable
+            key={category.id}
+            onPress={() => onToggle(category.id)}
+            disabled={disabled}
+            style={[styles.chip, isSelected && styles.chipSelected]}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSelected, disabled }}
+          >
+            <Text style={[styles.text, isSelected && styles.textSelected]}>{category.name}</Text>
+            {isSelected && (
+              <Ionicons name="checkmark-circle" size={16} color={COLORS.textInverse} />
+            )}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: BORDER_RADIUS.full,
+  },
+  chipSelected: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  text: {
+    color: COLORS.text,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.medium,
+  },
+  textSelected: {
+    color: COLORS.textInverse,
+  },
+});

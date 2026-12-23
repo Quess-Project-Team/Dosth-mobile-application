@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 
 import { useAuth } from '../../../context/authContext';
 import { API_BASE_URL } from '../../../services/api';
@@ -20,7 +20,9 @@ import type { HelperProfile, HelperSelfReview } from '../../../types/helper';
 import { parseApiError } from '../../../utils/apiError';
 import { platformAlert } from '../../../utils/platformAlert';
 
+import EditCategoriesModal from '../../../components/helper/categories/EditCategoriesModal';
 import ReviewsCard from '../../../components/helper/profile/ReviewsCard';
+import EditNicknameModal from '../../../components/helper/profile/EditNicknameModal';
 import AppCard from '../../../components/common/AppCard';
 import AppButton from '../../../components/common/AppButton';
 import {
@@ -40,23 +42,36 @@ export default function HelperProfileScreen() {
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [avatarHeaders, setAvatarHeaders] = useState<Record<string, string> | undefined>();
 
+  const [isEditingCategories, setIsEditingCategories] = useState(false);
+  const [isEditingNickname, setIsEditingNickname] = useState(false);
+  // Lets a newer load or a save discard an older, slower profile response.
+  const profileRequestIdRef = useRef(0);
+
   const loadProfile = useCallback(() => {
+    const requestId = ++profileRequestIdRef.current;
     return Promise.all([
       helperService.getProfile(),
       helperService.getReviews(0, 20).catch(() => ({ content: [] as HelperSelfReview[] })),
     ])
       .then(([prof, revPage]) => {
+        if (requestId !== profileRequestIdRef.current) return;
         setErrorMessage('');
         setProfile(prof);
         setReviews(revPage.content);
       })
-      .catch((error) => setErrorMessage(parseApiError(error).userMessage))
+      .catch((error) => {
+        if (requestId === profileRequestIdRef.current) {
+          setErrorMessage(parseApiError(error).userMessage);
+        }
+      })
       .finally(() => setIsLoading(false));
   }, []);
 
-  useEffect(() => {
-    void loadProfile();
-  }, [loadProfile]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadProfile();
+    }, [loadProfile]),
+  );
 
   // Load the existing profile picture for display only. No edit/upload/delete actions are exposed.
   useEffect(() => {
@@ -167,7 +182,6 @@ export default function HelperProfileScreen() {
             <AppCard>
               <View style={styles.cardHeaderRow}>
                 <Text style={styles.cardTitle}>Account & Status</Text>
-                <Text style={styles.readOnlyLabel}>Read only</Text>
               </View>
               <InfoRow label="Display name" value={displayName} />
               <InfoRow label="KYC status" value={profile?.kyc_status || '—'} />
@@ -179,7 +193,38 @@ export default function HelperProfileScreen() {
             </AppCard>
 
             <AppCard>
-              <Text style={styles.cardTitle}>Active Categories</Text>
+              <View style={styles.cardHeaderRow}>
+                <Text style={styles.cardTitle}>Nickname</Text>
+                <Pressable
+                  onPress={() => setIsEditingNickname(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={profile?.nickname ? 'Edit nickname' : 'Add nickname'}
+                  hitSlop={12}
+                >
+                  <Text style={styles.retryText}>
+                    {profile?.nickname ? 'Edit' : 'Add nickname'}
+                  </Text>
+                </Pressable>
+              </View>
+              <Text style={styles.nicknameValue}>
+                {profile?.nickname?.trim()}
+              </Text>
+            </AppCard>
+
+            <AppCard>
+              <View style={styles.cardHeaderRow}>
+                <Text style={styles.cardTitle}>Active Categories</Text>
+                {profile?.approval_status === 'APPROVED' ? (
+                  <Pressable
+                    onPress={() => setIsEditingCategories(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Edit categories"
+                    hitSlop={12}
+                  >
+                    <Text style={styles.retryText}>Edit</Text>
+                  </Pressable>
+                ) : null}
+              </View>
               <View style={styles.chipsRow}>
                 {(profile?.categories || []).length > 0 ? (
                   profile?.categories.map((cat) => (
@@ -229,6 +274,26 @@ export default function HelperProfileScreen() {
           </View>
         </View>
       </ScrollView>
+
+      {isEditingCategories ? (
+        <EditCategoriesModal
+          onClose={() => setIsEditingCategories(false)}
+          onSaved={(updated) => {
+            profileRequestIdRef.current += 1;
+            setProfile(updated);
+          }}
+        />
+      ) : null}
+      {isEditingNickname && profile ? (
+        <EditNicknameModal
+          currentNickname={profile.nickname}
+          onClose={() => setIsEditingNickname(false)}
+          onSaved={(updated) => {
+            profileRequestIdRef.current += 1;
+            setProfile(updated);
+          }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -329,11 +394,6 @@ const styles = StyleSheet.create({
     color: COLORS.text
 
   },
-  readOnlyLabel: {
-    color: COLORS.textTertiary,
-    fontSize: FONT_SIZE.xs
-
-  },
   infoRow: {
     flexDirection: 'row',
     justifyContent: 'space-between', paddingVertical: 6,
@@ -351,6 +411,11 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHT.semibold,
     flexShrink: 1,
     textAlign: 'right'
+  },
+  nicknameValue: {
+    color: COLORS.text,
+    fontSize: FONT_SIZE.md,
+    fontWeight: FONT_WEIGHT.semibold,
   },
   chipsRow: {
     flexDirection: 'row',
