@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   Easing,
   Linking,
@@ -29,6 +28,9 @@ import type { HelperWorkflowBooking } from '../../../types/helper';
 import type { RouteCoordinate } from '../../../utils/encodedPolyline';
 import HelperRouteMap from './HelperRouteMap';
 import { resolveHistoricalPricingAliases } from '../../../utils/historicalPricing';
+import { formatScheduledAt } from '../../../utils/formatScheduledAt';
+import { platformAlert } from '../../../utils/platformAlert';
+import AppDialogHost from '../../common/AppDialogHost';
 
 interface JobNavigationSheetProps {
   booking?: HelperWorkflowBooking | null;
@@ -74,6 +76,8 @@ export default function JobNavigationSheet({
         historicalPricing.pricingModel === 'HOURLY'
       )
     );
+
+  const scheduledLabel = formatScheduledAt(booking?.scheduled_at);
 
   const pricingModelLabels = {
     HOURLY: 'Hourly',
@@ -152,7 +156,7 @@ export default function JobNavigationSheet({
   }, [sheetAnim, opacityAnim, contentAnim, pulseAnim]);
 
   const handleCall = async () => {
-    Alert.alert('Customer Contact', 'Direct phone numbers are protected for privacy.');
+    platformAlert.show('Customer Contact', 'Direct phone numbers are protected for privacy.');
   };
 
   const handleOpenMaps = async () => {
@@ -164,7 +168,7 @@ export default function JobNavigationSheet({
     try {
       await Linking.openURL(mapsUrl);
     } catch {
-      Alert.alert('Unable to open maps', 'Please try again.');
+      platformAlert.error('Unable to open maps', 'Please try again.');
     }
   };
 
@@ -294,6 +298,9 @@ export default function JobNavigationSheet({
               <Text style={styles.address}>
                 {booking?.address ?? 'Customer address'}
               </Text>
+              {scheduledLabel ? (
+                <Text style={styles.addressArea}>Scheduled: {scheduledLabel}</Text>
+              ) : null}
               <Text style={styles.addressArea}>
                 {booking
                   ? hasValidDuration
@@ -366,7 +373,7 @@ export default function JobNavigationSheet({
             <View style={styles.actionIcon}>
               <Text style={styles.actionIconText}>☎</Text>
             </View>
-            <Text style={styles.secondaryButtonText}>Call Asha</Text>
+            <Text style={styles.secondaryButtonText}>Call customer</Text>
           </Pressable>
 
           <Pressable
@@ -470,6 +477,7 @@ export default function JobNavigationSheet({
             </View>
           </Animated.View>
         </View>
+        <AppDialogHost />
       </Modal>
     </>
   );

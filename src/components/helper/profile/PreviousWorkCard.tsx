@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  Alert,
   Image,
   StyleSheet,
   Text,
@@ -21,6 +20,7 @@ import {
   SPACING,
   BORDER_RADIUS,
 } from '../../../constants/theme';
+import { platformAlert } from '../../../utils/platformAlert';
 
 interface WorkPhoto {
   id: number;
@@ -43,7 +43,7 @@ export default function PreviousWorkCard() {
 
   const handleAddPhoto = async () => {
     if (photos.length >= 12) {
-      Alert.alert(
+      platformAlert.warning(
         'Photo limit reached',
         'You can add up to 12 photos.',
       );
@@ -77,13 +77,13 @@ export default function PreviousWorkCard() {
       setPhotos((previous) => [...previous, ...newPhotos]);
 
       if (result.assets.length > remainingSlots) {
-        Alert.alert(
+        platformAlert.warning(
           'Photo limit',
           `Only ${remainingSlots} photo(s) were added. Maximum limit is 12.`,
         );
       }
     } catch {
-      Alert.alert(
+      platformAlert.error(
         'Unable to select photos',
         'Something went wrong while selecting images. Please try again.',
       );

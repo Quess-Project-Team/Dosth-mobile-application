@@ -611,7 +611,7 @@ export default function CustomerBookingScreen() {
 
   const handleConfirmBooking = async () => {
     if (assignmentMode === 'DIRECT' && (isInvalidDirectSelection || !dynamicConfig || !dynamicDraft)) {
-      platformAlert.show(
+      platformAlert.warning(
         'Direct Booking Unavailable',
         'Direct booking requires a valid helper selection, service configuration, and quote.'
       );
@@ -636,7 +636,7 @@ export default function CustomerBookingScreen() {
           (quoteState.quote.assignmentMode !== 'DIRECT' ||
             quoteState.quote.selectedHelperId !== selectedHelperId))
       ) {
-        platformAlert.show(
+        platformAlert.warning(
           'Quote Required',
           'Please wait for a valid quote before confirming your booking.'
         );
@@ -668,7 +668,7 @@ export default function CustomerBookingScreen() {
               latestQuote.selectedHelperId !== selectedHelperId))
         ) {
           confirmationAttemptRef.current = null;
-          platformAlert.show(
+          platformAlert.warning(
             'Quote Unavailable',
             'Your quote is no longer valid for this booking. Please refresh and try again.'
           );
@@ -701,7 +701,7 @@ export default function CustomerBookingScreen() {
         if (parsed.code === 'QUOTE_STALE') {
           confirmationAttemptRef.current = null;
           setQuoteRefreshNonce((n) => n + 1);
-          platformAlert.show(
+          platformAlert.warning(
             'Quote Updated',
             'Pricing or availability changed. Please review the refreshed quote and confirm again.'
           );
@@ -717,10 +717,10 @@ export default function CustomerBookingScreen() {
         ) {
           confirmationAttemptRef.current = null;
           setIsDirectContextChanged(true);
-          platformAlert.show('Helper Unavailable', parsed.userMessage);
+          platformAlert.warning('Helper Unavailable', parsed.userMessage);
           return;
         }
-        platformAlert.show(
+        platformAlert.error(
           'Confirmation Failed',
           parsed.userMessage
         );
@@ -755,7 +755,7 @@ export default function CustomerBookingScreen() {
       const iso = getScheduledIso();
 
       if (!iso) {
-        platformAlert.show(
+        platformAlert.warning(
           'Invalid schedule',
           'Enter a valid future date (YYYY-MM-DD) and time (HH:MM).'
         );
@@ -778,7 +778,7 @@ export default function CustomerBookingScreen() {
       if (!locationValidation.serviceable) {
         scrollToAddressSection();
 
-        platformAlert.show(
+        platformAlert.warning(
           'Location Outside Service Area',
           locationValidation.message ||
             'MyDosth service is not available at this location.'
@@ -819,7 +819,7 @@ export default function CustomerBookingScreen() {
         },
       });
     } catch (error) {
-      platformAlert.show(
+      platformAlert.error(
         'Booking Failed',
         parseApiError(error).userMessage
       );
