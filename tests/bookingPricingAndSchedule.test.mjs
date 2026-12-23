@@ -100,3 +100,16 @@ test('DynamicPriceBreakdown.tsx removes redundant Subtotal/Total fees/Total taxe
   assert.match(source, /label="Total discount"/);
   assert.match(source, /label="Total payable"/);
 });
+
+test('DynamicQuoteStatus.tsx hides Estimate available card and Valid for countdown while preserving internal expiry and Refresh estimate', () => {
+  const quoteStatusPath = path.resolve(
+    process.cwd(),
+    'src/components/customer/booking/DynamicQuoteStatus.tsx'
+  );
+  const source = fs.readFileSync(quoteStatusPath, 'utf8');
+  assert.doesNotMatch(source, /Estimate available/);
+  assert.doesNotMatch(source, /Valid for/);
+  assert.match(source, /getQuoteRemainingMilliseconds/);
+  assert.match(source, /<DynamicPriceBreakdown/);
+  assert.match(source, /label="Refresh estimate"/);
+});
