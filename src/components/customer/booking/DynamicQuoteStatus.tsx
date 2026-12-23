@@ -36,19 +36,6 @@ interface RefreshButtonProps {
   disabled: boolean;
 }
 
-const formatRemainingTime = (
-  milliseconds: number
-): string => {
-  const totalSeconds = Math.ceil(
-    Math.max(0, milliseconds) / 1000
-  );
-
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-
-  return `${minutes}:${String(seconds).padStart(2, '0')}`;
-};
-
 const RefreshButton = ({
   label,
   onPress,
@@ -266,53 +253,8 @@ export const DynamicQuoteStatus = ({
     );
   }
 
-  const expiresSoon =
-    remainingMilliseconds <= 60000;
-
   return (
     <View style={styles.container}>
-      <View
-        style={[
-          styles.validityCard,
-          expiresSoon && styles.expiringSoonCard,
-        ]}
-      >
-        <Text
-          style={[
-            styles.validityTitle,
-            expiresSoon && styles.warningTitle,
-          ]}
-        >
-          {expiresSoon
-            ? 'Estimate expiring soon'
-            : 'Estimate available'}
-        </Text>
-
-        <View style={styles.timerRow}>
-          <Text style={styles.description}>
-            Valid for
-          </Text>
-
-          <Text
-            accessibilityLabel={
-              `Estimate valid for ${
-                Math.ceil(
-                  remainingMilliseconds / 1000
-                )
-              } seconds`
-            }
-            style={[
-              styles.timerText,
-              expiresSoon && styles.warningTitle,
-            ]}
-          >
-            {formatRemainingTime(
-              remainingMilliseconds
-            )}
-          </Text>
-        </View>
-      </View>
-
       <DynamicPriceBreakdown
         breakdown={readyQuote.breakdown}
       />
