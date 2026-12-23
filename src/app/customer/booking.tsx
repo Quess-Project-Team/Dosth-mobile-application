@@ -432,7 +432,7 @@ export default function CustomerBookingScreen() {
 
     const taskId = selectedTaskIds[0];
     void customerCatalogService
-      .getTaskFormConfig(categoryId, taskId)
+      .getTaskFormConfig(categoryId, taskId, assignmentMode)
       .then((cfg) => {
         if (requestId !== dynamicConfigRequestIdRef.current) return;
         setDynamicConfig(cfg);
@@ -445,7 +445,7 @@ export default function CustomerBookingScreen() {
         setDynamicDraft(null);
         setDynamicErrors({});
       });
-  }, [categoryId, selectedTaskIds]);
+  }, [assignmentMode, categoryId, selectedTaskIds]);
 
   useEffect(() => {
     const requestId = ++quoteRequestIdRef.current;
