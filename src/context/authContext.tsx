@@ -51,7 +51,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   const restoreSession = useCallback(async () => {
     const currentSeq = ++sessionSequenceRef.current;
-    setIsLoading(true);
 
     try {
       const [accessToken, refreshToken] = await Promise.all([
@@ -127,7 +126,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    restoreSession();
+    let cancelled = false;
+
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        return restoreSession();
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [restoreSession]);
 
   const requestOtp = async (phoneNumber: string) => {
@@ -189,7 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (currentSeq !== sessionSequenceRef.current) {
         try {
           await tokenStorage.clearTokens();
-        } catch {}
+        } catch { }
         throw new Error('Login cancelled by subsequent user action');
       }
 
