@@ -47,6 +47,7 @@ import JobNavigationSheet from '../../../components/helper/jobs/JobNavigationShe
 import StartJobCode from '../../../components/helper/jobs/StartJobCode';
 import JobTimer from '../../../components/helper/jobs/JobTimer';
 import JobCompletionCard from '../../../components/helper/jobs/JobCompletionCard';
+import AppDialogHost from '../../../components/common/AppDialogHost';
 
 type JobStage = 'navigation' | 'otp' | 'active' | 'completed';
 
@@ -205,11 +206,17 @@ export default function HelperHomeScreen() {
   }, [activeBooking]);
 
   useEffect(() => {
-    void loadDashboard();
     return () => {
       dashboardRequestIdRef.current += 1;
     };
   }, [loadDashboard]);
+
+  // Today's earnings and job counts can change while another tab is open.
+  useFocusEffect(
+    useCallback(() => {
+      void loadDashboard();
+    }, [loadDashboard])
+  );
 
   const sendCurrentLocation = useCallback((requestPermission = false): Promise<boolean> => {
     if (!isMountedRef.current || !gpsSyncEnabledRef.current) return Promise.resolve(false);
@@ -272,7 +279,7 @@ export default function HelperHomeScreen() {
       }
     } catch (error) {
       gpsSyncEnabledRef.current = wasGpsSyncEnabled;
-      platformAlert.show('Availability Error', parseApiError(error).userMessage);
+      platformAlert.error('Availability Error', parseApiError(error).userMessage);
     } finally {
       setIsTogglingAvailability(false);
     }
@@ -380,7 +387,7 @@ export default function HelperHomeScreen() {
       setCurrentOffer(null);
       setCountdownSeconds(0);
     } catch (error) {
-      platformAlert.show('Reject Failed', parseApiError(error).userMessage);
+      platformAlert.error('Reject Failed', parseApiError(error).userMessage);
     } finally {
       setIsSubmittingJobAction(false);
     }
@@ -398,7 +405,7 @@ export default function HelperHomeScreen() {
       setJobStage('navigation');
       void loadDashboard();
     } catch (error) {
-      platformAlert.show('Accept Failed', parseApiError(error).userMessage);
+      platformAlert.error('Accept Failed', parseApiError(error).userMessage);
     } finally {
       setIsSubmittingJobAction(false);
     }
@@ -436,7 +443,7 @@ export default function HelperHomeScreen() {
     } catch (error) {
       const message = parseApiError(error).userMessage;
       setLocationError(message);
-      platformAlert.show('Could Not Confirm Arrival', message);
+      platformAlert.error('Could Not Confirm Arrival', message);
     } finally {
       setIsSubmittingJobAction(false);
     }
@@ -465,7 +472,7 @@ export default function HelperHomeScreen() {
       setJobStage('navigation');
       void loadDashboard();
     } catch (error) {
-      platformAlert.show('Cancel Failed', parseApiError(error).userMessage);
+      platformAlert.error('Cancel Failed', parseApiError(error).userMessage);
     } finally {
       setIsSubmittingJobAction(false);
     }
@@ -480,7 +487,7 @@ export default function HelperHomeScreen() {
       setJobStage('completed');
       void loadDashboard();
     } catch (error) {
-      platformAlert.show('Completion Failed', parseApiError(error).userMessage);
+      platformAlert.error('Completion Failed', parseApiError(error).userMessage);
     } finally {
       setIsSubmittingJobAction(false);
     }
@@ -685,6 +692,7 @@ export default function HelperHomeScreen() {
             codeLength={6}
           />
         </View>
+        <AppDialogHost />
       </Modal>
 
       <Modal
@@ -707,6 +715,7 @@ export default function HelperHomeScreen() {
             }
           }}
         />
+        <AppDialogHost />
       </Modal>
 
       <Modal
@@ -731,6 +740,7 @@ export default function HelperHomeScreen() {
             }
           }}
         />
+        <AppDialogHost />
       </Modal>
     </View>
   );

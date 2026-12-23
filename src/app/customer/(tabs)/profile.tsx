@@ -30,6 +30,7 @@ import type { CustomerProfile } from '../../../types/customer';
 import { parseApiError } from '../../../utils/apiError';
 import { platformAlert } from '../../../utils/platformAlert';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../../constants/theme';
+import AppDialogHost from '../../../components/common/AppDialogHost';
 
 export default function CustomerProfileScreen() {
   const { user, logout } = useAuth();
@@ -149,7 +150,7 @@ export default function CustomerProfileScreen() {
           await ImagePicker.requestCameraPermissionsAsync();
 
         if (!permission.granted) {
-          platformAlert.show(
+          platformAlert.warning(
             'Camera Permission',
             'Please allow camera access to take a profile picture.'
           );
@@ -160,7 +161,7 @@ export default function CustomerProfileScreen() {
           await ImagePicker.requestMediaLibraryPermissionsAsync();
 
         if (!permission.granted) {
-          platformAlert.show(
+          platformAlert.warning(
             'Gallery Permission',
             'Please allow photo library access to choose a profile picture.'
           );
@@ -192,7 +193,7 @@ export default function CustomerProfileScreen() {
       const fileSize = asset.fileSize ?? asset.file?.size;
 
       if (!['image/jpeg', 'image/png'].includes(mimeType)) {
-        platformAlert.show(
+        platformAlert.warning(
           'Invalid Image',
           'Please select a JPG or PNG image.'
         );
@@ -200,7 +201,7 @@ export default function CustomerProfileScreen() {
       }
 
       if (fileSize != null && fileSize > MAX_PROFILE_PICTURE_SIZE) {
-        platformAlert.show(
+        platformAlert.warning(
           'Image Too Large',
           'Please select an image smaller than 5 MB.'
         );
@@ -211,7 +212,7 @@ export default function CustomerProfileScreen() {
         asset.width > MAX_PROFILE_PICTURE_DIMENSION ||
         asset.height > MAX_PROFILE_PICTURE_DIMENSION
       ) {
-        platformAlert.show(
+        platformAlert.warning(
           'Image Dimensions',
           'Image dimensions must not exceed 4096 × 4096 pixels.'
         );
@@ -242,13 +243,13 @@ export default function CustomerProfileScreen() {
           : current
       );
 
-      platformAlert.show(
+      platformAlert.success(
         'Success',
         'Your profile picture has been uploaded successfully.'
       );
     } catch (error) {
       const parsed = parseApiError(error);
-      platformAlert.show('Upload Failed', parsed.userMessage);
+      platformAlert.error('Upload Failed', parsed.userMessage);
     } finally {
       setIsUploadingPicture(false);
     }
@@ -262,7 +263,8 @@ export default function CustomerProfileScreen() {
       'Are you sure you want to remove your profile picture?',
       () => {
         void performRemoveProfilePicture();
-      }
+      },
+      { confirmLabel: 'Remove' }
     );
   };
 
@@ -285,13 +287,13 @@ export default function CustomerProfileScreen() {
       setProfilePictureUri(null);
       setProfilePictureToken(null);
 
-      platformAlert.show(
+      platformAlert.success(
         'Success',
         'Your profile picture has been removed.'
       );
     } catch (error) {
       const parsed = parseApiError(error);
-      platformAlert.show('Removal Failed', parsed.userMessage);
+      platformAlert.error('Removal Failed', parsed.userMessage);
     } finally {
       setIsUploadingPicture(false);
     }
@@ -341,7 +343,7 @@ export default function CustomerProfileScreen() {
     }
 
     if (!/^[\p{L}]+(?:[ '\-][\p{L}]+)*$/u.test(normalized)) {
-      platformAlert.show(
+      platformAlert.warning(
         'Invalid Name',
         'Name can contain only letters, spaces, hyphens, and apostrophes. Numbers and special characters are not allowed.'
       );
@@ -366,7 +368,7 @@ export default function CustomerProfileScreen() {
       if (fieldMsg) {
         setNameError(fieldMsg);
       } else {
-        platformAlert.show('Update Failed', parsed.userMessage);
+        platformAlert.error('Update Failed', parsed.userMessage);
       }
     } finally {
       setIsSavingName(false);
@@ -381,7 +383,7 @@ export default function CustomerProfileScreen() {
       setIsLoggingOut(true);
       await logout();
     } catch {
-      platformAlert.show('Error', 'Unable to log out. Please try again.');
+      platformAlert.error('Error', 'Unable to log out. Please try again.');
     } finally {
       setIsLoggingOut(false);
     }
@@ -396,7 +398,8 @@ export default function CustomerProfileScreen() {
       'Are you sure you want to log out of your account?',
       () => {
         void performLogout();
-      }
+      },
+      { confirmLabel: 'Log out' }
     );
   };
 
@@ -552,6 +555,7 @@ export default function CustomerProfileScreen() {
               </Pressable>
             </Pressable>
           </Pressable>
+          <AppDialogHost />
         </Modal>
 
         {/* Edit Name */}

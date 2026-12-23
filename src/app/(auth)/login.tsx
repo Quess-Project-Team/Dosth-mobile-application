@@ -99,19 +99,19 @@ export default function LoginScreen() {
             router.replace('/helper/kyc');
             break;
           case 'REJECTED':
-            platformAlert.show(
+            platformAlert.error(
               'Application Rejected',
               'Your helper application has been rejected. Please contact support for more information.'
             );
             break;
           case 'SUSPENDED':
-            platformAlert.show(
+            platformAlert.error(
               'Account Suspended',
               'Your helper account has been suspended. Please contact support.'
             );
             break;
           default:
-            platformAlert.show(
+            platformAlert.error(
               'Access Restricted',
               'Your helper account approval status could not be verified. Please contact support.'
             );
@@ -144,7 +144,7 @@ export default function LoginScreen() {
         alertTitle = 'Server Error';
       }
 
-      platformAlert.show(alertTitle, parsed.userMessage);
+      platformAlert.error(alertTitle, parsed.userMessage);
     } finally {
       setIsSubmitting(false);
     }

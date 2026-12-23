@@ -187,7 +187,7 @@ export default function PreviousHelpersScreen() {
     const chosenTask = preferredTask ?? chosenCategory?.tasks[0];
 
     if (!chosenCategory || !chosenTask) {
-      platformAlert.show(
+      platformAlert.warning(
         'Unavailable',
         'This helper currently has no eligible services for direct booking.'
       );
