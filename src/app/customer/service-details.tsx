@@ -155,6 +155,7 @@ export default function ServiceDetailsScreen() {
   }, [selectedHelper]);
   const [selectionMode, setSelectionMode] = useState<'AUTO' | 'DIRECT' | 'NEEDS_RESELECTION'>('AUTO');
   const [selectedHelperContextKey, setSelectedHelperContextKey] = useState<string | null>(null);
+  const [eligibleHelpersContextKey, setEligibleHelpersContextKey] = useState<string | null>(null);
   const currentContextKey = serviceLocation
     ? `${categoryId}:${taskId}:${serviceLocation.latitude},${serviceLocation.longitude}`
     : null;
@@ -238,8 +239,9 @@ export default function ServiceDetailsScreen() {
         setIsLoadingHelpers(true);
         setHelpersError('');
         setLoadMoreHelpersError('');
-        setHelperClearedNotice('');
       }
+
+      const requestContextKey = `${categoryId}:${taskId}:${serviceLocation.latitude},${serviceLocation.longitude}`;
 
       try {
         const res = await customerCatalogService.discoverEligibleHelpers(
@@ -257,6 +259,7 @@ export default function ServiceDetailsScreen() {
 
         setHelpersPage(res.page);
         setHasMoreHelpers(!res.last);
+        setEligibleHelpersContextKey(requestContextKey);
 
         if (targetPage === 0) {
           setEligibleHelpers(res.content);
@@ -313,12 +316,21 @@ export default function ServiceDetailsScreen() {
     void Promise.resolve().then(() => {
       if (!effectActive) return;
       setEligibleHelpers([]);
+      setEligibleHelpersContextKey(null);
       setHelpersPage(0);
       setHasMoreHelpers(false);
       setHelpersError('');
       setLoadMoreHelpersError('');
       setIsLoadingHelpers(false);
       setIsLoadingMoreHelpers(false);
+      if (selectedHelperRef.current) {
+        setSelectedHelper(null);
+        setSelectedHelperContextKey(null);
+        setSelectionMode('NEEDS_RESELECTION');
+        setHelperClearedNotice(
+          'Service or location changed. Please choose an eligible helper or select "Find a helper for me".'
+        );
+      }
       void loadEligibleHelpers(0, 'initial');
     });
     return () => {
@@ -462,10 +474,12 @@ export default function ServiceDetailsScreen() {
     if (
       selectionMode === 'DIRECT' &&
       (isLoadingHelpers ||
+        Boolean(helpersError) ||
         !selectedHelper ||
         !selectedHelper.availableNow ||
         !selectedHelper.directBookingEligible ||
         !currentContextKey ||
+        eligibleHelpersContextKey !== currentContextKey ||
         selectedHelperContextKey !== currentContextKey)
     ) {
       setSelectedHelper(null);
@@ -814,7 +828,7 @@ export default function ServiceDetailsScreen() {
                 <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.primary }}>Retry</Text>
               </Pressable>
             </View>
-          ) : eligibleHelpers.length === 0 ? (
+          ) : eligibleHelpersContextKey !== currentContextKey || eligibleHelpers.length === 0 ? (
             <Text style={styles.secondaryText}>
               No specific helpers are available right now. You can still continue with automatic matching.
             </Text>
