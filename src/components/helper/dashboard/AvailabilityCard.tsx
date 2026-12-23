@@ -193,9 +193,7 @@ export default function AvailabilityCard({
           <Animated.View
             style={[
               styles.switchThumb,
-              {
-                transform: [{ translateX: thumbPosition }],
-              },
+              { transform: [{ translateX: thumbPosition }] },
             ]}
           />
         </Pressable>
@@ -486,12 +484,5 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.xs,
     marginTop: SPACING.sm,
     fontWeight: FONT_WEIGHT.semibold,
-  },
-
-  // CTA
-  button: {
-    marginTop: SPACING.lg,
-    minHeight: 52,
-    borderRadius: BORDER_RADIUS.lg,
   },
 });

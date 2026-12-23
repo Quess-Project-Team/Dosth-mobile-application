@@ -608,17 +608,6 @@ export default function HelperHomeScreen() {
                     activeBookings={activeCount}
                     showHeading={false}
                   />
-
-                  <Pressable
-                    onPress={() => void handleToggleAvailability(false)}
-                    disabled={isTogglingAvailability}
-                    style={styles.offlineButton}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.offlineButtonText}>
-                      {isTogglingAvailability ? 'Updating...' : 'Go offline'}
-                    </Text>
-                  </Pressable>
                 </>
               )}
             </View>
@@ -816,22 +805,6 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     textAlign: 'center',
     paddingHorizontal: SPACING.md,
-  },
-  offlineButton: {
-    marginTop: SPACING.lg,
-    minHeight: 52,
-    width: '100%',
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: BORDER_RADIUS.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  offlineButtonText: {
-    color: COLORS.text,
-    fontSize: FONT_SIZE.md,
-    fontWeight: FONT_WEIGHT.semibold,
   },
   otpModal: {
     flex: 1,
