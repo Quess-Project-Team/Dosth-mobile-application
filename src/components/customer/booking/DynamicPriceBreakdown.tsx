@@ -134,32 +134,19 @@ export const DynamicPriceBreakdown = ({
         ))}
       </View>
 
-      <View style={styles.divider} />
+      {breakdown.discountMinor > 0 && (
+        <>
+          <View style={styles.divider} />
 
-      <View style={styles.summary}>
-        <PriceRow
-          label="Subtotal"
-          amountMinor={breakdown.subtotalMinor}
-        />
-
-        <PriceRow
-          label="Total fees"
-          amountMinor={breakdown.feeMinor}
-        />
-
-        <PriceRow
-          label="Total taxes"
-          amountMinor={breakdown.taxMinor}
-        />
-
-        {breakdown.discountMinor > 0 && (
-          <PriceRow
-            label="Total discount"
-            amountMinor={breakdown.discountMinor}
-            discount
-          />
-        )}
-      </View>
+          <View style={styles.summary}>
+            <PriceRow
+              label="Total discount"
+              amountMinor={breakdown.discountMinor}
+              discount
+            />
+          </View>
+        </>
+      )}
 
       <View style={styles.divider} />
 

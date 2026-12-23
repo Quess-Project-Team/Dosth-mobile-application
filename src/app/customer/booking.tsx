@@ -36,11 +36,8 @@ import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
 import CustomerAddressModal from '../../components/customer/address';
 import DynamicBookingForm from '../../components/customer/booking/DynamicBookingForm';
 import { DynamicQuoteStatus } from '../../components/customer/booking/DynamicQuoteStatus';
-import { DynamicPriceBreakdown } from '../../components/customer/booking/DynamicPriceBreakdown';
-import { BookingOfferSelector } from '../../components/customer/promotions/BookingOfferSelector';
 import { PromotionalCarousel } from '../../components/customer/promotions/PromotionalCarousel';
 import type {
-  BookingOffersState,
   PromotionAction,
   PromotionalBannerState,
 } from '../../types/dynamicPromotions';
@@ -114,10 +111,6 @@ export default function CustomerBookingScreen() {
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(
     params.offerId || null
   );
-  const [offersState, setOffersState] = useState<BookingOffersState>({
-    status: 'IDLE',
-  });
-  const offerRequestIdRef = useRef(0);
   const [bookingBannerState, setBookingBannerState] =
     useState<PromotionalBannerState>({ status: 'IDLE' });
   const bookingBannerRequestIdRef = useRef(0);
@@ -643,47 +636,6 @@ export default function CustomerBookingScreen() {
       setSelectedOfferId(action.offerId);
     }
   }, []);
-
-  useEffect(() => {
-    const requestId = ++offerRequestIdRef.current;
-    if (quoteState.status !== 'READY' || !categoryId || selectedTaskIds.length !== 1) {
-      void Promise.resolve().then(() => {
-        if (requestId !== offerRequestIdRef.current) return;
-        setOffersState({ status: 'IDLE' });
-      });
-      return;
-    }
-
-    const activeQuoteId = quoteState.quote.quoteId;
-    const taskId = selectedTaskIds[0];
-    void Promise.resolve().then(() => {
-      if (requestId !== offerRequestIdRef.current) return;
-      setOffersState({ status: 'LOADING' });
-      void customerBookingService
-        .evaluateOfferEligibility({
-          categoryId,
-          taskId,
-          bookingMode:
-            assignmentMode === 'DIRECT'
-              ? 'INSTANT'
-              : bookingType === 'NOW'
-                ? 'INSTANT'
-                : 'SCHEDULED',
-          quoteId: activeQuoteId,
-        })
-        .then((items) => {
-          if (requestId !== offerRequestIdRef.current) return;
-          setOffersState({ status: 'READY', items });
-        })
-        .catch((error) => {
-          if (requestId !== offerRequestIdRef.current) return;
-          setOffersState({
-            status: 'ERROR',
-            message: parseApiError(error).userMessage,
-          });
-        });
-    });
-  }, [quoteState, categoryId, selectedTaskIds, bookingType, assignmentMode]);
 
   const handleConfirmBooking = async () => {
     if (selectedTaskIds.length === 0) {
@@ -1269,14 +1221,6 @@ export default function CustomerBookingScreen() {
                 state={quoteState}
                 onRefresh={() => setQuoteRefreshNonce((n) => n + 1)}
               />
-              <BookingOfferSelector
-                state={offersState}
-                selectedOfferId={selectedOfferId}
-                onChange={setSelectedOfferId}
-              />
-              {quoteState.status === 'READY' ? (
-                <DynamicPriceBreakdown breakdown={quoteState.quote.breakdown} />
-              ) : null}
             </>
           ) : null}
 
