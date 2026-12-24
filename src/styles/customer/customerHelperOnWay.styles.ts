@@ -116,7 +116,7 @@ export const styles = StyleSheet.create({
 
     bottomPanel: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
         borderTopLeftRadius: 22,
         borderTopRightRadius: 22,
         overflow: 'hidden',
@@ -149,11 +149,11 @@ export const styles = StyleSheet.create({
         flex: 1,
         fontSize: 20,
         fontWeight: FONT_WEIGHT.extrabold,
-        color: '#392276',
+        color: '#151629',
     },
 
     etaBadge: {
-        backgroundColor: '#EEE8FA',
+        backgroundColor: '#E6F4F1',
         paddingHorizontal: 13,
         paddingVertical: 6,
         borderRadius: BORDER_RADIUS.full,
@@ -162,7 +162,7 @@ export const styles = StyleSheet.create({
     etaText: {
         fontSize: 11,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#0C7D68',
     },
 
     // STATUS TRACKER
@@ -369,7 +369,7 @@ export const styles = StyleSheet.create({
         paddingHorizontal: SPACING.md,
         paddingTop: SPACING.sm,
         paddingBottom: SPACING.sm,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
         borderTopWidth: 0,
         borderTopColor: COLORS.border,
     },
@@ -401,30 +401,28 @@ export const styles = StyleSheet.create({
 
     callButton: {
         flex: 1,
-        minHeight: 43,
+        minHeight: 46,
         alignItems: 'center',
         justifyContent: 'center',
-        borderWidth: 1,
-        borderRadius: BORDER_RADIUS.md,
-        backgroundColor: '#392276',
-        borderColor: '#392276',
+        borderRadius: 12,
+        backgroundColor: '#FFC619',
     },
 
     callButtonText: {
         fontSize: 14,
-        fontWeight: FONT_WEIGHT.semibold,
-        color: '#FFFFFF',
+        fontWeight: FONT_WEIGHT.bold,
+        color: '#151629',
     },
 
     cancelButton: {
         flex: 1,
-        minHeight: 43,
+        minHeight: 46,
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: 1,
-        borderRadius: BORDER_RADIUS.md,
+        borderRadius: 12,
         backgroundColor: '#FFFFFF',
-        borderColor: '#CBBBEA',
+        borderColor: '#E2E4EC',
     },
 
     cancelButtonText: {
