@@ -1,3 +1,12 @@
+export const CUSTOMER_AUTH_COLORS = {
+  primaryYellow: '#FFC619',
+  primaryYellowLight: '#FFF8DF',
+  navy: '#151629',
+  white: '#FFFFFF',
+  paleGray: '#F1F2F6',
+  progressGreen: '#0C7D68',
+} as const;
+
 export const COLORS = {
   // Brand — MyDosth Purple
   primary: '#392276',

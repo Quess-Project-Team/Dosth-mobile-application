@@ -3,8 +3,8 @@ import { StyleSheet } from 'react-native';
 
 import {
   COLORS,
+  CUSTOMER_AUTH_COLORS,
   SPACING,
-  BORDER_RADIUS,
   FONT_SIZE,
   FONT_WEIGHT,
 } from '../../constants/theme';
@@ -34,6 +34,114 @@ export const styles = StyleSheet.create({
   loginButton: {
     backgroundColor: '#392276',
     borderRadius: 10,
+  },
+  customerHero: {
+    minHeight: 360,
+    position: 'relative',
+    backgroundColor: CUSTOMER_AUTH_COLORS.navy,
+    overflow: 'hidden',
+  },
+  customerHeroImage: {
+    position: 'absolute',
+    top: -20,
+    left: 0,
+    right: 0,
+    width: '100%',
+    height: 450,
+  },
+  customerHeroOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(21, 22, 41, 0.42)',
+    justifyContent: 'space-between',
+    paddingHorizontal: 22,
+    paddingTop: 24,
+    paddingBottom: 36,
+  },
+  customerBrand: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: CUSTOMER_AUTH_COLORS.white,
+    letterSpacing: 0.4,
+  },
+  customerHeadline: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: CUSTOMER_AUTH_COLORS.white,
+    lineHeight: 34,
+  },
+  customerFormPanel: {
+    flexGrow: 1,
+    backgroundColor: CUSTOMER_AUTH_COLORS.white,
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    marginTop: 0,
+  },
+  customerHeading: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: CUSTOMER_AUTH_COLORS.navy,
+    marginBottom: 4,
+  },
+  customerSubtitle: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginBottom: 18,
+  },
+  customerRoleContainer: {
+    backgroundColor: CUSTOMER_AUTH_COLORS.paleGray,
+  },
+  customerSelectedRole: {
+    backgroundColor: CUSTOMER_AUTH_COLORS.primaryYellowLight,
+    borderColor: CUSTOMER_AUTH_COLORS.primaryYellow,
+  },
+  customerSelectedRoleText: {
+    color: CUSTOMER_AUTH_COLORS.navy,
+  },
+  customerTrustList: {
+    backgroundColor: CUSTOMER_AUTH_COLORS.primaryYellowLight,
+    borderRadius: 12,
+    padding: 14,
+    gap: 8,
+    marginTop: 14,
+    marginBottom: 14,
+  },
+  customerTrustRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  customerTrustItem: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: CUSTOMER_AUTH_COLORS.navy,
+  },
+  customerLoginButton: {
+    backgroundColor: CUSTOMER_AUTH_COLORS.primaryYellow,
+    borderRadius: 12,
+  },
+  customerLoginButtonText: {
+    color: CUSTOMER_AUTH_COLORS.navy,
+    fontWeight: '700',
+  },
+  customerCreateButton: {
+    backgroundColor: CUSTOMER_AUTH_COLORS.white,
+    borderColor: '#E2E4EC',
+    borderRadius: 12,
+  },
+  customerActions: {
+    marginTop: 'auto',
+    gap: 12,
+    paddingBottom: 20,
+  },
+  customerCreateButtonText: {
+    color: CUSTOMER_AUTH_COLORS.navy,
+    fontWeight: '700',
   },
 
   formPanel: {

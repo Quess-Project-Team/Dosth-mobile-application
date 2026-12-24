@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -297,6 +298,37 @@ export default function CustomerRegisterScreen() {
 
           <View style={styles.formPanel}>
             <View style={styles.form}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  marginBottom: 16,
+                }}
+              >
+                <Text
+                  style={{
+                    flex: 1,
+                    fontSize: 18,
+                    fontWeight: '700',
+                    color: '#151629',
+                  }}
+                >
+                  Create your customer account
+                </Text>
+                <Image
+                  source={require('../../../assets/welcome/register-customer.webp')}
+                  style={{
+                    width: 64,
+                    height: 64,
+                    borderRadius: 14,
+                  }}
+                  resizeMode="cover"
+                  accessibilityLabel="Customer creating MyDosth account"
+                />
+              </View>
+
               <AppTextInput
                 label="Full Name"
                 placeholder="Enter your full name"

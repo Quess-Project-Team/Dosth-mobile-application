@@ -6,8 +6,11 @@ import {
   Pressable,
   ScrollView,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { CUSTOMER_AUTH_COLORS } from '../../constants/theme';
 
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -19,6 +22,8 @@ type UserRole = 'CUSTOMER' | 'HELPER';
 
 export default function WelcomeScreen() {
   const [role, setRole] = useState<UserRole>('CUSTOMER');
+  const { height: windowHeight } = useWindowDimensions();
+  const customerHeroHeight = Math.round(windowHeight * 0.5);
 
   const handleLogin = () => {
   router.replace({
@@ -48,41 +53,68 @@ export default function WelcomeScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <AnimatedAuthHeader
-          title={
-            role === 'CUSTOMER'
-              ? 'Trusted help,\nby the hour.'
-              : 'Work nearby,\non your hours.'
-          }
-          subtitle={
-            role === 'CUSTOMER'
-              ? 'Verified helpers nearby. See the price before you book. Pay online.'
-              : 'Find nearby jobs, work on your schedule, and get paid online.'
-          }
-        />
-        <View style={styles.illustrationContainer}>
-          <Image
-            source={
-              role === 'CUSTOMER'
-                ? require('../../../assets/welcome/customer-illustration.png')
-                : require('../../../assets/welcome/helper-illustration.png')
-            }
-            style={styles.illustration}
-            resizeMode="contain"
-            accessibilityLabel={
-              role === 'CUSTOMER'
-                ? 'Customer receiving home assistance'
-                : 'Helper finding nearby work'
-            }
-          />
-        </View>
-        <View style={styles.formPanel}>
+        {role === 'CUSTOMER' ? (
+          <View style={[styles.customerHero, { height: customerHeroHeight }]}>
+            <Image
+              source={require('../../../assets/welcome/welcome-helper.webp')}
+              style={[
+                styles.customerHeroImage,
+                { height: Math.round(customerHeroHeight * 1.4) },
+              ]}
+              resizeMode="cover"
+              accessibilityLabel="Customer receiving home assistance"
+            />
+            <View style={styles.customerHeroOverlay}>
+              <Text style={styles.customerBrand}>MyDosth</Text>
+              <Text style={styles.customerHeadline}>
+                {'Trusted help,\nby the hour.'}
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <>
+            <AnimatedAuthHeader
+              title={'Work nearby,\non your hours.'}
+              subtitle={
+                'Find nearby jobs, work on your schedule, and get paid online.'
+              }
+            />
+            <View style={styles.illustrationContainer}>
+              <Image
+                source={require('../../../assets/welcome/helper-illustration.png')}
+                style={styles.illustration}
+                resizeMode="contain"
+                accessibilityLabel="Helper finding nearby work"
+              />
+            </View>
+          </>
+        )}
+        <View
+          style={[
+            styles.formPanel,
+            role === 'CUSTOMER' && styles.customerFormPanel,
+          ]}
+        >
+          {role === 'CUSTOMER' ? (
+            <>
+              <Text style={styles.customerHeading}>Welcome to MyDosth</Text>
+              <Text style={styles.customerSubtitle}>
+                Book trusted help for your home, in minutes.
+              </Text>
+            </>
+          ) : null}
           {/* Customer and Helper Role Selection */}
-          <View style={styles.roleContainer}>
+          <View
+            style={[
+              styles.roleContainer,
+              role === 'CUSTOMER' && styles.customerRoleContainer,
+            ]}
+          >
             <Pressable
               style={[
                 styles.roleButton,
                 role === 'CUSTOMER' && styles.selectedRole,
+                role === 'CUSTOMER' && styles.customerSelectedRole,
               ]}
               onPress={() => setRole('CUSTOMER')}
               accessibilityRole="radio"
@@ -125,28 +157,83 @@ export default function WelcomeScreen() {
               </Text>
             </Pressable>
           </View>
-          <Text style={styles.roleMessage}>
-            {role === 'CUSTOMER'
-              ? 'Book trusted help for your home, in minutes.'
-              : 'Join MyDosth and start getting booked.'}
-          </Text>
+          {role === 'CUSTOMER' ? (
+            <View style={styles.customerTrustList}>
+              <View style={styles.customerTrustRow}>
+                <Ionicons
+                  name="checkmark-circle"
+                  size={16}
+                  color={CUSTOMER_AUTH_COLORS.progressGreen}
+                />
+                <Text style={styles.customerTrustItem}>
+                  Verified helpers nearby
+                </Text>
+              </View>
+              <View style={styles.customerTrustRow}>
+                <Ionicons
+                  name="checkmark-circle"
+                  size={16}
+                  color={CUSTOMER_AUTH_COLORS.progressGreen}
+                />
+                <Text style={styles.customerTrustItem}>
+                  See the price before you book
+                </Text>
+              </View>
+              <View style={styles.customerTrustRow}>
+                <Ionicons
+                  name="checkmark-circle"
+                  size={16}
+                  color={CUSTOMER_AUTH_COLORS.progressGreen}
+                />
+                <Text style={styles.customerTrustItem}>
+                  Pay online
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <Text style={styles.roleMessage}>
+              Join MyDosth and start getting booked.
+            </Text>
+          )}
           {/* Navigation Buttons */}
-          <View style={styles.actions}>
+          <View
+            style={[
+              styles.actions,
+              role === 'CUSTOMER' && styles.customerActions,
+            ]}
+          >
             <AppButton
               title="Login"
               onPress={handleLogin}
               variant="primary"
               size="medium"
               fullWidth
-              style={styles.loginButton}
+              style={
+                role === 'CUSTOMER'
+                  ? styles.customerLoginButton
+                  : styles.loginButton
+              }
+              textColor={
+                role === 'CUSTOMER'
+                  ? styles.customerLoginButtonText.color
+                  : undefined
+              }
             />
 
             <Pressable
-              style={styles.createAccountButton}
+              style={[
+                styles.createAccountButton,
+                role === 'CUSTOMER' && styles.customerCreateButton,
+              ]}
               onPress={handleCreateAccount}
               accessibilityRole="button"
             >
-              <Text style={styles.createAccountText}>
+              <Text
+                style={[
+                  styles.createAccountText,
+                  role === 'CUSTOMER' && styles.customerCreateButtonText,
+                ]}
+              >
                 Create account
               </Text>
             </Pressable>
