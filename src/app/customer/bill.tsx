@@ -175,26 +175,46 @@ export default function BillScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable
-          style={localStyles.backToActivityBtn}
-          onPress={() => {
-            releaseNavigationFocus();
-            router.replace('/customer/(tabs)/activity');
-          }}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Back to Activity"
-        >
-          <Ionicons name="arrow-back" size={18} color={COLORS.primary} />
-          <Text style={localStyles.backToActivityText}>Back to Activity</Text>
-        </Pressable>
-
         <View style={styles.header}>
-          <Text style={styles.title}>Your bill</Text>
-          <View style={styles.statusBadge}>
-            <Text style={styles.statusText}>
+          <View style={styles.headerLeft}>
+            <Pressable
+              style={localStyles.backToActivityBtn}
+              onPress={() => {
+                releaseNavigationFocus();
+                router.replace('/customer/(tabs)/activity');
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Back to Activity"
+            >
+              <Ionicons name="arrow-back" size={18} color="#151629" />
+            </Pressable>
+            <Text style={styles.title}>Your bill</Text>
+          </View>
+          <View
+            style={[
+              styles.statusBadge,
+              isPaid ? styles.statusBadgePaid : null,
+            ]}
+          >
+            <Text
+              style={[
+                styles.statusText,
+                isPaid ? styles.statusTextPaid : null,
+              ]}
+            >
               {isPaid ? 'Paid' : booking?.status || 'Completed'}
             </Text>
+          </View>
+        </View>
+
+        <View style={styles.totalPayableCard}>
+          <View style={styles.totalPayableTextGroup}>
+            <Text style={styles.totalPayableLabel}>Total payable</Text>
+            <Text style={styles.totalPayableAmount}>₹{bill.totalAmount}</Text>
+          </View>
+          <View style={styles.totalPayableIconCircle}>
+            <Ionicons name="receipt-outline" size={22} color="#151629" />
           </View>
         </View>
 
@@ -393,16 +413,13 @@ const localStyles = StyleSheet.create({
     fontSize: 13,
   },
   backToActivityBtn: {
-    flexDirection: 'row',
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: '#E2E4EC',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 6,
-    marginBottom: SPACING.sm,
-    paddingVertical: 4,
-  },
-  backToActivityText: {
-    color: COLORS.primary,
-    fontSize: 14,
-    fontWeight: '600',
+    justifyContent: 'center',
   },
 });

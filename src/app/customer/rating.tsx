@@ -9,6 +9,7 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { customerBookingService } from '../../services/customerBookingService';
 import { parseApiError } from '../../utils/apiError';
@@ -111,11 +112,33 @@ export default function RatingScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {amount ? (
-          <View style={styles.paymentBadge}>
-            <Text style={styles.paymentBadgeText}>Bill total · ₹{amount}</Text>
+        <View style={styles.heroContainer}>
+          <View style={styles.heroAccentTopRight} />
+          <View style={styles.heroAccentBottomLeft} />
+
+          <View style={styles.heroIllustrationGroup} accessible={false}>
+            <View style={styles.heroStarGlow}>
+              <Ionicons name="star" size={56} color="#FFC619" />
+            </View>
+
+            <View style={styles.heroSpeechBubble}>
+              <Ionicons name="star" size={11} color="#FFC619" />
+              <Ionicons name="star" size={11} color="#FFC619" />
+              <Ionicons name="star" size={11} color="#FFC619" />
+              <View style={styles.heroSpeechTail} />
+            </View>
+
+            <View style={styles.heroCheckBadge}>
+              <Ionicons name="checkmark" size={14} color="#151629" />
+            </View>
           </View>
-        ) : null}
+
+          {amount ? (
+            <View style={styles.paymentBadge}>
+              <Text style={styles.paymentBadgeText}>Bill total · ₹{amount}</Text>
+            </View>
+          ) : null}
+        </View>
 
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{initials}</Text>
