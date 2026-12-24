@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 
 import { router, useLocalSearchParams } from 'expo-router';
-import PromotionalCarousel from '../../components/customer/promotions/PromotionalCarousel';
+import { PromotionalCarousel } from '../../components/customer/promotions/PromotionalCarousel';
 import type {
   PromotionAction,
   PromotionalBannerState,
@@ -23,19 +23,19 @@ import { COLORS } from '../../constants/theme';
 import { getServiceImage } from '../../constants/serviceImages';
 import { customerCatalogService } from '../../services/customerCatalogService';
 import { customerProfileService } from '../../services/customerProfileService';
-import type { CustomerAddress, EligibleHelper } from '../../types/customer';
+import type {
+  CategoryFormConfig,
+  CategoryTask,
+  CustomerAddress,
+  EligibleHelper,
+  ServiceCategory,
+} from '../../types/customer';
 import { getActiveCategoryTasks } from '../../utils/catalogOrdering';
 import { parseApiError } from '../../utils/apiError';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 
 import CatalogServiceImage from '../../components/customer/home/CatalogServiceImage';
 import CustomerAddressModal from '../../components/customer/address';
-
-import type {
-  CategoryTask,
-  ServiceCategory,
-  CategoryFormConfig,
-} from '../../types/customer';
 
 type ServiceDetailsState =
   | { status: 'loading' }
@@ -654,23 +654,23 @@ export default function ServiceDetailsScreen() {
           />
         )}
         <View style={styles.heroCard}>
-          <View style={styles.imageContainer}>
+          <View style={[styles.imageContainer, { aspectRatio: 16 / 9, borderRadius: 14, overflow: 'hidden' }]}>
             <CatalogServiceImage
               imageUrl={task.imageUrl ?? category.imageUrl}
-              style={styles.serviceImage}
+              style={{ width: '100%', height: '100%' }}
               fallback={
                 localImage ? (
                   <Image
                     source={localImage}
-                    style={styles.serviceImage}
-                    resizeMode="contain"
+                    style={{ width: '100%', height: '100%' }}
+                    resizeMode="cover"
                     accessible={false}
                   />
                 ) : (
                   <Ionicons
                     name="briefcase-outline"
                     size={64}
-                    color={COLORS.primary}
+                    color="#151629"
                   />
                 )
               }
@@ -940,6 +940,7 @@ export default function ServiceDetailsScreen() {
           <Pressable
             style={({ pressed }) => [
               styles.primaryButton,
+              { backgroundColor: '#FFC619', borderRadius: 12 },
               (pressed || selectionMode === 'NEEDS_RESELECTION') && styles.buttonPressed,
             ]}
             disabled={selectionMode === 'NEEDS_RESELECTION'}
@@ -947,7 +948,7 @@ export default function ServiceDetailsScreen() {
             accessibilityRole="button"
             accessibilityLabel="Continue to booking"
           >
-            <Text style={styles.primaryButtonText}>
+            <Text style={[styles.primaryButtonText, { color: '#151629' }]}>
               Continue to booking
             </Text>
           </Pressable>
