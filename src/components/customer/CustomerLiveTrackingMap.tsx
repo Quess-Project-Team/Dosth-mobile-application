@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { LatLng } from 'react-native-maps';
 import { COLORS, FONT_SIZE, FONT_WEIGHT, SPACING, BORDER_RADIUS } from '../../constants/theme';
+import HelperMap from '../maps/HelperMap';
 
 interface Props {
   customerLocation: LatLng | null;
@@ -73,7 +74,9 @@ function NativeTrackingMap({ customerLocation, helperLocation, onRecenterReady }
 
 export default function CustomerLiveTrackingMap({ customerLocation, helperLocation, height }: Props) {
   const recenterRef = useRef<(() => void) | null>(null);
+  const [webMapActive, setWebMapActive] = useState(false);
   const onRecenterReady = useCallback((recenter: () => void) => { recenterRef.current = recenter; }, []);
+  const showOverlay = Boolean(customerLocation) && (Platform.OS !== 'web' || webMapActive);
 
   return (
     <View style={[styles.container, { height }]}>
@@ -83,12 +86,24 @@ export default function CustomerLiveTrackingMap({ customerLocation, helperLocati
           helperLocation={helperLocation}
           onRecenterReady={onRecenterReady}
         />
+      ) : Platform.OS === 'web' ? (
+        <HelperMap
+          customerLocation={customerLocation}
+          helperLocation={helperLocation}
+          height={height}
+          customerTitle="Your booking location"
+          helperTitle="Assigned Helper"
+          onRecenterReady={onRecenterReady}
+          locationAvailable={Boolean(customerLocation)}
+          unavailableMessage="Booking location is unavailable."
+          onAvailabilityChange={setWebMapActive}
+        />
       ) : (
         <View style={styles.fallback}>
-          <Text style={styles.fallbackTitle}>{customerLocation ? 'Live map is available in the installed app.' : 'Booking location is unavailable.'}</Text>
+          <Text style={styles.fallbackTitle}>Booking location is unavailable.</Text>
         </View>
       )}
-      {customerLocation && Platform.OS !== 'web' ? (
+      {showOverlay ? (
         <>
           <View pointerEvents="none" style={styles.mapLegend}>
             <Text style={styles.customerLegend}>● Booking location</Text>

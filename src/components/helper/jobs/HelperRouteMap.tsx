@@ -14,6 +14,7 @@ import type { HelperBookingRoute } from '../../../types/helper';
 import type { RouteCoordinate } from '../../../utils/encodedPolyline';
 import { decodeEncodedPolyline, formatRouteDistance, formatRouteEta } from '../../../utils/encodedPolyline';
 import { getHelperRouteError } from '../../../utils/helperRouteError';
+import HelperMap from '../../maps/HelperMap';
 
 interface Props {
   bookingId: number;
@@ -163,14 +164,26 @@ export default function HelperRouteMap({ bookingId, helperLocation, customerLoca
         roadPoints={roadPoints}
         drawRoadRoute={hasRoadRoute}
         onRecenterReady={setRecenter}
-      /> : (
+      /> : Platform.OS === 'web' && (helperLocation || customerLocation) ? (
+        <View style={styles.map} accessibilityLabel="Geographic route map showing Helper and Customer locations">
+          <HelperMap
+            customerLocation={customerLocation}
+            helperLocation={helperLocation}
+            routeCoordinates={hasRoadRoute ? roadPoints : undefined}
+            height={200}
+            customerTitle="Customer location"
+            helperTitle="Your location"
+            customerPinColor={COLORS.primary}
+            helperPinColor={COLORS.accent}
+            polylineColor={COLORS.primary}
+            onRecenterReady={setRecenter}
+            locationAvailable={Boolean(helperLocation || customerLocation)}
+            unavailableMessage="Map needs your current GPS and the assigned booking location."
+          />
+        </View>
+      ) : (
         <View style={styles.mapFallback}>
           <Text style={styles.fallbackText}>{locationMissing ? 'Map needs your current GPS and the assigned booking location.' : 'The geographic map is available in the installed Android or iOS app.'}</Text>
-          {helperLocation && customerLocation ? <Pressable accessibilityRole="button" onPress={() => {
-            const origin = `${helperLocation.latitude},${helperLocation.longitude}`;
-            const destination = `${customerLocation.latitude},${customerLocation.longitude}`;
-            void Linking.openURL(`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&travelmode=driving`);
-          }}><Text style={styles.retryText}>Open directions</Text></Pressable> : null}
         </View>
       )}
 
@@ -181,9 +194,24 @@ export default function HelperRouteMap({ bookingId, helperLocation, customerLoca
       {route && !hasRoadRoute ? <Text style={styles.note}>{route.distanceType === 'STRAIGHT_LINE' ? 'Only direct distance is available; no road route or ETA is shown.' : 'Road route geometry is unavailable; no route line is shown.'}</Text> : null}
       {error || locationMissing ? <Text style={styles.error}>{error || 'Location is not available yet. Keep location sharing enabled and retry.'}</Text> : null}
       {loading ? <ActivityIndicator accessibilityLabel="Loading route" color={COLORS.primary} style={styles.loader} /> : null}
-      <Pressable accessibilityRole="button" onPress={() => setRetry((value) => value + 1)} disabled={loading || locationMissing} style={styles.retry}>
-        <Text style={styles.retryText}>{loading ? 'Updating route…' : error ? 'Retry route' : 'Refresh route'}</Text>
-      </Pressable>
+      <View style={styles.actionsRow}>
+        <Pressable accessibilityRole="button" onPress={() => setRetry((value) => value + 1)} disabled={loading || locationMissing} style={styles.retry}>
+          <Text style={styles.retryText}>{loading ? 'Updating route…' : error ? 'Retry route' : 'Refresh route'}</Text>
+        </Pressable>
+        {helperLocation && customerLocation ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              const origin = `${helperLocation.latitude},${helperLocation.longitude}`;
+              const destination = `${customerLocation.latitude},${customerLocation.longitude}`;
+              void Linking.openURL(`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&travelmode=driving`);
+            }}
+            style={styles.retry}
+          >
+            <Text style={styles.retryText}>Open directions</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -203,6 +231,7 @@ const styles = StyleSheet.create({
   note: { color: COLORS.textSecondary, fontSize: FONT_SIZE.xs, marginTop: SPACING.xs },
   error: { color: COLORS.error, fontSize: FONT_SIZE.xs, marginTop: SPACING.xs },
   loader: { marginTop: SPACING.sm },
+  actionsRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   retry: { alignSelf: 'flex-start', paddingVertical: SPACING.sm, paddingRight: SPACING.sm },
   retryText: { color: COLORS.primary, fontSize: FONT_SIZE.sm, fontWeight: FONT_WEIGHT.medium },
 });
