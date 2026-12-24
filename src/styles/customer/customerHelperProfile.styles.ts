@@ -203,7 +203,7 @@ export const styles = StyleSheet.create({
 
     sectionDivider: {
         height: 1,
-        backgroundColor: '#E5DDF3',
+        backgroundColor: '#E2E4EC',
         marginVertical: 12,
     },
 

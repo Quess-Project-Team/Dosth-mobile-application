@@ -154,7 +154,7 @@ export const styles = StyleSheet.create({
         fontSize: 20,
         lineHeight: 27,
         fontWeight: FONT_WEIGHT.extrabold,
-        color: '#392276',
+        color: '#151629',
         marginBottom: 10,
     },
 
