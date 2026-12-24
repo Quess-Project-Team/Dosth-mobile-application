@@ -10,20 +10,20 @@ import {
 export const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8F6FC',
+    backgroundColor: '#FFFFFF',
   },
 
   scrollView: {
     flex: 1,
-    backgroundColor: '#F8F6FC',
+    backgroundColor: '#FFFFFF',
   },
 
   content: {
     width: '100%',
     maxWidth: 600,
     alignSelf: 'center',
-    paddingHorizontal: 19,
-    paddingTop: 20,
+    paddingHorizontal: 16,
+    paddingTop: 16,
     paddingBottom: SPACING.lg,
   },
 
@@ -36,16 +36,34 @@ export const styles = StyleSheet.create({
     marginBottom: 14,
   },
 
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flexShrink: 1,
+  },
+
+  backButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E4EC',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
   pageTitle: {
     flexShrink: 1,
     fontSize: 20,
     lineHeight: 26,
     fontWeight: FONT_WEIGHT.extrabold,
-    color: '#392276',
+    color: '#151629',
   },
 
   startedBadge: {
-    backgroundColor: '#EEE8FA',
+    backgroundColor: '#FFF8DF',
     borderRadius: BORDER_RADIUS.full,
     paddingHorizontal: 11,
     paddingVertical: 6,
@@ -54,16 +72,125 @@ export const styles = StyleSheet.create({
   startedBadgeText: {
     fontSize: 11,
     fontWeight: FONT_WEIGHT.semibold,
-    color: '#392276',
+    color: '#151629',
+  },
+
+  heroBanner: {
+    width: '100%',
+    aspectRatio: 16 / 7,
+    borderRadius: 16,
+    backgroundColor: '#FFF8DF',
+    borderWidth: 1,
+    borderColor: '#FFE8A3',
+    overflow: 'hidden',
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+
+  heroAccentTopRight: {
+    position: 'absolute',
+    top: -18,
+    right: -18,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#FFF2C2',
+  },
+
+  heroAccentBottomLeft: {
+    position: 'absolute',
+    bottom: -20,
+    left: -14,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#FFF2C2',
+  },
+
+  heroIllustrationGroup: {
+    position: 'relative',
+    width: 128,
+    height: 78,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  heroClipboard: {
+    position: 'absolute',
+    left: 12,
+    width: 52,
+    height: 62,
+    borderRadius: 12,
+    backgroundColor: '#151629',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  heroClock: {
+    position: 'absolute',
+    right: 12,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#FFC619',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  heroCheckBadge: {
+    position: 'absolute',
+    bottom: 2,
+    right: 8,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#0C7D68',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  progressRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 14,
+  },
+
+  progressSegment: {
+    flex: 1,
+    height: 5,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: '#E2E4EC',
+  },
+
+  progressSegmentActive: {
+    backgroundColor: '#0C7D68',
+  },
+
+  serviceInfoHeader: {
+    marginBottom: 14,
+    gap: 2,
+  },
+
+  workHeading: {
+    fontSize: 18,
+    fontWeight: FONT_WEIGHT.bold,
+    color: '#151629',
+  },
+
+  workSubheading: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
   },
 
   // Timer Card
   timerCard: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: '#CBBBEA',
+    backgroundColor: '#151629',
     borderRadius: 16,
-    minHeight: 139,
+    minHeight: 132,
     paddingHorizontal: SPACING.md,
     paddingVertical: 20,
     alignItems: 'center',
@@ -73,7 +200,7 @@ export const styles = StyleSheet.create({
 
   timerLabel: {
     fontSize: 12,
-    color: COLORS.textSecondary,
+    color: '#D1D5DB',
     marginBottom: 5,
   },
 
@@ -81,7 +208,7 @@ export const styles = StyleSheet.create({
     fontSize: 46,
     lineHeight: 55,
     fontWeight: FONT_WEIGHT.extrabold,
-    color: 	'#392276',
+    color: '#FFFFFF',
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
@@ -89,7 +216,7 @@ export const styles = StyleSheet.create({
   timerDescription: {
     fontSize: 11,
     lineHeight: 17,
-    color: COLORS.textSecondary,
+    color: '#D1D5DB',
     textAlign: 'center',
     marginTop: 4,
   },
@@ -98,8 +225,8 @@ export const styles = StyleSheet.create({
   billingCard: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: 	'#CBBBEA',
-    borderRadius: 16,
+    borderColor: '#E2E4EC',
+    borderRadius: 14,
     paddingHorizontal: 14,
     paddingTop: 14,
     paddingBottom: 13,
@@ -122,8 +249,8 @@ export const styles = StyleSheet.create({
 
   billingValue: {
     fontSize: 12,
-    fontWeight: FONT_WEIGHT.medium,
-    color: '#392276',
+    fontWeight: FONT_WEIGHT.semibold,
+    color: '#151629',
     textAlign: 'right',
   },
 
@@ -137,8 +264,8 @@ export const styles = StyleSheet.create({
   // Overtime Request
   overtimeCard: {
     backgroundColor: COLORS.surface,
-    borderWidth: 1.5,
-    borderColor: '#6D4DB3',
+    borderWidth: 1,
+    borderColor: '#E2E4EC',
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 14,
@@ -148,7 +275,7 @@ export const styles = StyleSheet.create({
   overtimeTitle: {
     fontSize: 14,
     fontWeight: FONT_WEIGHT.bold,
-    color: 	'#392276',
+    color: '#151629',
     marginBottom: 9,
   },
 
@@ -167,7 +294,7 @@ export const styles = StyleSheet.create({
   approveButton: {
     flex: 1,
     height: 43,
-    backgroundColor: '#392276',
+    backgroundColor: '#FFC619',
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
@@ -176,7 +303,7 @@ export const styles = StyleSheet.create({
   approveText: {
     fontSize: 14,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.surface,
+    color: '#151629',
   },
 
   declineButton: {
@@ -185,7 +312,7 @@ export const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#CBBBEA',
+    borderColor: '#E2E4EC',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -193,13 +320,13 @@ export const styles = StyleSheet.create({
   declineText: {
     fontSize: 14,
     fontWeight: FONT_WEIGHT.semibold,
-    color: '#392276',
+    color: '#151629',
   },
 
   decisionResult: {
     minHeight: 43,
     borderRadius: 10,
-    backgroundColor: '#EEE8FA',
+    backgroundColor: '#FFF8DF',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: SPACING.sm,
@@ -208,7 +335,7 @@ export const styles = StyleSheet.create({
   decisionText: {
     fontSize: 13,
     fontWeight: FONT_WEIGHT.bold,
-    color: '#392276',
+    color: '#151629',
     textAlign: 'center',
   },
 
@@ -220,8 +347,8 @@ export const styles = StyleSheet.create({
     minHeight: 67,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#CBBBEA',
-    borderRadius: 15,
+    borderColor: '#E2E4EC',
+    borderRadius: 14,
     paddingHorizontal: 13,
     paddingVertical: 10,
   },
@@ -230,7 +357,7 @@ export const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#EEE8FA',
+    backgroundColor: '#F1F2F6',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -238,7 +365,7 @@ export const styles = StyleSheet.create({
   avatarText: {
     fontSize: 13,
     fontWeight: FONT_WEIGHT.bold,
-    color: '#392276',
+    color: '#151629',
   },
 
   helperDetails: {
@@ -249,7 +376,7 @@ export const styles = StyleSheet.create({
   helperName: {
     fontSize: 13,
     fontWeight: FONT_WEIGHT.bold,
-    color: 	'#392276',
+    color: '#151629',
     marginBottom: 3,
   },
 
@@ -273,16 +400,16 @@ export const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 600,
     alignSelf: 'center',
-    paddingHorizontal: 19,
+    paddingHorizontal: 16,
     paddingTop: SPACING.sm,
     paddingBottom: SPACING.sm,
-    backgroundColor: '#F8F6FC',
+    backgroundColor: '#FFFFFF',
   },
 
   previewButton: {
     height: 46,
-    borderRadius: 11,
-    backgroundColor: '#392276',
+    borderRadius: 12,
+    backgroundColor: '#FFC619',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
@@ -291,14 +418,14 @@ export const styles = StyleSheet.create({
   previewButtonText: {
     fontSize: 14,
     fontWeight: FONT_WEIGHT.bold,
-    color: '#FFFFFF',
+    color: '#151629',
   },
 
   reportButton: {
     height: 43,
     borderWidth: 1,
-    borderColor: '#CBBBEA',
-    borderRadius: 11,
+    borderColor: '#E2E4EC',
+    borderRadius: 12,
     backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',

@@ -9,12 +9,12 @@ import {
 export const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     screen: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     // MAP
@@ -23,7 +23,7 @@ export const styles = StyleSheet.create({
         width: '100%',
         position: 'relative',
         overflow: 'hidden',
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     verticalGridLine: {
@@ -183,11 +183,11 @@ export const styles = StyleSheet.create({
         height: 5,
         width: '100%',
         borderRadius: BORDER_RADIUS.full,
-        backgroundColor: '#E5DDF3',
+        backgroundColor: '#E2E4EC',
     },
 
     statusBarActive: {
-        backgroundColor: '#6D4DB3',
+        backgroundColor: '#0C7D68',
     },
 
     statusLabel: {
@@ -202,9 +202,9 @@ export const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         backgroundColor: '#FFFFFF',
-        borderColor: '#CBBBEA',
+        borderColor: '#E2E4EC',
         borderWidth: 1,
-        borderRadius: BORDER_RADIUS.lg,
+        borderRadius: 14,
         padding: SPACING.md,
         marginBottom: SPACING.md,
         gap: SPACING.sm,
@@ -214,7 +214,7 @@ export const styles = StyleSheet.create({
         width: 43,
         height: 43,
         borderRadius: 22,
-        backgroundColor: '#EEE8FA',
+        backgroundColor: '#F1F2F6',
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -222,7 +222,7 @@ export const styles = StyleSheet.create({
     avatarText: {
         fontSize: 14,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
     },
 
     helperInfo: {
@@ -233,7 +233,7 @@ export const styles = StyleSheet.create({
     helperName: {
         fontSize: 14,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
         marginBottom: 3,
     },
 
@@ -251,7 +251,7 @@ export const styles = StyleSheet.create({
 
     profileLink: {
         fontSize: 11,
-        color: '#6D4DB3',
+        color: '#151629',
         textDecorationLine: 'underline',
     },
 
@@ -259,9 +259,9 @@ export const styles = StyleSheet.create({
 
     otpCard: {
         backgroundColor: '#FFFFFF',
-        borderColor: '#CBBBEA',
+        borderColor: '#E2E4EC',
         borderWidth: 1,
-        borderRadius: BORDER_RADIUS.lg,
+        borderRadius: 14,
         padding: SPACING.md,
         marginBottom: SPACING.md,
     },
@@ -269,7 +269,7 @@ export const styles = StyleSheet.create({
     otpTitle: {
         fontSize: 14,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
         marginBottom: SPACING.md,
     },
 
@@ -283,8 +283,8 @@ export const styles = StyleSheet.create({
         width: 49,
         height: 54,
         borderWidth: 1,
-        backgroundColor: '#F8F6FC',
-        borderColor: '#CBBBEA',
+        backgroundColor: '#F1F2F6',
+        borderColor: '#E2E4EC',
         borderRadius: BORDER_RADIUS.md,
         alignItems: 'center',
         justifyContent: 'center',
@@ -293,7 +293,51 @@ export const styles = StyleSheet.create({
     otpDigit: {
         fontSize: 25,
         fontWeight: FONT_WEIGHT.extrabold,
-        color: '#392276',
+        color: '#151629',
+    },
+
+    arrivedBanner: {
+        width: '100%',
+        backgroundColor: '#FFF8DF',
+        borderWidth: 1,
+        borderColor: '#FFE8A3',
+        borderRadius: 16,
+        paddingVertical: 18,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 10,
+        marginBottom: SPACING.md,
+    },
+
+    arrivedShieldOuter: {
+        width: 56,
+        height: 56,
+        alignItems: 'center',
+        justifyContent: 'center',
+        position: 'relative',
+    },
+
+    arrivedShieldInner: {
+        position: 'absolute',
+        width: 26,
+        height: 26,
+        borderRadius: 13,
+        backgroundColor: '#151629',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+
+    arrivedPinDots: {
+        flexDirection: 'row',
+        gap: 8,
+    },
+
+    arrivedPinDot: {
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+        backgroundColor: '#151629',
+        opacity: 0.2,
     },
 
     otpDescription: {
