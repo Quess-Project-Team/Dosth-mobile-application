@@ -78,7 +78,9 @@ export default function HelperProfileScreen() {
   }, [numericHelperId]);
 
   useEffect(() => {
-    void loadHelper();
+    queueMicrotask(() => {
+      void loadHelper();
+    });
   }, [loadHelper]);
 
   const handleBack = () => {
@@ -103,7 +105,7 @@ export default function HelperProfileScreen() {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={localStyles.center}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
+          <ActivityIndicator size="large" color={'#151629'} />
           <Text style={localStyles.stateText}>Loading helper profile...</Text>
         </View>
       </SafeAreaView>
@@ -122,7 +124,7 @@ export default function HelperProfileScreen() {
               accessibilityRole="button"
               accessibilityLabel="Go back"
             >
-              <Ionicons name="chevron-back" size={22} color="#392276" />
+              <Ionicons name="chevron-back" size={22} color="#151629" />
             </Pressable>
             <Text style={styles.pageHeading}>Helper profile</Text>
           </View>
@@ -246,7 +248,7 @@ export default function HelperProfileScreen() {
             </>
           ) : (
             <View style={styles.emptyReviews}>
-              <Ionicons name="chatbubbles-outline" size={26} color="#6D4DB3" />
+              <Ionicons name="chatbubbles-outline" size={26} color="#151629" />
               <Text style={styles.emptyReviewTitle}>No customer reviews yet</Text>
               <Text style={styles.emptyReviewDescription}>
                 Reviews will appear here once customers complete and rate bookings.

@@ -78,7 +78,9 @@ export default function HelperReviewsScreen() {
   }, [numericHelperId]);
 
   useEffect(() => {
-    void loadData();
+    queueMicrotask(() => {
+      void loadData();
+    });
   }, [loadData]);
 
   const distribution = useMemo(() => {
@@ -120,7 +122,7 @@ export default function HelperReviewsScreen() {
       <View style={styles.container}>
         {isLoading ? (
           <View style={localStyles.center}>
-            <ActivityIndicator size="large" color={COLORS.primary} />
+            <ActivityIndicator size="large" color={'#151629'} />
             <Text style={localStyles.stateText}>Loading reviews...</Text>
           </View>
         ) : errorMessage ? (
@@ -143,7 +145,7 @@ export default function HelperReviewsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Go back"
               >
-                <Ionicons name="chevron-back" size={22} color="#392276" />
+                <Ionicons name="chevron-back" size={22} color="#151629" />
               </Pressable>
 
               <Text style={styles.pageTitle}>Reviews for {displayName}</Text>
@@ -275,11 +277,11 @@ const localStyles = StyleSheet.create({
   retryBtn: {
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: '#FFF8DF',
     borderRadius: 8,
   },
   retryText: {
-    color: COLORS.primary,
+    color: '#151629',
     fontWeight: '600',
   },
 });
