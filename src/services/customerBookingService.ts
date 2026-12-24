@@ -26,6 +26,7 @@ import type {
   CustomerOvertimeResponse,
   CustomerRatingRequest,
   PageResponse,
+  RebookEligibilityResponse,
 } from '../types/customer';
 
 export { normalizeCustomerBookingDetail, normalizeCustomerBookingPage };
@@ -187,6 +188,39 @@ export const customerBookingService = {
     if (!Array.isArray(response.data)) {
       throw new Error('Invalid dispute list response.');
     }
+    return response.data;
+  },
+
+  async getHelperRebookEligibility(
+    helperId: number,
+    latitude: number,
+    longitude: number
+  ): Promise<RebookEligibilityResponse> {
+    if (!Number.isSafeInteger(helperId) || helperId <= 0) {
+      throw new Error('Invalid helper ID.');
+    }
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      throw new Error('Valid latitude and longitude coordinates are required.');
+    }
+
+    const response = await api.get<RebookEligibilityResponse>(
+      `/customers/me/helpers/${helperId}/rebook-eligibility`,
+      {
+        params: { latitude, longitude },
+      }
+    );
+
+    if (!response.data || typeof response.data.eligible !== 'boolean') {
+      throw new Error('Invalid rebook eligibility response.');
+    }
+
     return response.data;
   },
 };
