@@ -32,6 +32,21 @@ const APPEARANCE: Record<
   info: { icon: 'information-circle-outline', color: COLORS.primary, background: COLORS.primaryLight },
 };
 
+const CUSTOMER_ADDRESS_DIALOG_TITLES = new Set([
+  'Location Services Disabled',
+  'Location Permission Required',
+  'Address Not Found',
+  'Address Filled',
+  'Unable to Fill Address',
+  'Missing Fields',
+  'Invalid City',
+  'Invalid Postal Code',
+  'Location Required',
+  'Outside Service Area',
+  'Address Error',
+  'Delete Failed',
+]);
+
 /** Mount once in the root layout, and once as the last child of any Modal. */
 export default function AppDialogHost({ isRoot = false }: { isRoot?: boolean }) {
   const [hostId] = useState(createDialogHostId);
@@ -55,6 +70,8 @@ export default function AppDialogHost({ isRoot = false }: { isRoot?: boolean }) 
     dialog.type === 'success' &&
     dialog.title === 'Thank you!' &&
     dialog.message === 'Your rating has been submitted.';
+  const isCustomerAddressDialog =
+    !dialog.destructive && CUSTOMER_ADDRESS_DIALOG_TITLES.has(dialog.title);
   const iconBackground = isCancelBookingDialog
     ? '#FFF8DF'
     : isRatingSuccessDialog
@@ -63,7 +80,7 @@ export default function AppDialogHost({ isRoot = false }: { isRoot?: boolean }) 
   const iconColor = isRatingSuccessDialog ? '#0C7D68' : appearance.color;
   const buttonStyle = isCancelBookingDialog
     ? styles.cancelDialogButton
-    : isRatingSuccessDialog
+    : isRatingSuccessDialog || isCustomerAddressDialog
       ? styles.ratingSuccessButton
       : styles.button;
   // Android back button and web Escape: cancels a confirmation, closes a message.
@@ -82,7 +99,9 @@ export default function AppDialogHost({ isRoot = false }: { isRoot?: boolean }) 
             padding={SPACING.lg}
             elevated
             style={
-              isCancelBookingDialog || isRatingSuccessDialog
+              isCancelBookingDialog ||
+              isRatingSuccessDialog ||
+              isCustomerAddressDialog
                 ? { ...styles.card, ...styles.cancelDialogCard }
                 : styles.card
             }
