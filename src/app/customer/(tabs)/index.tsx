@@ -49,13 +49,13 @@ import type {
   PromotionalBannerState,
 } from '../../../types/dynamicPromotions';
 
-const SERVICE_CLEANING_IMAGE = require('../../../../assets/services/service-cleaning.webp.png');
-const SERVICE_HANDYMAN_IMAGE = require('../../../../assets/services/service-handyman.webp.png');
-const SERVICE_ERRANDS_IMAGE = require('../../../../assets/services/service-errands.webp.png');
-const SERVICE_INSTANT_HELP_IMAGE = require('../../../../assets/services/service-instant-help.webp.png');
-const SERVICE_AC_APPLIANCE_IMAGE = require('../../../../assets/services/service-ac-appliance.webp.png');
+const SERVICE_CLEANING_IMAGE = require('../../../../assets/services/service-cleaning.webp');
+const SERVICE_HANDYMAN_IMAGE = require('../../../../assets/services/service-handyman.webp');
+const SERVICE_ERRANDS_IMAGE = require('../../../../assets/services/service-errands.webp');
+const SERVICE_INSTANT_HELP_IMAGE = require('../../../../assets/services/service-instant-help.webp');
+const SERVICE_AC_APPLIANCE_IMAGE = require('../../../../assets/services/service-ac-appliance.webp');
 const SPOTLIGHT_DEEP_CLEANING_IMAGE = require('../../../../assets/images/promotions/spotlight-deep-cleaning.png');
-const MYDOSTH_HOME_BANNER_IMAGE = require('../../../../assets/services/home-lifestyle.webp.png');
+const MYDOSTH_HOME_BANNER_IMAGE = require('../../../../assets/services/home-lifestyle.webp');
 
 function getCategoryPhoto(name: string) {
   const lower = name.toLowerCase();

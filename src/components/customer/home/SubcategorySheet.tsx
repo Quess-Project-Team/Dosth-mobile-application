@@ -24,11 +24,11 @@ import type {
 import CatalogServiceImage from './CatalogServiceImage';
 import AppDialogHost from '../../common/AppDialogHost';
 
-const CATEGORY_PHOTO_CLEANING = require('../../../../assets/services/service-cleaning.webp.png');
-const CATEGORY_PHOTO_HANDYMAN = require('../../../../assets/services/service-handyman.webp.png');
-const CATEGORY_PHOTO_ERRANDS = require('../../../../assets/services/service-errands.webp.png');
-const CATEGORY_PHOTO_INSTANT = require('../../../../assets/services/service-instant-help.webp.png');
-const CATEGORY_PHOTO_AC = require('../../../../assets/services/service-ac-appliance.webp.png');
+const CATEGORY_PHOTO_CLEANING = require('../../../../assets/services/service-cleaning.webp');
+const CATEGORY_PHOTO_HANDYMAN = require('../../../../assets/services/service-handyman.webp');
+const CATEGORY_PHOTO_ERRANDS = require('../../../../assets/services/service-errands.webp');
+const CATEGORY_PHOTO_INSTANT = require('../../../../assets/services/service-instant-help.webp');
+const CATEGORY_PHOTO_AC = require('../../../../assets/services/service-ac-appliance.webp');
 
 function getCategoryPhotoFallback(name: string) {
     const lower = name.toLowerCase();
