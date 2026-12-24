@@ -39,6 +39,7 @@ import type {
   ServiceCategory,
 } from '../../../types/customer';
 import { parseApiError } from '../../../utils/apiError';
+import { partitionCustomerHomeCategories } from '../../../utils/customerHomeCategories';
 import { sortCategories } from '../../../utils/catalogOrdering';
 import { releaseNavigationFocus } from '../../../utils/navigationFocus';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../../constants/theme';
@@ -55,7 +56,6 @@ const SERVICE_ERRANDS_IMAGE = require('../../../../assets/services/service-erran
 const SERVICE_INSTANT_HELP_IMAGE = require('../../../../assets/services/service-instant-help.webp');
 const SERVICE_AC_APPLIANCE_IMAGE = require('../../../../assets/services/service-ac-appliance.webp');
 const SPOTLIGHT_DEEP_CLEANING_IMAGE = require('../../../../assets/images/promotions/spotlight-deep-cleaning.png');
-const MYDOSTH_HOME_BANNER_IMAGE = require('../../../../assets/services/home-lifestyle.webp');
 
 function getCategoryPhoto(name: string) {
   const lower = name.toLowerCase();
@@ -595,41 +595,8 @@ export default function CustomerHomeScreen() {
           ) : (
             <View style={{ gap: 10 }}>
               {(() => {
-                const heroCategory = filteredCategories.find((c) =>
-                  c.name.toLowerCase().includes('clean')
-                );
-                const middleCategories = filteredCategories
-                  .filter((c) => {
-                    const lower = c.name.toLowerCase();
-                    return (
-                      lower.includes('handy') ||
-                      lower.includes('repair') ||
-                      lower.includes('maint') ||
-                      lower.includes('errand')
-                    );
-                  })
-                  .sort((a, b) => {
-                    const aErrand = a.name.toLowerCase().includes('errand') ? 1 : 0;
-                    const bErrand = b.name.toLowerCase().includes('errand') ? 1 : 0;
-                    return aErrand - bErrand;
-                  });
-                const compactCategories = filteredCategories.filter((c) => {
-                  const lower = c.name.toLowerCase();
-                  return (
-                    lower.includes('instant') ||
-                    lower.includes('emerg') ||
-                    lower.includes('ac') ||
-                    lower.includes('appliance')
-                  );
-                });
-                const usedIds = new Set([
-                  ...(heroCategory ? [heroCategory.id] : []),
-                  ...middleCategories.map((c) => c.id),
-                  ...compactCategories.map((c) => c.id),
-                ]);
-                const otherCategories = filteredCategories.filter(
-                  (c) => !usedIds.has(c.id)
-                );
+                const { heroCategory, gridCategories } =
+                  partitionCustomerHomeCategories(filteredCategories);
 
                 const renderPhotoCard = (
                   category: ServiceCategory,
@@ -643,8 +610,9 @@ export default function CustomerHomeScreen() {
                     accessibilityLabel={category.name}
                     style={({ pressed }) => [
                       {
-                        flex: isHero ? undefined : 1,
-                        aspectRatio: isHero ? 2 : 1.4,
+                        ...(isHero
+                          ? { width: '100%', aspectRatio: 2 }
+                          : { flex: 1, minWidth: 0, height }),
                         borderRadius: 14,
                         overflow: 'hidden',
                         position: 'relative',
@@ -717,92 +685,25 @@ export default function CustomerHomeScreen() {
                   </Pressable>
                 );
 
+                const gridRows: ServiceCategory[][] = [];
+                for (let i = 0; i < gridCategories.length; i += 2) {
+                  gridRows.push(gridCategories.slice(i, i + 2));
+                }
+
                 return (
                   <>
                     {heroCategory ? renderPhotoCard(heroCategory, 150, true) : null}
-                    {middleCategories.length > 0 ? (
-                      <View style={{ flexDirection: 'row', gap: 10 }}>
-                        {middleCategories.map((c) => renderPhotoCard(c, 115))}
+                    {gridRows.map((row, rowIndex) => (
+                      <View
+                        key={`grid-row-${rowIndex}`}
+                        style={{ flexDirection: 'row', width: '100%', gap: 10 }}
+                      >
+                        {row.map((c) => renderPhotoCard(c, 115))}
+                        {row.length === 1 ? (
+                          <View style={{ flex: 1, minWidth: 0 }} />
+                        ) : null}
                       </View>
-                    ) : null}
-                    {compactCategories.length > 0 ? (
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                        {compactCategories.map((c) => (
-                          <Pressable
-                            key={c.id}
-                            onPress={() => setSelectedCategory(c)}
-                            accessibilityRole="button"
-                            accessibilityLabel={c.name}
-                            style={({ pressed }) => [
-                              {
-                                width: '48.5%',
-                                borderRadius: 14,
-                                overflow: 'hidden',
-                                backgroundColor: '#FFFFFF',
-                                borderWidth: 1,
-                                borderColor: '#E5E7EB',
-                              },
-                              pressed && { opacity: 0.92 },
-                            ]}
-                          >
-                            <View style={{ height: 80, overflow: 'hidden', position: 'relative' }}>
-                              <CatalogServiceImage
-                                imageUrl={c.imageUrl}
-                                style={{
-                                  position: 'absolute',
-                                  top: 0,
-                                  left: 0,
-                                  right: 0,
-                                  width: '100%',
-                                  height: 100,
-                                }}
-                                fallback={
-                                  <Image
-                                    source={getCategoryPhoto(c.name)}
-                                    style={{
-                                      position: 'absolute',
-                                      top: 0,
-                                      left: 0,
-                                      right: 0,
-                                      width: '100%',
-                                      height: 100,
-                                    }}
-                                    resizeMode="cover"
-                                  />
-                                }
-                              />
-                            </View>
-                            <View
-                              style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                paddingHorizontal: 10,
-                                paddingVertical: 8,
-                              }}
-                            >
-                              <Text
-                                style={{
-                                  color: '#151629',
-                                  fontSize: 13,
-                                  fontWeight: '700',
-                                  flex: 1,
-                                }}
-                                numberOfLines={1}
-                              >
-                                {c.name}
-                              </Text>
-                              <Ionicons name="chevron-forward" size={16} color="#151629" />
-                            </View>
-                          </Pressable>
-                        ))}
-                      </View>
-                    ) : null}
-                    {otherCategories.length > 0 ? (
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                        {otherCategories.map((c) => renderPhotoCard(c, 115))}
-                      </View>
-                    ) : null}
+                    ))}
                   </>
                 );
               })()}
@@ -812,7 +713,7 @@ export default function CustomerHomeScreen() {
           {!isSearching && categories.length > 0 && (
             <>
               <View style={styles.sectionBlock}>
-                <Text style={styles.sectionHeaderTitle}>Featured services</Text>
+                <Text style={styles.sectionHeaderTitle}>In Spotlight</Text>
                 {(() => {
                   const spotlightCategory =
                     categories.find((c) => c.name.toLowerCase().includes('clean')) ??
@@ -854,60 +755,6 @@ export default function CustomerHomeScreen() {
                     </Pressable>
                   );
                 })()}
-              </View>
-
-              <View style={styles.sectionBlock}>
-                <Text style={styles.sectionHeaderTitle}>Offers & highlights</Text>
-                <View
-                  style={{
-                    marginTop: 8,
-                    marginBottom: 0,
-                    borderRadius: 16,
-                    overflow: 'hidden',
-                    width: '100%',
-                    aspectRatio: 16 / 10,
-                    position: 'relative',
-                    backgroundColor: '#151629',
-                  }}
-                >
-                  <Image
-                    source={MYDOSTH_HOME_BANNER_IMAGE}
-                    style={{ width: '100%', height: '100%' }}
-                    resizeMode="cover"
-                  />
-                  <View
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      right: 0,
-                      bottom: 0,
-                      left: 0,
-                      backgroundColor: 'rgba(21, 22, 41, 0.42)',
-                      justifyContent: 'flex-end',
-                      padding: 16,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color: '#FFFFFF',
-                        fontSize: 20,
-                        fontWeight: '800',
-                        marginBottom: 4,
-                      }}
-                    >
-                      Elevating everyday living
-                    </Text>
-                    <Text
-                      style={{
-                        color: 'rgba(255, 255, 255, 0.9)',
-                        fontSize: 13,
-                        lineHeight: 18,
-                      }}
-                    >
-                      Trusted helpers for a cleaner, safer and happier home.
-                    </Text>
-                  </View>
-                </View>
               </View>
             </>
           )}

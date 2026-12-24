@@ -25,6 +25,5 @@ test('Customer Home prioritizes category.imageUrl with local getCategoryPhoto fa
   const source = fs.readFileSync(customerHomePath, 'utf8');
   assert.match(source, /<CatalogServiceImage\s+imageUrl=\{category\.imageUrl\}/);
   assert.match(source, /getCategoryPhoto\(category\.name\)/);
-  assert.match(source, /<CatalogServiceImage\s+imageUrl=\{c\.imageUrl\}/);
-  assert.match(source, /getCategoryPhoto\(c\.name\)/);
+  assert.match(source, /row\.map\(\(c\) => renderPhotoCard\(c, 115\)\)/);
 });
