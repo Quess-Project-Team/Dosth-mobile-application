@@ -27,4 +27,9 @@ export const KYC_DOCUMENTS: KycDocumentConfig[] = [
     title: 'Selfie holding your ID',
     description: 'Face and ID should be clearly visible.',
   },
+  {
+    type: 'PROFILE_PHOTO',
+    title: 'Profile photograph',
+    description: 'A clear portrait of you, without any ID in the frame. Customers see it once approved.',
+  },
 ];

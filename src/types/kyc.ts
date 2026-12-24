@@ -8,7 +8,8 @@ export type KycDocumentType =
   | 'GOVERNMENT_ID_FRONT'
   | 'GOVERNMENT_ID_BACK'
   | 'ADDRESS_PROOF'
-  | 'SELFIE_WITH_ID';
+  | 'SELFIE_WITH_ID'
+  | 'PROFILE_PHOTO';
 
 export interface KycDocument {
   type: KycDocumentType;
@@ -34,6 +35,7 @@ export type BackendKycApplicationStatus =
   | 'REJECTED';
 
 export type BackendKycDocumentStatus =
+  | 'PENDING_APPROVAL'
   | 'UPLOADED'
   | 'APPROVED'
   | 'REJECTED';

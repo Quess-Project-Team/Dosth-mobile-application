@@ -92,6 +92,14 @@ export const helperKycService = {
     return response.data;
   },
 
+  async getDocumentContent(documentId: number): Promise<Blob> {
+    const response = await api.get<Blob>(
+      `/helpers/me/kyc/documents/${documentId}/content`,
+      { responseType: 'blob' }
+    );
+    return response.data;
+  },
+
   async deleteDocument(documentId: number, expectedVersion: number): Promise<void> {
     await api.delete<void>(`/helpers/me/kyc/documents/${documentId}`, {
       params: { expected_version: expectedVersion },
