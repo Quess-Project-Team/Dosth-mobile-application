@@ -30,8 +30,11 @@ import {
 import { parseApiError } from '../../utils/apiError';
 import { platformAlert } from '../../utils/platformAlert';
 import AppButton from './AppButton';
+import HelperButton from '../helper/HelperButton';
+import { HELPER_COLORS } from '../../constants/helperTheme';
 
 export interface ReportProblemModalProps {
+  helperTheme?: boolean;
   visible: boolean;
   bookingId: number;
   onClose: () => void;
@@ -95,6 +98,7 @@ function resolveDisputeErrorMessage(error: unknown): {
 }
 
 export default function ReportProblemModal({
+  helperTheme = false,
   visible,
   bookingId,
   onClose,
@@ -247,6 +251,8 @@ export default function ReportProblemModal({
     }
   };
 
+  const Button = helperTheme ? HelperButton : AppButton;
+
   return (
     <Modal
       visible={visible}
@@ -282,13 +288,13 @@ export default function ReportProblemModal({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <View style={styles.privacyBanner}>
+            <View style={[styles.privacyBanner, helperTheme && helperStyles.tint]}>
               <Ionicons
                 name="shield-checkmark-outline"
                 size={18}
-                color={COLORS.primary}
+                color={helperTheme ? HELPER_COLORS.primary : COLORS.primary}
               />
-              <Text style={styles.privacyText}>
+              <Text style={[styles.privacyText, helperTheme && helperStyles.ink]}>
                 Your report is private and visible only to the MyDosth admin
                 team. Reporting will not pause or block the current job.
               </Text>
@@ -315,6 +321,7 @@ export default function ReportProblemModal({
                     style={[
                       styles.categoryChip,
                       selected && styles.categoryChipSelected,
+                      selected && helperTheme && helperStyles.chip,
                     ]}
                     onPress={() => setCategory(item)}
                     disabled={isSubmitting}
@@ -325,6 +332,7 @@ export default function ReportProblemModal({
                       style={[
                         styles.categoryChipText,
                         selected && styles.categoryChipTextSelected,
+                        selected && helperTheme && helperStyles.ink,
                       ]}
                     >
                       {DISPUTE_CATEGORY_LABELS[item]}
@@ -368,7 +376,7 @@ export default function ReportProblemModal({
 
           <View style={styles.footer}>
             <View style={styles.footerButton}>
-              <AppButton
+              <Button
                 title="Cancel"
                 variant="outline"
                 onPress={handleClose}
@@ -377,7 +385,7 @@ export default function ReportProblemModal({
               />
             </View>
             <View style={styles.footerButton}>
-              <AppButton
+              <Button
                 title="Submit Report"
                 variant="primary"
                 onPress={() => void handleSubmit()}
@@ -528,4 +536,10 @@ const styles = StyleSheet.create({
   footerButton: {
     flex: 1,
   },
+});
+
+const helperStyles = StyleSheet.create({
+  tint: { backgroundColor: HELPER_COLORS.primaryLight },
+  chip: { backgroundColor: HELPER_COLORS.primaryLight, borderColor: HELPER_COLORS.accent },
+  ink: { color: HELPER_COLORS.primary },
 });

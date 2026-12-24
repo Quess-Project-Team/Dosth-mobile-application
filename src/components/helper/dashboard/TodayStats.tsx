@@ -1,7 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
   FONT_SIZE,
   FONT_WEIGHT,
@@ -22,12 +24,6 @@ export default function TodayStats({
   activeBookings = 0,
   showHeading = true,
 }: TodayStatsProps) {
-  const stats = [
-    { label: 'Earned', value: `₹${earned}`, accent: true },
-    { label: 'Jobs', value: String(jobs), accent: false },
-    { label: 'Active', value: String(activeBookings), accent: false },
-  ];
-
   return (
     <View style={styles.container}>
       {showHeading && (
@@ -37,26 +33,23 @@ export default function TodayStats({
         </View>
       )}
 
-      <View style={styles.statsContainer}>
-        {stats.map((stat) => (
-          <View key={stat.label} style={styles.statCard}>
-            <View style={styles.topAccent} />
-
-            <Text style={styles.label}>{stat.label}</Text>
-
-            <Text
-              style={[
-                styles.value,
-                stat.accent && styles.earningValue,
-              ]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {stat.value}
-            </Text>
-          </View>
-        ))}
-      </View>
+      <Pressable
+        style={styles.summaryCard}
+        onPress={() => router.replace('/helper/(tabs)/earnings')}
+        accessibilityRole="button"
+        accessibilityLabel={`Earned today ₹${earned}. ${jobs} jobs completed, ${activeBookings} active. View earnings`}
+      >
+        <View style={styles.summaryText}>
+          <Text style={styles.label}>Earned today</Text>
+          <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
+            ₹{earned}
+          </Text>
+          <Text style={styles.meta}>
+            Jobs completed: {jobs}   ·   Active: {activeBookings}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={22} color={COLORS.white} />
+      </Pressable>
     </View>
   );
 }
@@ -77,7 +70,7 @@ const styles = StyleSheet.create({
     width: 4,
     height: 20,
     borderRadius: BORDER_RADIUS.full,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
   },
 
   heading: {
@@ -86,47 +79,34 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHT.semibold,
   },
 
-  statsContainer: {
+  summaryCard: {
     flexDirection: 'row',
-    gap: SPACING.sm,
-  },
-
-  statCard: {
-    flex: 1,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    alignItems: 'center',
+    backgroundColor: COLORS.primary,
     borderRadius: BORDER_RADIUS.lg,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.sm,
-    overflow: 'hidden',
-    position: 'relative',
+    padding: SPACING.md,
     ...SHADOWS.small,
   },
 
-  topAccent: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 3,
-    backgroundColor: COLORS.primaryMuted,
+  summaryText: {
+    flex: 1,
   },
 
   label: {
-    color: COLORS.textSecondary,
+    color: COLORS.white,
     fontSize: FONT_SIZE.sm,
-    fontWeight: FONT_WEIGHT.medium,
-    marginBottom: SPACING.xs,
   },
 
   value: {
-    color: COLORS.text,
-    fontSize: FONT_SIZE.xl,
+    color: COLORS.accent,
+    fontSize: FONT_SIZE.xxl,
     fontWeight: FONT_WEIGHT.bold,
+    marginVertical: SPACING.xs,
   },
 
-  earningValue: {
-    color: COLORS.primary,
+  meta: {
+    color: COLORS.white,
+    fontSize: FONT_SIZE.xs,
+    fontWeight: FONT_WEIGHT.semibold,
   },
 });

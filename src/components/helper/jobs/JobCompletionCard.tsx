@@ -7,13 +7,14 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import AppCard from '../../common/AppCard';
+import JobProgress from './JobProgress';
+import AppCard from '../HelperCard';
 import AppBadge from '../../common/AppBadge';
-import AppButton from '../../common/AppButton';
+import AppButton from '../HelperButton';
 import RatingStars from '../../common/RatingStars';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
   FONT_SIZE,
   FONT_WEIGHT,
@@ -58,6 +59,8 @@ const JobCompletionCard: React.FC<JobCompletionCardProps> = ({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        <JobProgress step={5} label="Payment" />
+
         {/* Success Header */}
         <View style={styles.header}>
           <View style={styles.successIconOuter}>
@@ -65,7 +68,7 @@ const JobCompletionCard: React.FC<JobCompletionCardProps> = ({
               <Ionicons
                 name="checkmark"
                 size={30}
-                color={COLORS.white}
+                color={COLORS.onAccent}
               />
             </View>
           </View>
@@ -202,6 +205,7 @@ const JobCompletionCard: React.FC<JobCompletionCardProps> = ({
 
           <View style={styles.starsContainer}>
             <RatingStars
+              emptyColor={COLORS.border}
               rating={rating}
               onRatingChange={handleRatingChange}
               size={36}
@@ -267,7 +271,7 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: 29,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -352,8 +356,9 @@ const styles = StyleSheet.create({
 
   earningCard: {
     marginBottom: SPACING.md,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.accent,
     ...SHADOWS.small,
+    borderColor: COLORS.accent,
   },
 
   earningHeader: {
@@ -363,7 +368,7 @@ const styles = StyleSheet.create({
   },
 
   earningLabel: {
-    color: COLORS.textSecondary,
+    color: COLORS.onAccent,
     fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.medium,
   },
@@ -372,7 +377,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -386,7 +391,7 @@ const styles = StyleSheet.create({
 
   earningDivider: {
     height: 1,
-    backgroundColor: COLORS.divider,
+    backgroundColor: 'rgba(23,21,43,0.15)',
     marginVertical: SPACING.md,
   },
 
@@ -403,14 +408,14 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 8,
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.xs,
   },
 
   summaryLabel: {
-    color: COLORS.textSecondary,
+    color: COLORS.onAccent,
     fontSize: FONT_SIZE.xs,
   },
 
@@ -424,7 +429,7 @@ const styles = StyleSheet.create({
   summarySeparator: {
     width: 1,
     height: 45,
-    backgroundColor: COLORS.divider,
+    backgroundColor: 'rgba(23,21,43,0.15)',
     marginHorizontal: SPACING.md,
   },
 

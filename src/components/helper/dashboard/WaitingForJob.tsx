@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
   FONT_SIZE,
   FONT_WEIGHT,
@@ -11,6 +12,12 @@ import {
 } from '../../../constants/theme';
 
 import AppBadge from '../../common/AppBadge';
+
+const JOB_STEPS = [
+  { icon: 'time-outline', text: 'Stay on duty when you are free.' },
+  { icon: 'notifications-outline', text: 'A nearby request appears with a countdown.' },
+  { icon: 'checkmark-circle-outline', text: 'Check the job details, then accept or reject.' },
+] as const;
 
 export default function WaitingForJob() {
   const pulseAnim = useRef(new Animated.Value(0)).current;
@@ -77,6 +84,16 @@ export default function WaitingForJob() {
         <View style={styles.statusIndicator} />
         <Text style={styles.footerText}>Searching for nearby requests</Text>
       </View>
+
+      <Text style={styles.stepsTitle}>How you get jobs</Text>
+      {JOB_STEPS.map((step, index) => (
+        <View key={step.icon} style={styles.stepRow}>
+          <View style={styles.stepIcon}>
+            <Ionicons name={step.icon} size={18} color={COLORS.primary} />
+          </View>
+          <Text style={styles.stepText}>{index + 1}. {step.text}</Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -149,7 +166,36 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
+  },
+
+  stepsTitle: {
+    color: COLORS.text,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.bold,
+    marginTop: SPACING.lg,
+  },
+
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginTop: SPACING.sm,
+  },
+
+  stepIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  stepText: {
+    flex: 1,
+    color: COLORS.text,
+    fontSize: FONT_SIZE.sm,
   },
 
   footerText: {

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import AppCard from '../../common/AppCard';
+import AppCard from '../HelperCard';
 import EarningsChart, { type DailyEarning } from './EarningsChart';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   FONT_SIZE,
   FONT_WEIGHT,
   SPACING,
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     width: 3,
     height: 17,
     borderRadius: 2,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
   },
 
   heading: {
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
     marginRight: SPACING.sm,
   },
 

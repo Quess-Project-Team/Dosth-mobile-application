@@ -19,6 +19,7 @@ interface RatingStarsProps {
   size?: number;
   showValue?: boolean;
   maxRating?: number;
+  emptyColor?: string;
 }
 
 export default function RatingStars({
@@ -27,6 +28,7 @@ export default function RatingStars({
   size = 22,
   showValue = false,
   maxRating = 5,
+  emptyColor = COLORS.border,
 }: RatingStarsProps) {
   const safeRating = Math.max(0, Math.min(rating, maxRating));
 
@@ -49,7 +51,7 @@ export default function RatingStars({
               <Text
                 style={{
                   fontSize: size,
-                  color: filled ? COLORS.warning : COLORS.border,
+                  color: filled ? COLORS.warning : emptyColor,
                 }}
               >
                 ★

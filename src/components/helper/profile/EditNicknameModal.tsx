@@ -14,12 +14,12 @@ import type { HelperProfile } from '../../../types/helper';
 import { getNicknameValidationError } from '../../../utils/helperNickname';
 import { parseApiError } from '../../../utils/apiError';
 import { platformAlert } from '../../../utils/platformAlert';
-import AppButton from '../../common/AppButton';
-import AppTextInput from '../../common/AppTextInput';
+import AppButton from '../HelperButton';
+import AppTextInput from '../HelperTextInput';
 import AppDialogHost from '../../common/AppDialogHost';
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
   BORDER_RADIUS,
-  COLORS,
   FONT_SIZE,
   FONT_WEIGHT,
   SPACING,

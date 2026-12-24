@@ -7,10 +7,10 @@ import {
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import AppButton from '../../common/AppButton';
+import AppButton from '../HelperButton';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
   FONT_SIZE,
   FONT_WEIGHT,

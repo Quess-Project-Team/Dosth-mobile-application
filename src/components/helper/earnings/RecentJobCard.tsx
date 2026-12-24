@@ -1,10 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import AppCard from '../../common/AppCard';
+import AppCard from '../HelperCard';
 import AppBadge from '../../common/AppBadge';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   FONT_SIZE,
   FONT_WEIGHT,
   SPACING,
@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
 
   accent: {
     width: 4,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
   },
 
   pendingAccent: {

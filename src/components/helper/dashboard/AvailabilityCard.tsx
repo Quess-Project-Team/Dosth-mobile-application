@@ -10,8 +10,8 @@ import {
 
 import type { HelperAvailability } from '../../../types/helper';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
   FONT_SIZE,
   FONT_WEIGHT,
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
 
   cardOnline: {
     borderColor: COLORS.primaryMuted,
-    backgroundColor: '#F5F1FC',
+    backgroundColor: COLORS.primaryLight,
   },
 
   cardWarning: {
@@ -363,14 +363,14 @@ const styles = StyleSheet.create({
   },
 
   switchTrackActive: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
   },
 
   switchThumb: {
     width: 28,
     height: 28,
     borderRadius: BORDER_RADIUS.full,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.primary,
     ...SHADOWS.medium,
   },
 
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#E5DDF7',
+    borderColor: COLORS.border,
     borderRadius: BORDER_RADIUS.md,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginLeft: SPACING.sm,
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: COLORS.successLight,
     borderRadius: BORDER_RADIUS.full,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 4,
@@ -428,7 +428,7 @@ const styles = StyleSheet.create({
   },
 
   searchingText: {
-    color: COLORS.primary,
+    color: COLORS.success,
     fontSize: 9,
     fontWeight: FONT_WEIGHT.extrabold,
     letterSpacing: 0.5,
