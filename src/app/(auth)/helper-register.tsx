@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import AnimatedAuthHeader from '../../components/auth/AnimatedAuthHeader';
+import MyDosthBrand from '../../components/common/MyDosthBrand';
 
 import {
   KeyboardAvoidingView,
@@ -256,7 +256,7 @@ export default function HelperRegisterScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       <KeyboardAvoidingView
         style={styles.keyboardView}
@@ -267,13 +267,19 @@ export default function HelperRegisterScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <AnimatedAuthHeader
-            title="Create your helper account"
-            subtitle="Join MyDosth to offer your services and receive job requests."
-            showHelperBadge
-          />
-
           <View style={styles.formPanel}>
+            <View style={styles.headerBlock}>
+              <View style={styles.brandRow}>
+                <MyDosthBrand variant="dark" />
+                <View style={styles.helperBadge}>
+                  <Text style={styles.helperBadgeText}>HELPER</Text>
+                </View>
+              </View>
+              <Text style={styles.title}>Create your helper account</Text>
+              <Text style={styles.subtitle}>
+                Join MyDosth to offer your services and receive job requests.
+              </Text>
+            </View>
             <View style={styles.form}>
               {/* Full Name */}
               <AppTextInput
@@ -366,7 +372,7 @@ export default function HelperRegisterScreen() {
                   <Ionicons
                     name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                     size={20}
-                    color="#6D4DB3"
+                    color="#5F667A"
                   />
                 </Pressable>
               </View>
@@ -413,7 +419,7 @@ export default function HelperRegisterScreen() {
                         : 'eye-outline'
                     }
                     size={20}
-                    color="#6D4DB3"
+                    color="#5F667A"
                   />
                 </Pressable>
               </View>

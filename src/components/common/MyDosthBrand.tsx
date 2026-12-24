@@ -18,12 +18,23 @@ export default function MyDosthBrand({
 }: MyDosthBrandProps) {
   return (
     <View style={[styles.container, style]}>
-      <Image
-        source={LOGO_SOURCE}
-        style={{ width: logoSize, height: logoSize }}
-        resizeMode="contain"
-        accessibilityLabel="MyDosth logo"
-      />
+      <View
+        style={[
+          styles.logoBox,
+          {
+            width: logoSize,
+            height: logoSize,
+            borderRadius: Math.round(logoSize * 0.22),
+          },
+        ]}
+      >
+        <Image
+          source={LOGO_SOURCE}
+          style={{ width: logoSize - 4, height: logoSize - 4 }}
+          resizeMode="contain"
+          accessibilityLabel="MyDosth logo"
+        />
+      </View>
       <Text
         style={[
           styles.brandText,
@@ -41,6 +52,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  logoBox: {
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   brandText: {
     fontWeight: '800',
