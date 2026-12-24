@@ -64,6 +64,48 @@ type ServiceDetailsState =
       config: CategoryFormConfig | null;
     };
 
+function CollapsibleDescription({ text }: { text: string }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [exceedsThreeLines, setExceedsThreeLines] = useState(() => {
+    const trimmed = text.trim();
+    return trimmed.split(/\r?\n/).length > 3 || trimmed.length > 140;
+  });
+
+  return (
+    <View>
+      <Text
+        style={styles.description}
+        numberOfLines={isExpanded ? undefined : 3}
+        onTextLayout={(event) => {
+          if (!isExpanded && event.nativeEvent.lines.length > 3) {
+            setExceedsThreeLines(true);
+          }
+        }}
+      >
+        {text}
+      </Text>
+      {exceedsThreeLines ? (
+        <Pressable
+          style={styles.descriptionToggle}
+          onPress={() => setIsExpanded((prev) => !prev)}
+          accessibilityRole="button"
+          accessibilityLabel={isExpanded ? 'See less' : 'See more'}
+          hitSlop={6}
+        >
+          <Text style={styles.descriptionToggleText}>
+            {isExpanded ? 'See less' : 'See more'}
+          </Text>
+          <Ionicons
+            name={isExpanded ? 'chevron-up' : 'chevron-down'}
+            size={16}
+            color="#151629"
+          />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 interface InformationSectionProps {
   title: string;
   items?: string[] | null;
@@ -706,9 +748,10 @@ export default function ServiceDetailsScreen() {
           </Text>
 
           {task.description?.trim() ? (
-            <Text style={styles.description}>
-              {task.description}
-            </Text>
+            <CollapsibleDescription
+              key={`${category.id}-${task.id}`}
+              text={task.description}
+            />
           ) : null}
         </View>
 
