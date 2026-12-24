@@ -10,12 +10,12 @@ import {
 export const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     scrollView: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     content: {
@@ -23,83 +23,81 @@ export const styles = StyleSheet.create({
         width: '100%',
         maxWidth: 600,
         alignSelf: 'center',
-        paddingHorizontal: SPACING.lg,
-        paddingTop: SPACING.xl,
+        paddingHorizontal: 16,
+        paddingTop: SPACING.md,
         paddingBottom: SPACING.lg,
-        justifyContent: 'space-between',
     },
 
     mainContent: {
-        alignItems: 'center',
-        flexGrow: 1,
-        justifyContent: 'center',
-        paddingVertical: SPACING.xl,
-        transform: [{ translateY: -15 }],
+        alignItems: 'stretch',
+        paddingBottom: SPACING.lg,
     },
 
     illustrationContainer: {
+        width: '100%',
+        backgroundColor: '#FFF8DF',
+        borderRadius: 20,
+        paddingVertical: 32,
         alignItems: 'center',
         justifyContent: 'center',
-        marginBottom: SPACING.xl,
+        marginBottom: SPACING.lg,
     },
 
     outerCircle: {
-        width: 190,
-        height: 190,
-        borderRadius: 95,
-        backgroundColor: '#EEE8FA',
+        width: 180,
+        height: 180,
+        borderRadius: 90,
+        backgroundColor: '#FFF0B8',
         alignItems: 'center',
         justifyContent: 'center',
     },
 
     middleCircle: {
-        width: 148,
-        height: 148,
-        borderRadius: 74,
-        borderWidth: 1,
-        borderColor: '#A78BDA',
+        width: 136,
+        height: 136,
+        borderRadius: 68,
+        backgroundColor: '#FFE58F',
         alignItems: 'center',
         justifyContent: 'center',
     },
 
     innerCircle: {
-        width: 105,
-        height: 105,
-        borderRadius: 53,
-        backgroundColor: '#FFFFFF',
+        width: 92,
+        height: 92,
+        borderRadius: 46,
+        backgroundColor: '#FFC619',
         alignItems: 'center',
         justifyContent: 'center',
     },
 
     unavailableIcon: {
         position: 'absolute',
-        bottom: 16,
-        right: 9,
-        width: 37,
-        height: 37,
-        borderRadius: 19,
-        backgroundColor: COLORS.error,
-        borderWidth: 3,
-        borderColor: COLORS.surface,
+        bottom: 12,
+        right: 8,
+        width: 34,
+        height: 34,
+        borderRadius: 17,
+        backgroundColor: '#FFFFFF',
+        borderWidth: 2,
+        borderColor: '#FDE8E8',
         alignItems: 'center',
         justifyContent: 'center',
     },
 
     title: {
-        fontSize: 25,
-        lineHeight: 32,
-        fontWeight: FONT_WEIGHT.extrabold,
-        color: '#392276',
-        textAlign: 'center',
-        marginBottom: SPACING.md,
+        fontSize: 24,
+        lineHeight: 30,
+        fontWeight: FONT_WEIGHT.bold,
+        color: '#151629',
+        textAlign: 'left',
+        marginBottom: SPACING.sm,
     },
 
     description: {
         fontSize: FONT_SIZE.sm,
         lineHeight: 22,
         color: COLORS.textSecondary,
-        textAlign: 'center',
-        maxWidth: 320,
+        textAlign: 'left',
         marginBottom: SPACING.lg,
     },
 
@@ -118,8 +116,11 @@ export const styles = StyleSheet.create({
     paymentStatus: {
         flexDirection: 'row',
         alignItems: 'center',
+        alignSelf: 'center',
         gap: SPACING.sm,
-        backgroundColor: '#EEE8FA',
+        backgroundColor: '#FFF8DF',
+        borderWidth: 1,
+        borderColor: '#FFE082',
         borderRadius: BORDER_RADIUS.full,
         paddingHorizontal: SPACING.md,
         paddingVertical: SPACING.sm,
@@ -129,7 +130,7 @@ export const styles = StyleSheet.create({
     paymentText: {
         fontSize: 14,
         fontWeight: FONT_WEIGHT.semibold,
-        color: '#392276',
+        color: '#151629',
     },
 
     demoNotice: {
@@ -141,13 +142,15 @@ export const styles = StyleSheet.create({
     },
 
     actions: {
+        marginTop: 'auto',
+        paddingTop: SPACING.md,
         gap: SPACING.sm,
     },
 
     primaryButton: {
         minHeight: 50,
-        borderRadius: BORDER_RADIUS.md,
-        backgroundColor: '#392276',
+        borderRadius: 12,
+        backgroundColor: '#FFC619',
     },
 
     secondaryButton: {
@@ -155,7 +158,7 @@ export const styles = StyleSheet.create({
         borderWidth: 1,
         borderRadius: BORDER_RADIUS.md,
         backgroundColor: '#FFFFFF',
-        borderColor: '#CBBBEA',
+        borderColor: '#E2E4EC',
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -163,7 +166,7 @@ export const styles = StyleSheet.create({
     secondaryButtonText: {
         fontSize: 15,
         fontWeight: FONT_WEIGHT.semibold,
-        color: '#392276',
+        color: '#151629',
     },
 
     homeButton: {
@@ -175,6 +178,6 @@ export const styles = StyleSheet.create({
     homeButtonText: {
         fontSize: 14,
         fontWeight: FONT_WEIGHT.semibold,
-        color: '#6D4DB3',
+        color: '#151629',
     },
 });

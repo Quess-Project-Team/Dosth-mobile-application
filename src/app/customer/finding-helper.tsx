@@ -17,7 +17,6 @@ import { parseApiError } from '../../utils/apiError';
 import { platformAlert } from '../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import { styles } from '../../styles/customer/customerFindingHelper.styles';
-import { COLORS } from '../../constants/theme';
 
 type BookingParams = {
   bookingId?: string;
@@ -343,7 +342,7 @@ export default function FindingHelperScreen() {
               <Text style={styles.searchInfoText}>
                 Status: {booking?.status || 'SEARCHING'}
               </Text>
-              <ActivityIndicator size="small" color={COLORS.primary} />
+              <ActivityIndicator size="small" color="#0C7D68" />
             </View>
 
             <View style={styles.bookingCard}>
@@ -379,7 +378,7 @@ export default function FindingHelperScreen() {
                 >
                   <ActivityIndicator
                     size="small"
-                    color={COLORS.primary}
+                    color="#151629"
                   />
                   <Text style={styles.demoOutcomeText}>
                     Refreshing status...
