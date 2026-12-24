@@ -10,7 +10,7 @@ import {
 export const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#FFFFFF',
   },
 
   header: {
@@ -19,16 +19,18 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     gap: SPACING.md,
-    backgroundColor: COLORS.surface,
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.divider,
+    borderBottomColor: '#E2E4EC',
   },
 
   backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.primaryLight,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E4EC',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -37,7 +39,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     fontSize: FONT_SIZE.lg,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.primary,
+    color: '#151629',
   },
 
   scrollView: {
@@ -53,18 +55,18 @@ export const styles = StyleSheet.create({
   },
 
   heroCard: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: '#FFFFFF',
     borderRadius: BORDER_RADIUS.xl,
     padding: SPACING.md,
     borderWidth: 1,
-    borderColor: COLORS.divider,
+    borderColor: '#E2E4EC',
   },
 
   imageContainer: {
-    height: 210,
+    aspectRatio: 16 / 9,
     width: '100%',
-    backgroundColor: COLORS.surfaceSecondary,
-    borderRadius: BORDER_RADIUS.lg,
+    backgroundColor: '#F1F2F6',
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -86,7 +88,7 @@ export const styles = StyleSheet.create({
   serviceName: {
     fontSize: FONT_SIZE.xl,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.primary,
+    color: '#151629',
     marginBottom: SPACING.sm,
   },
 
@@ -97,18 +99,18 @@ export const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: '#FFFFFF',
     borderRadius: BORDER_RADIUS.lg,
     padding: SPACING.md,
     borderWidth: 1,
-    borderColor: COLORS.divider,
+    borderColor: '#E2E4EC',
     gap: SPACING.sm,
   },
 
   sectionTitle: {
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.primary,
+    color: '#151629',
     marginBottom: SPACING.xs,
   },
 
@@ -128,7 +130,7 @@ export const styles = StyleSheet.create({
   priceText: {
     fontSize: FONT_SIZE.xl,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.primary,
+    color: '#151629',
   },
 
   secondaryText: {
@@ -148,7 +150,7 @@ export const styles = StyleSheet.create({
   stateTitle: {
     fontSize: FONT_SIZE.lg,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.primary,
+    color: '#151629',
     textAlign: 'center',
   },
 
@@ -161,9 +163,9 @@ export const styles = StyleSheet.create({
 
   footer: {
     padding: SPACING.md,
-    backgroundColor: COLORS.surface,
+    backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: COLORS.divider,
+    borderTopColor: '#E2E4EC',
   },
 
   footerContent: {
@@ -174,8 +176,8 @@ export const styles = StyleSheet.create({
   },
 
   primaryButton: {
-    backgroundColor: COLORS.primary,
-    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: '#FFC619',
+    borderRadius: 12,
     minHeight: 52,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
@@ -184,9 +186,9 @@ export const styles = StyleSheet.create({
   },
 
   primaryButtonText: {
-    color: COLORS.textInverse,
+    color: '#151629',
     fontSize: FONT_SIZE.md,
-    fontWeight: FONT_WEIGHT.semibold,
+    fontWeight: FONT_WEIGHT.bold,
   },
 
   buttonPressed: {
