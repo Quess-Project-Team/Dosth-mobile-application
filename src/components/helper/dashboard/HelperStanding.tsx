@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
   FONT_SIZE,
   FONT_WEIGHT,
@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
     width: 4,
     height: 20,
     borderRadius: BORDER_RADIUS.full,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
   },
 
   heading: {
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 3,
-    backgroundColor: COLORS.primaryMuted,
+    backgroundColor: COLORS.accent,
   },
 
   label: {

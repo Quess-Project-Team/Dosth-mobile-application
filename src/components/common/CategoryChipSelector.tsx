@@ -2,8 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import type { KycCategory } from '../../types/kyc';
+import { HELPER_COLORS as COLORS } from '../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
   FONT_SIZE,
   FONT_WEIGHT,
@@ -38,7 +38,7 @@ export default function CategoryChipSelector({
           >
             <Text style={[styles.text, isSelected && styles.textSelected]}>{category.name}</Text>
             {isSelected && (
-              <Ionicons name="checkmark-circle" size={16} color={COLORS.textInverse} />
+              <Ionicons name="checkmark-circle" size={16} color={COLORS.onAccent} />
             )}
           </Pressable>
         );
@@ -65,8 +65,8 @@ const styles = StyleSheet.create({
     borderRadius: BORDER_RADIUS.full,
   },
   chipSelected: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
+    borderColor: COLORS.accent,
   },
   text: {
     color: COLORS.text,
@@ -74,6 +74,6 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHT.medium,
   },
   textSelected: {
-    color: COLORS.textInverse,
+    color: COLORS.onAccent,
   },
 });

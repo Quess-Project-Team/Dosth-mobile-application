@@ -15,8 +15,8 @@ import HelperDetailsForm, {
   type HelperDetails,
 } from '../../components/helper/kyc/HelperDetailsForm';
 import KycReviewStatus from '../../components/helper/kyc/KycReviewStatus';
-import AppButton from '../../components/common/AppButton';
-import AppCard from '../../components/common/AppCard';
+import AppButton from '../../components/helper/HelperButton';
+import AppCard from '../../components/helper/HelperCard';
 import KycDocumentCard from '../../components/helper/kyc/KycDocumentCard';
 
 import { useAuth } from '../../context/authContext';
@@ -33,8 +33,8 @@ import type {
 } from '../../types/kyc';
 
 import CategoryChipSelector from '../../components/common/CategoryChipSelector';
+import { HELPER_COLORS as COLORS } from '../../constants/helperTheme';
 import {
-  COLORS,
   FONT_SIZE,
   FONT_WEIGHT,
   SPACING,
@@ -620,7 +620,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.border,
   },
   progressActive: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.progress,
   },
   scrollView: {
     flex: 1,

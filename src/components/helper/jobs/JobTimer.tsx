@@ -8,8 +8,8 @@ import {
   View,
 } from 'react-native';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
   FONT_SIZE,
   FONT_WEIGHT,
@@ -17,8 +17,9 @@ import {
   SHADOWS,
 } from '../../../constants/theme';
 
-import AppButton from '../../common/AppButton';
+import AppButton from '../HelperButton';
 import AppBadge from '../../common/AppBadge';
+import JobProgress from './JobProgress';
 import DisputeStatusBanner from '../../common/DisputeStatusBanner';
 import ReportProblemModal from '../../common/ReportProblemModal';
 
@@ -259,6 +260,8 @@ const historicalPricing = resolveHistoricalPricingAliases(
         />
       </View>
 
+      <JobProgress step={4} label="Work" />
+
       {/* Live Timer */}
       <Animated.View
         style={[
@@ -483,6 +486,7 @@ const historicalPricing = resolveHistoricalPricingAliases(
 
       {booking?.id ? (
         <ReportProblemModal
+        helperTheme
           visible={reportModalVisible}
           bookingId={booking.id}
           onClose={() => setReportModalVisible(false)}
@@ -531,7 +535,7 @@ const styles = StyleSheet.create({
     width: 4,
     height: 36,
     borderRadius: BORDER_RADIUS.full,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
   },
 
   heading: {
@@ -629,7 +633,7 @@ const styles = StyleSheet.create({
   timerUnderlineActive: {
     width: '100%',
     height: '100%',
-    backgroundColor: COLORS.primaryMuted,
+    backgroundColor: COLORS.accent,
   },
 
   timerDescription: {
@@ -668,7 +672,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: BORDER_RADIUS.full,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
   },
 
   detailRow: {

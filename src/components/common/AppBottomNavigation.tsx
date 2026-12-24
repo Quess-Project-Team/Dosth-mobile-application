@@ -6,8 +6,8 @@ import {
   View,
 } from 'react-native';
 
+import { HELPER_COLORS as COLORS } from '../../constants/helperTheme';
 import {
-  COLORS,
   FONT_SIZE,
   FONT_WEIGHT,
   SPACING,
@@ -46,7 +46,7 @@ export default function AppBottomNavigation({
             style={styles.tab}
           >
             {item.icon && (
-              <View style={styles.iconContainer}>
+              <View style={[styles.iconContainer, isActive && styles.activeIconContainer]}>
                 {item.icon}
               </View>
             )}
@@ -86,6 +86,12 @@ const styles = StyleSheet.create({
   iconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
+    width: 56,
+    height: 28,
+    borderRadius: 14,
+  },
+  activeIconContainer: {
+    backgroundColor: COLORS.accent,
   },
   label: {
     color: COLORS.textSecondary,

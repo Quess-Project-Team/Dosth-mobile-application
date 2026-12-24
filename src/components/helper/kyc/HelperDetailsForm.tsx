@@ -10,13 +10,13 @@ import {
   TouchableOpacity,
 } from 'react-native';
 
-import AppCard from '../../common/AppCard';
-import AppButton from '../../common/AppButton';
-import AppTextInput from '../../common/AppTextInput';
+import AppCard from '../HelperCard';
+import AppButton from '../HelperButton';
+import AppTextInput from '../HelperTextInput';
 import SectionHeader from '../../common/SectionHeader';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
 } from '../../../constants/theme';
 

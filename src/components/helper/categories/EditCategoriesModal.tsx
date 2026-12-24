@@ -7,11 +7,11 @@ import type { KycCategory } from '../../../types/kyc';
 import { parseApiError } from '../../../utils/apiError';
 import { toSavableCategoryIds } from '../../../utils/helperCategories';
 import { platformAlert } from '../../../utils/platformAlert';
-import AppButton from '../../common/AppButton';
+import AppButton from '../HelperButton';
 import AppDialogHost from '../../common/AppDialogHost';
 import CategoryChipSelector from '../../common/CategoryChipSelector';
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
   FONT_SIZE,
   FONT_WEIGHT,

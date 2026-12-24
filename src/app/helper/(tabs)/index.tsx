@@ -27,8 +27,8 @@ import { selectNextValidOffer } from '../../../utils/helperOfferPolling';
 import { platformAlert } from '../../../utils/platformAlert';
 import { getHelperDisplayName } from '../../../utils/helperNickname';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
   FONT_SIZE,
   FONT_WEIGHT,
@@ -39,6 +39,7 @@ import HelperHeader from '../../../components/helper/dashboard/HelperHeader';
 import AvailabilityCard from '../../../components/helper/dashboard/AvailabilityCard';
 import TodayStats from '../../../components/helper/dashboard/TodayStats';
 import HelperStanding from '../../../components/helper/dashboard/HelperStanding';
+import DosthMark from '../../../components/helper/dashboard/DosthMark';
 import LocationPreview from '../../../components/helper/dashboard/LocationPreview';
 import WaitingForJob from '../../../components/helper/dashboard/WaitingForJob';
 
@@ -576,6 +577,9 @@ export default function HelperHomeScreen() {
         {isOnline ? (
           <>
             <LocationPreview mode={activeBooking ? 'navigation' : 'online'} />
+            <View style={styles.mapLogo} pointerEvents="none">
+              <DosthMark size={40} />
+            </View>
 
             <View style={[styles.content, styles.onlineContent]}>
               {!activeBooking && (
@@ -771,6 +775,15 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+  },
+  mapLogo: {
+    position: 'absolute',
+    top: SPACING.xl,
+    left: SPACING.md,
+    padding: SPACING.xs,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: '#FFFFFF',
+    elevation: 4,
   },
   requestOverlay: {
     position: 'absolute',

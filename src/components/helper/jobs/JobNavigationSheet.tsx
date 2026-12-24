@@ -14,8 +14,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
   FONT_SIZE,
   FONT_WEIGHT,
@@ -30,6 +30,7 @@ import HelperRouteMap from './HelperRouteMap';
 import { resolveHistoricalPricingAliases } from '../../../utils/historicalPricing';
 import { formatScheduledAt } from '../../../utils/formatScheduledAt';
 import { platformAlert } from '../../../utils/platformAlert';
+import JobProgress from './JobProgress';
 import AppDialogHost from '../../common/AppDialogHost';
 
 interface JobNavigationSheetProps {
@@ -245,19 +246,9 @@ export default function JobNavigationSheet({
           </View>
         </Animated.View>
 
-        {/* Route progress */}
-        <Animated.View
-          style={[
-            styles.progressRow,
-            {
-              opacity: contentAnim,
-            },
-          ]}
-        >
-          <View style={styles.progressActive} />
-          <View style={styles.progressActive} />
-          <View style={styles.progressInactive} />
-          <View style={styles.progressInactive} />
+        {/* Job progress */}
+        <Animated.View style={{ opacity: contentAnim, marginTop: SPACING.md }}>
+          <JobProgress step={2} label="Travel" />
         </Animated.View>
 
         {booking ? <HelperRouteMap
@@ -407,7 +398,7 @@ export default function JobNavigationSheet({
         >
           {isArriving ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm }}>
-              <ActivityIndicator color={COLORS.white} />
+              <ActivityIndicator color={COLORS.onAccent} />
               <Text style={styles.arrivedButtonText}>Getting location…</Text>
             </View>
           ) : (
@@ -582,27 +573,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primaryMuted,
   },
 
-  progressRow: {
-    flexDirection: 'row',
-    gap: SPACING.xs,
-    marginTop: SPACING.lg,
-    marginBottom: SPACING.lg,
-  },
-
-  progressActive: {
-    flex: 1,
-    height: 5,
-    backgroundColor: COLORS.primary,
-    borderRadius: BORDER_RADIUS.full,
-  },
-
-  progressInactive: {
-    flex: 1,
-    height: 5,
-    backgroundColor: COLORS.divider,
-    borderRadius: BORDER_RADIUS.full,
-  },
-
   addressCard: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
@@ -740,7 +710,7 @@ const styles = StyleSheet.create({
   arrivedButton: {
     height: 56,
     width: '100%',
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
     borderRadius: BORDER_RADIUS.lg,
     alignItems: 'center',
     justifyContent: 'center',
@@ -749,14 +719,14 @@ const styles = StyleSheet.create({
   },
 
   arrivedButtonPressed: {
-    backgroundColor: COLORS.primaryDark,
+    backgroundColor: '#E9B200',
     transform: [{ scale: 0.98 }],
   },
 
   arrivedButtonText: {
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.textInverse,
+    color: COLORS.onAccent,
   },
 
   arrivedArrow: {
@@ -765,13 +735,13 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: BORDER_RADIUS.full,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(23,21,43,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   arrivedArrowText: {
-    color: COLORS.textInverse,
+    color: COLORS.onAccent,
     fontSize: 17,
     fontWeight: FONT_WEIGHT.bold,
   },

@@ -1,8 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
   FONT_SIZE,
   FONT_WEIGHT,
@@ -10,8 +10,8 @@ import {
   SHADOWS,
 } from '../../../constants/theme';
 
-import AppCard from '../../common/AppCard';
-import AppButton from '../../common/AppButton';
+import AppCard from '../HelperCard';
+import AppButton from '../HelperButton';
 
 import type { HelperJobOffer } from '../../../types/helper';
 import { resolveHistoricalPricingAliases } from '../../../utils/historicalPricing';
@@ -123,8 +123,15 @@ const historicalPricing = resolveHistoricalPricingAliases(
         </View>
       </View>
 
-      {/* Divider */}
-      <View style={styles.divider} />
+      {/* Time left to respond */}
+      <View style={styles.countdownTrack}>
+        <View
+          style={[
+            styles.countdownFill,
+            { width: `${Math.min(100, Math.max(0, (countdownSeconds / (offer?.expires_in_seconds || 30)) * 100))}%` },
+          ]}
+        />
+      </View>
 
       {/* Job details */}
       <View style={styles.details}>
@@ -240,7 +247,7 @@ const historicalPricing = resolveHistoricalPricingAliases(
           variant="outline"
           onPress={onReject}
           disabled={isSubmitting}
-          style={styles.actionButton}
+          fullWidth
         />
 
         <AppButton
@@ -249,7 +256,7 @@ const historicalPricing = resolveHistoricalPricingAliases(
           onPress={onAccept}
           loading={isSubmitting}
           disabled={isSubmitting}
-          style={styles.actionButton}
+          fullWidth
         />
       </View>
     </AppCard>
@@ -284,8 +291,8 @@ const styles = StyleSheet.create({
   requestIcon: {
     width: 42,
     height: 42,
-    borderRadius: 13,
-    backgroundColor: COLORS.primaryLight,
+    borderRadius: 21,
+    backgroundColor: COLORS.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -326,10 +333,17 @@ const styles = StyleSheet.create({
     color: COLORS.error,
   },
 
-  divider: {
-    height: 1,
-    backgroundColor: COLORS.divider,
-    marginVertical: SPACING.lg,
+  countdownTrack: {
+    height: 4,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: COLORS.border,
+    overflow: 'hidden',
+    marginVertical: SPACING.md,
+  },
+
+  countdownFill: {
+    height: '100%',
+    backgroundColor: COLORS.progress,
   },
 
   details: {
@@ -369,7 +383,7 @@ const styles = StyleSheet.create({
     borderRadius: BORDER_RADIUS.lg,
     padding: SPACING.md,
     marginTop: SPACING.lg,
-    borderWidth: 1,
+    borderWidth: 0,
     borderColor: COLORS.primaryMuted,
   },
 
@@ -422,12 +436,8 @@ const styles = StyleSheet.create({
   },
 
   actions: {
-    flexDirection: 'row',
-    gap: SPACING.md,
+    flexDirection: 'column-reverse',
+    gap: SPACING.sm,
     marginTop: SPACING.xl,
-  },
-
-  actionButton: {
-    flex: 1,
   },
 });

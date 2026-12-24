@@ -23,10 +23,10 @@ import { platformAlert } from '../../../utils/platformAlert';
 import EditCategoriesModal from '../../../components/helper/categories/EditCategoriesModal';
 import ReviewsCard from '../../../components/helper/profile/ReviewsCard';
 import EditNicknameModal from '../../../components/helper/profile/EditNicknameModal';
-import AppCard from '../../../components/common/AppCard';
-import AppButton from '../../../components/common/AppButton';
+import AppCard from '../../../components/helper/HelperCard';
+import AppButton from '../../../components/helper/HelperButton';
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
   BORDER_RADIUS,
   FONT_SIZE,

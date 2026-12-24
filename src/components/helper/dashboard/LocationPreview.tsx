@@ -7,10 +7,10 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
-import { COLORS } from '../../../constants/theme';
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 
-const GRID_COLOR = '#E5DDF3';
-const MAP_BACKGROUND = '#F5F1FA';
+const GRID_COLOR = '#E6E4DC';
+const MAP_BACKGROUND = '#F4F2EC';
 const PRIMARY = COLORS.primary;
 
 const GRID_COLUMNS = 8;
