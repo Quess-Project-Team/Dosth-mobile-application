@@ -134,7 +134,7 @@ export const styles = StyleSheet.create({
         maxWidth: 600,
         maxHeight: '72%',
         alignSelf: 'center',
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
         borderTopLeftRadius: 22,
         borderTopRightRadius: 22,
         paddingTop: SPACING.md,
@@ -249,31 +249,29 @@ export const styles = StyleSheet.create({
 
     demoOutcomeButton: {
         flex: 1,
-        minHeight: 43,
+        minHeight: 46,
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: SPACING.xs,
-        backgroundColor: '#FFFFFF',
-        borderColor: '#CBBBEA',
-        borderWidth: 1,
-        borderRadius: BORDER_RADIUS.md,
+        backgroundColor: '#FFC619',
+        borderRadius: 12,
     },
 
     demoOutcomeText: {
-        fontSize: 12,
-        fontWeight: FONT_WEIGHT.semibold,
-        color: '#392276',
+        fontSize: 13,
+        fontWeight: FONT_WEIGHT.bold,
+        color: '#151629',
     },
 
     demoAcceptedButton: {
-        backgroundColor: '#392276',
-        borderColor: '#392276',
+        backgroundColor: '#FFC619',
+        borderColor: '#FFC619',
     },
 
     demoAcceptedText: {
         fontSize: 12,
         fontWeight: FONT_WEIGHT.semibold,
-        color: '#FFFFFF',
+        color: '#151629',
     },
 
     // CANCEL ACTION
@@ -281,9 +279,9 @@ export const styles = StyleSheet.create({
     cancelButton: {
         minHeight: 47,
         borderWidth: 1,
-        borderRadius: BORDER_RADIUS.md,
+        borderRadius: 12,
         backgroundColor: '#FFFFFF',
-        borderColor: '#CBBBEA',
+        borderColor: '#E2E4EC',
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -291,6 +289,6 @@ export const styles = StyleSheet.create({
     cancelButtonText: {
         fontSize: 14,
         fontWeight: FONT_WEIGHT.semibold,
-        color: '#392276',
+        color: '#C62828',
     },
 });
