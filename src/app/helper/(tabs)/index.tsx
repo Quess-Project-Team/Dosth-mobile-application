@@ -23,6 +23,7 @@ import type {
   HelperWorkflowBooking,
 } from '../../../types/helper';
 import { parseApiError } from '../../../utils/apiError';
+import { sendLocationWithStaleRetry } from '../../../utils/helperLocationSync';
 import { selectNextValidOffer } from '../../../utils/helperOfferPolling';
 import { platformAlert } from '../../../utils/platformAlert';
 import { getHelperDisplayName } from '../../../utils/helperNickname';
@@ -31,7 +32,6 @@ import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
   SPACING,
   FONT_SIZE,
-  FONT_WEIGHT,
   BORDER_RADIUS,
 } from '../../../constants/theme';
 
@@ -225,9 +225,13 @@ export default function HelperHomeScreen() {
     if (locationUpdateInFlight.current) return locationUpdateInFlight.current;
     const request = (async () => {
       try {
-        const location = await acquireFreshLocation(requestPermission);
-        if (!isMountedRef.current || !gpsSyncEnabledRef.current) return false;
-        const availability = await helperService.updateLocation(location);
+        const result = await sendLocationWithStaleRetry(
+          () => acquireFreshLocation(requestPermission),
+          (payload) => helperService.updateLocation(payload),
+          () => isMountedRef.current && gpsSyncEnabledRef.current
+        );
+        if (!result) return false;
+        const { availability, location } = result;
         gpsSyncEnabledRef.current = availability.status === 'ONLINE';
         if (!isMountedRef.current || !gpsSyncEnabledRef.current) return false;
         setCurrentHelperLocation(location);
@@ -528,7 +532,6 @@ export default function HelperHomeScreen() {
   const activeCount = dashboard?.active_booking_count ?? 0;
   const rating = Number(profile?.rating_average ?? 0);
   const acceptanceRate = Math.round(Number(profile?.acceptance_rate ?? 0));
-  const categoryNames = (profile?.categories || []).map((c) => c.name);
 
   const completionActualMinutes =
     activeBooking?.billing_summary?.actualMinutes ??
