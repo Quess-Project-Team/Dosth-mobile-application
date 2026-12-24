@@ -18,7 +18,9 @@ import { styles } from '../../styles/auth/customerRegister.styles';
 import AppButton from '../../components/common/AppButton';
 import AppTextInput from '../../components/common/AppTextInput';
 import { platformAlert } from '../../utils/platformAlert';
-import AnimatedAuthHeader from '../../components/auth/AnimatedAuthHeader';
+import {
+  CUSTOMER_AUTH_COLORS,
+} from '../../constants/theme';
 import { authService } from '../../services/authService';
 import { parseApiError } from '../../utils/apiError';
 
@@ -289,13 +291,6 @@ export default function CustomerRegisterScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <AnimatedAuthHeader
-            title="Create your customer account"
-            subtitle="Join MyDosth to find trusted help nearby."
-          />
-
-          <View style={styles.headerExtension} />
-
           <View style={styles.formPanel}>
             <View style={styles.form}>
               <View
@@ -307,22 +302,43 @@ export default function CustomerRegisterScreen() {
                   marginBottom: 16,
                 }}
               >
-                <Text
-                  style={{
-                    flex: 1,
-                    fontSize: 18,
-                    fontWeight: '700',
-                    color: '#151629',
-                  }}
-                >
-                  Create your customer account
-                </Text>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={{
+                      fontSize: 18,
+                      fontWeight: '800',
+                      color: CUSTOMER_AUTH_COLORS.navy,
+                      marginBottom: 4,
+                    }}
+                  >
+                    MyDosth
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 22,
+                      fontWeight: '800',
+                      color: CUSTOMER_AUTH_COLORS.navy,
+                      lineHeight: 28,
+                    }}
+                  >
+                    Create your customer account
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      color: '#6B7280',
+                      marginTop: 4,
+                    }}
+                  >
+                    Join MyDosth to find trusted help nearby.
+                  </Text>
+                </View>
                 <Image
                   source={require('../../../assets/welcome/register-customer.webp')}
                   style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: 14,
+                    width: 110,
+                    height: 120,
+                    borderRadius: 16,
                   }}
                   resizeMode="cover"
                   accessibilityLabel="Customer creating MyDosth account"
@@ -488,6 +504,7 @@ export default function CustomerRegisterScreen() {
                 fullWidth
                 loading={isSubmitting}
                 disabled={isSubmitting}
+                textColor={CUSTOMER_AUTH_COLORS.navy}
                 style={styles.registerButton}
               />
 

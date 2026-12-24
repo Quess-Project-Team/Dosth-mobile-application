@@ -13,7 +13,6 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import AnimatedAuthHeader from '../../components/auth/AnimatedAuthHeader';
 import AppButton from '../../components/common/AppButton';
 import AppTextInput from '../../components/common/AppTextInput';
 import { useAuth } from '../../context/authContext';
@@ -183,46 +182,40 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {isCustomer ? (
             <View style={styles.customerHero}>
               <Image
                 source={require('../../../assets/welcome/login-hero.webp')}
                 style={styles.customerHeroImage}
                 resizeMode="cover"
-                accessibilityLabel="Customer booking verified home help"
+                accessibilityLabel={
+                  isCustomer
+                    ? 'Customer booking verified home help'
+                    : 'Helper logging into MyDosth'
+                }
               />
               <View style={styles.customerHeroOverlay}>
                 <Text style={styles.customerBrand}>MyDosth</Text>
                 <View>
-                  <Text style={styles.customerHeadline}>Welcome back.</Text>
+                  <Text style={styles.customerHeadline}>
+                    {isCustomer ? 'Welcome back.' : 'Welcome back, helper.'}
+                  </Text>
                   <Text style={styles.customerSubheadline}>
-                    Get help quickly with MyDosth.
+                    {isCustomer
+                      ? 'Get help quickly with MyDosth.'
+                      : 'Receive nearby job requests with MyDosth.'}
                   </Text>
                 </View>
               </View>
             </View>
-          ) : (
-            <>
-              {/* Purple animated header */}
-              <AnimatedAuthHeader
-                title={'Welcome back,\nhelper.'}
-                subtitle={'Login to your helper account to receive job requests.'}
-                showHelperBadge={!isCustomer}
-                showCustomerBadge={isCustomer}
-              />
-              <View style={styles.headerExtension} />
-              <View style={styles.formPanel} pointerEvents="none" />
-            </>
-          )}
 
           {/* Login form */}
-          <View style={[styles.formPanel, isCustomer && styles.customerFormPanel]}>
+          <View style={[styles.formPanel, styles.customerFormPanel]}>
             <View style={styles.formContent}>
               {/* Customer / Helper selector */}
               <View
                 style={[
                   styles.roleContainer,
-                  isCustomer && styles.customerRoleContainer,
+                  styles.customerRoleContainer,
                 ]}
               >
                 <Pressable
@@ -251,6 +244,7 @@ export default function LoginScreen() {
                   style={[
                     styles.roleButton,
                     !isCustomer && styles.selectedRole,
+                    !isCustomer && styles.customerSelectedRole,
                   ]}
                   onPress={() => handleRoleChange('HELPER')}
                   accessibilityRole="radio"
@@ -261,6 +255,7 @@ export default function LoginScreen() {
                     style={[
                       styles.roleText,
                       !isCustomer && styles.selectedRoleText,
+                      !isCustomer && styles.customerSelectedRoleText,
                     ]}
                   >
                     I am a helper
@@ -275,7 +270,7 @@ export default function LoginScreen() {
                   placeholder="Enter username"
                   style={[
                     styles.loginInput,
-                    isCustomer && styles.customerInput,
+                    styles.customerInput,
                   ]}
                   value={username}
                   onChangeText={(value) => {
@@ -320,7 +315,7 @@ export default function LoginScreen() {
                     style={[
                       styles.loginInput,
                       styles.passwordInput,
-                      isCustomer && styles.customerInput,
+                      styles.customerInput,
                     ]}
                     accessibilityLabel="Password"
                     editable={!isSubmitting}
@@ -368,19 +363,15 @@ export default function LoginScreen() {
                 fullWidth
                 loading={isSubmitting}
                 disabled={isSubmitting}
-                style={
-                  isCustomer ? styles.customerLoginButton : styles.loginButton
-                }
-                textColor={
-                  isCustomer ? styles.customerLoginButtonText.color : undefined
-                }
+                style={styles.customerLoginButton}
+                textColor={styles.customerLoginButtonText.color}
               />
 
               <Pressable
                 onPress={handleCreateAccount}
                 style={[
                   styles.createAccountButton,
-                  isCustomer && styles.customerCreateButton,
+                  styles.customerCreateButton,
                 ]}
                 accessibilityRole="button"
                 disabled={isSubmitting}
@@ -388,7 +379,7 @@ export default function LoginScreen() {
                 <Text
                   style={[
                     styles.createAccountText,
-                    isCustomer && styles.customerCreateButtonText,
+                    styles.customerCreateButtonText,
                   ]}
                 >
                   {isCustomer
@@ -406,7 +397,7 @@ export default function LoginScreen() {
                 <Text
                   style={[
                     styles.linkText,
-                    isCustomer && styles.customerForgotPasswordText,
+                    styles.customerForgotPasswordText,
                   ]}
                 >
                   Forgot password?

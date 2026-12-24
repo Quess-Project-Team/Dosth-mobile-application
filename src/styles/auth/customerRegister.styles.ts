@@ -9,18 +9,18 @@ import {
 } from '../../constants/theme';
 export const styles = StyleSheet.create({
     headerExtension: {
-        height: 20,
-        backgroundColor: CUSTOMER_AUTH_COLORS.navy,
+        height: 0,
+        backgroundColor: CUSTOMER_AUTH_COLORS.white,
     },
     formPanel: {
         flexGrow: 1,
         backgroundColor: CUSTOMER_AUTH_COLORS.white,
-        borderTopLeftRadius: 28,
-        borderTopRightRadius: 28,
-        paddingHorizontal: 20,
+        borderTopLeftRadius: 0,
+        borderTopRightRadius: 0,
+        paddingHorizontal: 16,
         paddingTop: 16,
         paddingBottom: 24,
-        marginTop: -20,
+        marginTop: 0,
     },
     registerInput: {
         backgroundColor: CUSTOMER_AUTH_COLORS.paleGray,
@@ -44,7 +44,7 @@ export const styles = StyleSheet.create({
     },
     safeArea: {
         flex: 1,
-        backgroundColor: CUSTOMER_AUTH_COLORS.navy,
+        backgroundColor: CUSTOMER_AUTH_COLORS.white,
     },
 
     keyboardView: {

@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import {
     COLORS,
+    CUSTOMER_AUTH_COLORS,
     SPACING,
     FONT_SIZE,
     FONT_WEIGHT,
@@ -27,6 +28,77 @@ export const styles = StyleSheet.create({
         borderColor: '#DDD6FE',
         borderWidth: 1,
         borderRadius: 10,
+    },
+    customerSafeArea: {
+        backgroundColor: CUSTOMER_AUTH_COLORS.white,
+    },
+    customerFormPanel: {
+        backgroundColor: CUSTOMER_AUTH_COLORS.white,
+        borderTopLeftRadius: 0,
+        borderTopRightRadius: 0,
+        paddingHorizontal: 16,
+        paddingTop: 16,
+        paddingBottom: 20,
+    },
+    customerBrand: {
+        fontSize: 20,
+        fontWeight: FONT_WEIGHT.extrabold,
+        color: CUSTOMER_AUTH_COLORS.navy,
+        marginBottom: 8,
+    },
+    customerIllustrationBox: {
+        height: 130,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 8,
+    },
+    customerTitle: {
+        fontSize: FONT_SIZE.xl,
+        fontWeight: FONT_WEIGHT.extrabold,
+        color: CUSTOMER_AUTH_COLORS.navy,
+        marginBottom: 4,
+    },
+    customerSubtitle: {
+        fontSize: FONT_SIZE.sm,
+        lineHeight: 20,
+        color: COLORS.textSecondary,
+        marginBottom: 12,
+    },
+    customerMobileBanner: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        backgroundColor: CUSTOMER_AUTH_COLORS.primaryYellowLight,
+        borderRadius: 10,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+    },
+    customerMobileText: {
+        fontSize: 13,
+        fontWeight: FONT_WEIGHT.semibold,
+        color: CUSTOMER_AUTH_COLORS.navy,
+    },
+    customerInput: {
+        backgroundColor: CUSTOMER_AUTH_COLORS.paleGray,
+        borderColor: '#E2E4EC',
+        borderRadius: 12,
+    },
+    customerActions: {
+        marginTop: 'auto',
+        gap: 12,
+        paddingTop: 16,
+    },
+    customerResetButton: {
+        backgroundColor: CUSTOMER_AUTH_COLORS.primaryYellow,
+        borderRadius: 12,
+    },
+    customerBackRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    customerBackText: {
+        color: CUSTOMER_AUTH_COLORS.navy,
     },
     formPanel: {
         flexGrow: 1,

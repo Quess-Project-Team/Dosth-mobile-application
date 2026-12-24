@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { styles } from '../../styles/auth/resetPassword.styles';
 import AnimatedAuthHeader from '../../components/auth/AnimatedAuthHeader';
 import {
+    Image,
     KeyboardAvoidingView,
     Platform,
     Pressable,
@@ -16,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import AppButton from '../../components/common/AppButton';
 import AppTextInput from '../../components/common/AppTextInput';
+import { CUSTOMER_AUTH_COLORS } from '../../constants/theme';
 type UserRole = 'CUSTOMER' | 'HELPER';
 
 export default function ResetPasswordScreen() {
@@ -126,10 +128,10 @@ export default function ResetPasswordScreen() {
 
     return (
         <SafeAreaView
-            style={styles.resetSafeArea}
-            edges={['top']}
+            style={[styles.resetSafeArea, styles.customerSafeArea]}
+            edges={['top', 'bottom']}
         >
-            <StatusBar style="light" />
+            <StatusBar style="dark" />
 
             <KeyboardAvoidingView
                 style={styles.keyboardView}
@@ -140,19 +142,35 @@ export default function ResetPasswordScreen() {
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
-                    <AnimatedAuthHeader
-                        title="Reset password"
-                        subtitle={`Enter the verification code and choose a new password for your ${selectedRole === 'HELPER' ? 'helper' : 'customer'
-                            } account.`}
-                    />
-                    <View style={styles.formPanel}>
-                        {mobile ? (
-                            <Text style={styles.mobileText}>
-                                Mobile: {mobile}
-                            </Text>
-                        ) : null}
-
-                        <View style={styles.form}>
+                    <View style={[styles.formPanel, styles.customerFormPanel]}>
+                        <View style={[styles.form, { flexGrow: 1 }]}>
+                            <View>
+                                <Text style={styles.customerBrand}>MyDosth</Text>
+                                <View style={styles.customerIllustrationBox}>
+                                    <Image
+                                        source={require('../../../assets/welcome/forgot-password-3d.jpg')}
+                                        style={{ width: 120, height: 120 }}
+                                        resizeMode="contain"
+                                        accessibilityLabel="Password recovery security illustration"
+                                    />
+                                </View>
+                                <Text style={styles.customerTitle}>Reset password</Text>
+                                <Text style={styles.customerSubtitle}>
+                                    {`Enter the verification code and choose a new password for your ${selectedRole === 'HELPER' ? 'helper' : 'customer'} account.`}
+                                </Text>
+                                {mobile ? (
+                                    <View style={styles.customerMobileBanner}>
+                                        <Ionicons
+                                            name="call-outline"
+                                            size={16}
+                                            color={CUSTOMER_AUTH_COLORS.navy}
+                                        />
+                                        <Text style={styles.customerMobileText}>
+                                            +91 {mobile}
+                                        </Text>
+                                    </View>
+                                ) : null}
+                            </View>
                             <AppTextInput
                                 label="Verification Code"
                                 placeholder="Enter 6-digit code"
@@ -219,24 +237,32 @@ export default function ResetPasswordScreen() {
                                 </Pressable>
                             </View>
 
-                            <AppButton
-                                title="Reset Password"
-                                onPress={handleResetPassword}
-                                variant="primary"
-                                size="medium"
-                                fullWidth
-                                style={styles.resetButton}
-                            />
+                            <View style={styles.customerActions}>
+                                <AppButton
+                                    title="Reset Password"
+                                    onPress={handleResetPassword}
+                                    variant="primary"
+                                    size="medium"
+                                    fullWidth
+                                    style={styles.customerResetButton}
+                                    textColor={CUSTOMER_AUTH_COLORS.navy}
+                                />
 
-                            <Pressable
-                                onPress={handleBackToLogin}
-                                style={styles.backButton}
-                                accessibilityRole="button"
-                            >
-                                <Text style={styles.backText}>
-                                    Back to Login
-                                </Text>
-                            </Pressable>
+                                <Pressable
+                                    onPress={handleBackToLogin}
+                                    style={[styles.backButton, styles.customerBackRow]}
+                                    accessibilityRole="button"
+                                >
+                                    <Ionicons
+                                        name="arrow-back"
+                                        size={16}
+                                        color={CUSTOMER_AUTH_COLORS.navy}
+                                    />
+                                    <Text style={[styles.backText, styles.customerBackText]}>
+                                        Back to Login
+                                    </Text>
+                                </Pressable>
+                            </View>
                         </View>
                     </View>
                 </ScrollView>

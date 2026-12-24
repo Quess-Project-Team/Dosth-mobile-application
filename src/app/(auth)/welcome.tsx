@@ -1,5 +1,4 @@
 import { styles } from '../../styles/auth/welcome.styles';
-import AnimatedAuthHeader from '../../components/auth/AnimatedAuthHeader';
 import React, { useState } from 'react';
 import {
   Image,
@@ -53,61 +52,50 @@ export default function WelcomeScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {role === 'CUSTOMER' ? (
           <View style={[styles.customerHero, { height: customerHeroHeight }]}>
             <Image
-              source={require('../../../assets/welcome/welcome-helper.webp')}
+              source={
+                role === 'CUSTOMER'
+                  ? require('../../../assets/welcome/welcome-helper.webp')
+                  : require('../../../assets/welcome/helper-illustration.png')
+              }
               style={[
                 styles.customerHeroImage,
                 { height: Math.round(customerHeroHeight * 1.4) },
               ]}
               resizeMode="cover"
-              accessibilityLabel="Customer receiving home assistance"
+              accessibilityLabel={
+                role === 'CUSTOMER'
+                  ? 'Customer receiving home assistance'
+                  : 'Helper finding nearby work'
+              }
             />
             <View style={styles.customerHeroOverlay}>
               <Text style={styles.customerBrand}>MyDosth</Text>
               <Text style={styles.customerHeadline}>
-                {'Trusted help,\nby the hour.'}
+                {role === 'CUSTOMER'
+                  ? 'Trusted help,\nby the hour.'
+                  : 'Work nearby,\non your hours.'}
               </Text>
             </View>
           </View>
-        ) : (
-          <>
-            <AnimatedAuthHeader
-              title={'Work nearby,\non your hours.'}
-              subtitle={
-                'Find nearby jobs, work on your schedule, and get paid online.'
-              }
-            />
-            <View style={styles.illustrationContainer}>
-              <Image
-                source={require('../../../assets/welcome/helper-illustration.png')}
-                style={styles.illustration}
-                resizeMode="contain"
-                accessibilityLabel="Helper finding nearby work"
-              />
-            </View>
-          </>
-        )}
         <View
           style={[
             styles.formPanel,
-            role === 'CUSTOMER' && styles.customerFormPanel,
+            styles.customerFormPanel,
           ]}
         >
-          {role === 'CUSTOMER' ? (
-            <>
-              <Text style={styles.customerHeading}>Welcome to MyDosth</Text>
-              <Text style={styles.customerSubtitle}>
-                Book trusted help for your home, in minutes.
-              </Text>
-            </>
-          ) : null}
+          <Text style={styles.customerHeading}>Welcome to MyDosth</Text>
+          <Text style={styles.customerSubtitle}>
+            {role === 'CUSTOMER'
+              ? 'Book trusted help for your home, in minutes.'
+              : 'Find nearby jobs, work on your schedule, and get paid online.'}
+          </Text>
           {/* Customer and Helper Role Selection */}
           <View
             style={[
               styles.roleContainer,
-              role === 'CUSTOMER' && styles.customerRoleContainer,
+              styles.customerRoleContainer,
             ]}
           >
             <Pressable
@@ -199,7 +187,7 @@ export default function WelcomeScreen() {
           <View
             style={[
               styles.actions,
-              role === 'CUSTOMER' && styles.customerActions,
+              styles.customerActions,
             ]}
           >
             <AppButton
@@ -208,22 +196,14 @@ export default function WelcomeScreen() {
               variant="primary"
               size="medium"
               fullWidth
-              style={
-                role === 'CUSTOMER'
-                  ? styles.customerLoginButton
-                  : styles.loginButton
-              }
-              textColor={
-                role === 'CUSTOMER'
-                  ? styles.customerLoginButtonText.color
-                  : undefined
-              }
+              style={styles.customerLoginButton}
+              textColor={styles.customerLoginButtonText.color}
             />
 
             <Pressable
               style={[
                 styles.createAccountButton,
-                role === 'CUSTOMER' && styles.customerCreateButton,
+                styles.customerCreateButton,
               ]}
               onPress={handleCreateAccount}
               accessibilityRole="button"
@@ -231,7 +211,7 @@ export default function WelcomeScreen() {
               <Text
                 style={[
                   styles.createAccountText,
-                  role === 'CUSTOMER' && styles.customerCreateButtonText,
+                  styles.customerCreateButtonText,
                 ]}
               >
                 Create account
