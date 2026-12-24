@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -99,11 +99,10 @@ export default function CustomerAddressModal({
     setNewLongitude('');
   };
 
-  useEffect(() => {
-    if (!visible) {
-      resetForm();
-    }
-  }, [visible]);
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
 
   // --------------------------------------------------
   // GPS + Reverse Geocoding
@@ -510,27 +509,29 @@ export default function CustomerAddressModal({
       transparent
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
     >
       <KeyboardAvoidingView
         style={localStyles.modalBackdrop}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={localStyles.modalSheet}>
+          <View style={localStyles.dragHandle} />
           <View style={localStyles.modalHeader}>
             <Text style={localStyles.modalTitle}>
-              Service Addresses
+              Service address
             </Text>
 
             <Pressable
-              onPress={onClose}
+              style={localStyles.closeButton}
+              onPress={handleClose}
               accessibilityRole="button"
               accessibilityLabel="Close address modal"
             >
               <Ionicons
                 name="close"
-                size={24}
-                color={COLORS.text}
+                size={20}
+                color="#151629"
               />
             </Pressable>
           </View>
@@ -559,10 +560,20 @@ export default function CustomerAddressModal({
                     style={localStyles.addressInfo}
                     onPress={() => handleSelectAddress(address)}
                   >
-                    <Text style={localStyles.addressLabel}>
-                      {address.label}
-                      {address.isDefault ? ' (Default)' : ''}
-                    </Text>
+                    <View style={localStyles.addressLabelRow}>
+                      <View
+                        style={[
+                          localStyles.radioOuter,
+                          isSelected && localStyles.radioOuterSelected,
+                        ]}
+                      >
+                        {isSelected ? <View style={localStyles.radioInner} /> : null}
+                      </View>
+                      <Text style={localStyles.addressLabel}>
+                        {address.label}
+                        {address.isDefault ? ' (Default)' : ''}
+                      </Text>
+                    </View>
 
                     <Text style={localStyles.addressText}>
                       {address.addressLine1}, {address.city} -{' '}
@@ -579,8 +590,8 @@ export default function CustomerAddressModal({
                     >
                       <Ionicons
                         name="pencil-outline"
-                        size={19}
-                        color="#22C55E"
+                        size={18}
+                        color="#151629"
                       />
                     </Pressable>
 
@@ -595,8 +606,8 @@ export default function CustomerAddressModal({
                     >
                       <Ionicons
                         name="trash-outline"
-                        size={19}
-                        color="#EF4444"
+                        size={18}
+                        color="#C62828"
                       />
                     </Pressable>
                   </View>
@@ -670,13 +681,13 @@ export default function CustomerAddressModal({
               {isLocating ? (
                 <ActivityIndicator
                   size="small"
-                  color={COLORS.primary}
+                  color="#151629"
                 />
               ) : (
                 <Ionicons
                   name="locate-outline"
                   size={18}
-                  color={COLORS.primary}
+                  color="#151629"
                 />
               )}
 
@@ -699,6 +710,7 @@ export default function CustomerAddressModal({
               loading={isSavingAddress}
               disabled={isSavingAddress || isLocating}
               fullWidth
+              style={localStyles.saveAddressButton}
             />
 
             {editingAddressId !== null && (
@@ -731,11 +743,22 @@ const localStyles = StyleSheet.create({
   },
 
   modalSheet: {
-    backgroundColor: COLORS.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: SPACING.lg,
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: 10,
+    paddingBottom: SPACING.lg,
     maxHeight: '85%',
+  },
+
+  dragHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#D1D5DB',
+    alignSelf: 'center',
+    marginBottom: 12,
   },
 
   modalHeader: {
@@ -748,7 +771,16 @@ const localStyles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.text,
+    color: '#151629',
+  },
+
+  closeButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#F1F2F6',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   modalScroll: {
@@ -760,15 +792,16 @@ const localStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: SPACING.md,
-    borderRadius: BORDER_RADIUS.md,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#E2E4EC',
+    backgroundColor: '#FFFFFF',
     marginBottom: SPACING.sm,
   },
 
   addressItemSelected: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primaryLight,
+    borderColor: '#FFE082',
+    backgroundColor: '#FFF2C2',
   },
 
   addressInfo: {
@@ -776,42 +809,71 @@ const localStyles = StyleSheet.create({
     marginRight: SPACING.sm,
   },
 
+  addressLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+
+  radioOuter: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: '#CBD5E1',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+
+  radioOuterSelected: {
+    borderColor: '#FFC619',
+    borderWidth: 2,
+  },
+
+  radioInner: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#FFC619',
+  },
+
   addressLabel: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.primary,
+    color: '#151629',
   },
 
   addressText: {
     fontSize: 13,
     color: COLORS.textSecondary,
-    marginTop: 2,
+    marginTop: 4,
   },
 
   addressActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
 
   editButton: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#22C55E',
-    backgroundColor: '#EAF8EF',
+    borderColor: '#E2E4EC',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   deleteButton: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#EF4444',
-    backgroundColor: '#FEF2F2',
+    borderColor: '#F7D7D0',
+    backgroundColor: '#FCEFEB',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -844,15 +906,20 @@ const localStyles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     marginBottom: SPACING.sm,
     borderWidth: 1,
-    borderColor: COLORS.primary,
-    borderRadius: BORDER_RADIUS.md,
-    backgroundColor: COLORS.primaryLight,
+    borderColor: '#E2E4EC',
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
   },
 
   useLocationText: {
-    color: COLORS.primary,
+    color: '#151629',
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
+  },
+
+  saveAddressButton: {
+    backgroundColor: '#FFC619',
+    borderRadius: 12,
   },
 
   cancelEditButton: {

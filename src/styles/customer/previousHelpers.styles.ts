@@ -5,7 +5,7 @@ import { FONT_WEIGHT } from '../../constants/theme';
 export const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
     container: {
         flex: 1,
@@ -28,8 +28,12 @@ export const styles = StyleSheet.create({
         marginBottom: 18,
     },
     backButton: {
-        width: 44,
-        height: 44,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: '#E2E4EC',
+        backgroundColor: '#FFFFFF',
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -39,7 +43,7 @@ export const styles = StyleSheet.create({
     title: {
         fontSize: 20,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
     },
     subtitle: {
         fontSize: 12,
@@ -57,25 +61,26 @@ export const styles = StyleSheet.create({
         paddingVertical: 8,
         borderRadius: 20,
         borderWidth: 1,
-        borderColor: '#CBBBEA',
+        borderColor: '#E2E4EC',
         backgroundColor: '#FFFFFF',
     },
     filterSelected: {
-        backgroundColor: '#392276',
-        borderColor: '#392276',
+        backgroundColor: '#FFF2C2',
+        borderColor: '#FFC619',
     },
     filterText: {
         fontSize: 12,
         fontWeight: FONT_WEIGHT.medium,
-        color: '#392276',
+        color: '#151629',
     },
     filterSelectedText: {
-        color: '#FFFFFF',
+        color: '#151629',
+        fontWeight: FONT_WEIGHT.semibold,
     },
     sectionTitle: {
         fontSize: 14,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
         marginBottom: 10,
     },
     helperList: {
@@ -186,7 +191,7 @@ export const styles = StyleSheet.create({
     emptyTitle: {
         fontSize: 16,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
         marginTop: 12,
     },
     emptyDescription: {
@@ -201,8 +206,8 @@ export const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         gap: 8,
-        backgroundColor: '#392276',
-        borderRadius: 9,
+        backgroundColor: '#FFC619',
+        borderRadius: 12,
         paddingHorizontal: 20,
         paddingVertical: 12,
         marginTop: 22,
@@ -211,6 +216,6 @@ export const styles = StyleSheet.create({
     exploreButtonText: {
         fontSize: 13,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#FFFFFF',
+        color: '#151629',
     },
 });
