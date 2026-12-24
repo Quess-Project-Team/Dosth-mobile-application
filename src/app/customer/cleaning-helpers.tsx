@@ -156,7 +156,7 @@ export default function CleaningHelpersScreen() {
               accessibilityLabel="Go back"
               style={styles.backButton}
             >
-              <Ionicons name="chevron-back" size={23} color="#392276" />
+              <Ionicons name="chevron-back" size={23} color="#151629" />
             </Pressable>
 
             <View style={styles.headingText}>
@@ -193,7 +193,7 @@ export default function CleaningHelpersScreen() {
 
           {isLoading ? (
             <View style={localStyles.stateBox}>
-              <ActivityIndicator size="large" color={COLORS.primary} />
+              <ActivityIndicator size="large" color={'#151629'} />
               <Text style={localStyles.stateText}>Finding verified helpers...</Text>
             </View>
           ) : errorMessage ? (
@@ -320,11 +320,11 @@ const localStyles = StyleSheet.create({
   retryBtn: {
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: '#FFF8DF',
     borderRadius: 8,
   },
   retryText: {
-    color: COLORS.primary,
+    color: '#151629',
     fontWeight: '600',
   },
 });

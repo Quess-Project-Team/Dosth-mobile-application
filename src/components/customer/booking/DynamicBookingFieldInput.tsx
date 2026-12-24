@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#392276',
+    color: '#151629',
   },
 
   required: {
@@ -340,13 +340,13 @@ const styles = StyleSheet.create({
   input: {
     minHeight: 48,
     borderWidth: 1,
-    borderColor: '#CBBBEA',
+    borderColor: '#E2E4EC',
     borderRadius: 12,
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 14,
-    color: '#392276',
+    color: '#151629',
   },
 
   multilineInput: {
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     borderWidth: 1,
-    borderColor: '#CBBBEA',
+    borderColor: '#E2E4EC',
     borderRadius: 12,
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
@@ -380,15 +380,15 @@ const styles = StyleSheet.create({
   },
 
   selectedOption: {
-    backgroundColor: '#392276',
-    borderColor: '#392276',
+    backgroundColor: '#FFF2C2',
+    borderColor: '#FFC619',
   },
 
   optionText: {
     flexShrink: 1,
     fontSize: 13,
     fontWeight: '600',
-    color: '#392276',
+    color: '#151629',
   },
 
   selectedOptionText: {
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderWidth: 1,
-    borderColor: '#CBBBEA',
+    borderColor: '#E2E4EC',
     borderRadius: 5,
     alignItems: 'center',
     justifyContent: 'center',
@@ -411,7 +411,7 @@ const styles = StyleSheet.create({
   },
 
   checkmark: {
-    color: '#392276',
+    color: '#151629',
     fontSize: 14,
     fontWeight: '700',
   },

@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
   pricingBadgeText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#392276',
+    color: '#151629',
   },
 
   divider: {
@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
   },
 
   packageContainer: {
-    backgroundColor: '#F8F6FC',
+    backgroundColor: '#F1F2F6',
     borderRadius: 12,
     padding: 12,
     gap: 12,

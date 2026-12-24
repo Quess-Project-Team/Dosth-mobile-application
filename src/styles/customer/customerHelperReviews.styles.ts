@@ -1,14 +1,13 @@
 import { StyleSheet } from 'react-native';
 
 import {
-    COLORS,
     FONT_WEIGHT,
 } from '../../constants/theme';
 
 export const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     container: {
@@ -20,7 +19,7 @@ export const styles = StyleSheet.create({
 
     scrollView: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     content: {
@@ -47,7 +46,7 @@ export const styles = StyleSheet.create({
     pageTitle: {
         fontSize: 16,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
     },
 
     // Overall rating
@@ -55,7 +54,7 @@ export const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         backgroundColor: '#FFFFFF',
-        borderColor: '#CBBBEA',
+        borderColor: '#E2E4EC',
         borderWidth: 1,
         borderRadius: 15,
         paddingHorizontal: 13,
@@ -74,7 +73,7 @@ export const styles = StyleSheet.create({
         fontSize: 34,
         lineHeight: 39,
         fontWeight: FONT_WEIGHT.extrabold,
-        color: '#392276',
+        color: '#151629',
     },
 
     totalReviews: {
@@ -105,14 +104,14 @@ export const styles = StyleSheet.create({
         flex: 1,
         height: 6,
         borderRadius: 10,
-        backgroundColor: '#EEE8FA',
+        backgroundColor: '#FFF8DF',
         overflow: 'hidden',
     },
 
     barFill: {
         height: '100%',
         borderRadius: 10,
-        backgroundColor: '#6D4DB3',
+        backgroundColor: '#151629',
     },
 
     distributionCount: {
@@ -138,18 +137,18 @@ export const styles = StyleSheet.create({
         borderRadius: 20,
         backgroundColor: '#FFFFFF',
         borderWidth: 1,
-        borderColor: '#CBBBEA',
+        borderColor: '#E2E4EC',
     },
 
     selectedFilterButton: {
-        backgroundColor: '#392276',
-        borderColor: '#392276',
+        backgroundColor: '#151629',
+        borderColor: '#151629',
     },
 
     filterText: {
         fontSize: 11,
         fontWeight: FONT_WEIGHT.medium,
-        color: '#392276',
+        color: '#151629',
     },
 
     selectedFilterText: {
@@ -165,7 +164,7 @@ export const styles = StyleSheet.create({
 
     reviewCard: {
         backgroundColor: '#FFFFFF',
-        borderColor: '#CBBBEA',
+        borderColor: '#E2E4EC',
         borderWidth: 1,
         borderRadius: 15,
         paddingHorizontal: 14,
@@ -184,7 +183,7 @@ export const styles = StyleSheet.create({
         flexShrink: 1,
         fontSize: 13,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
     },
 
     reviewDate: {
@@ -225,7 +224,7 @@ export const styles = StyleSheet.create({
     },
 
     tag: {
-        backgroundColor: '#EEE8FA',
+        backgroundColor: '#FFF8DF',
         paddingHorizontal: 9,
         paddingVertical: 5,
         borderRadius: 13,
@@ -234,7 +233,7 @@ export const styles = StyleSheet.create({
     tagText: {
         fontSize: 10,
         fontWeight: FONT_WEIGHT.medium,
-        color: '#392276',
+        color: '#151629',
     },
 
     replyBox: {
@@ -248,7 +247,7 @@ export const styles = StyleSheet.create({
     replyTitle: {
         fontSize: 11,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
         marginBottom: 3,
     },
 
@@ -288,13 +287,13 @@ export const styles = StyleSheet.create({
         paddingHorizontal: 18,
         paddingTop: 10,
         paddingBottom: 12,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     bookButton: {
         minHeight: 46,
         borderRadius: 11,
-        backgroundColor: '#392276',
+        backgroundColor: '#151629',
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: 12,

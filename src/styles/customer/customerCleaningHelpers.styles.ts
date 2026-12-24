@@ -5,7 +5,7 @@ import { FONT_WEIGHT } from '../../constants/theme';
 export const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8F6FC',
+    backgroundColor: '#FFFFFF',
   },
 
   container: {
@@ -47,7 +47,7 @@ export const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: FONT_WEIGHT.bold,
-    color: '#392276',
+    color: '#151629',
   },
 
   subtitle: {
@@ -69,19 +69,19 @@ export const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#CBBBEA',
+    borderColor: '#E2E4EC',
     backgroundColor: '#FFFFFF',
   },
 
   filterSelected: {
-    backgroundColor: '#392276',
-    borderColor: '#392276',
+    backgroundColor: '#151629',
+    borderColor: '#151629',
   },
 
   filterText: {
     fontSize: 12,
     fontWeight: FONT_WEIGHT.medium,
-    color: '#392276',
+    color: '#151629',
   },
 
   filterSelectedText: {
@@ -96,7 +96,7 @@ export const styles = StyleSheet.create({
   helperCard: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#CBBBEA',
+    borderColor: '#E2E4EC',
     borderRadius: 15,
     padding: 14,
   },
@@ -131,7 +131,7 @@ export const styles = StyleSheet.create({
   helperName: {
     fontSize: 14,
     fontWeight: FONT_WEIGHT.bold,
-    color: '#392276',
+    color: '#151629',
   },
 
   helperMeta: {
@@ -182,7 +182,7 @@ export const styles = StyleSheet.create({
 
   matchButton: {
     minHeight: 46,
-    backgroundColor: '#392276',
+    backgroundColor: '#151629',
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',

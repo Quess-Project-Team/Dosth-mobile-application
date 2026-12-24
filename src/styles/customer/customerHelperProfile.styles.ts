@@ -1,19 +1,18 @@
 import { StyleSheet } from 'react-native';
 
 import {
-    COLORS,
     FONT_WEIGHT,
 } from '../../constants/theme';
 
 export const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     scrollView: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     content: {
@@ -44,7 +43,7 @@ export const styles = StyleSheet.create({
     pageHeading: {
         fontSize: 15,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
     },
 
     // Profile header
@@ -78,7 +77,7 @@ export const styles = StyleSheet.create({
     helperName: {
         fontSize: 19,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
         marginBottom: 3,
     },
 
@@ -113,14 +112,14 @@ export const styles = StyleSheet.create({
     },
 
     addressVerified: {
-        backgroundColor: '#EEE8FA',
+        backgroundColor: '#FFF8DF',
         paddingHorizontal: 8,
         paddingVertical: 4,
         borderRadius: 15,
     },
 
     addressVerifiedText: {
-        color: '#6D4DB3',
+        color: '#151629',
         fontSize: 10,
         fontWeight: FONT_WEIGHT.medium,
     },
@@ -129,7 +128,7 @@ export const styles = StyleSheet.create({
     statsCard: {
         flexDirection: 'row',
         backgroundColor: '#FFFFFF',
-        borderColor: '#CBBBEA',
+        borderColor: '#E2E4EC',
         borderWidth: 1,
         borderRadius: 15,
         paddingVertical: 15,
@@ -146,7 +145,7 @@ export const styles = StyleSheet.create({
     statValue: {
         fontSize: 16,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
     },
 
     statLabel: {
@@ -158,7 +157,7 @@ export const styles = StyleSheet.create({
     // Shared cards
     card: {
         backgroundColor: '#FFFFFF',
-        borderColor: '#CBBBEA',
+        borderColor: '#E2E4EC',
         borderWidth: 1,
         borderRadius: 15,
         padding: 14,
@@ -167,7 +166,7 @@ export const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 14,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
         marginBottom: 7,
     },
 
@@ -190,7 +189,7 @@ export const styles = StyleSheet.create({
     },
 
     chip: {
-        backgroundColor: '#EEE8FA',
+        backgroundColor: '#FFF8DF',
         borderRadius: 12,
         paddingHorizontal: 9,
         paddingVertical: 5,
@@ -199,12 +198,12 @@ export const styles = StyleSheet.create({
     chipText: {
         fontSize: 11,
         fontWeight: FONT_WEIGHT.medium,
-        color: '#392276',
+        color: '#151629',
     },
 
     sectionDivider: {
         height: 1,
-        backgroundColor: '#E5DDF3',
+        backgroundColor: '#E2E4EC',
         marginVertical: 12,
     },
 
@@ -242,7 +241,7 @@ export const styles = StyleSheet.create({
 
     workLabel: {
         alignSelf: 'flex-start',
-        backgroundColor: '#EEE8FA',
+        backgroundColor: '#FFF8DF',
         borderRadius: 5,
         paddingHorizontal: 6,
         paddingVertical: 3,
@@ -251,7 +250,7 @@ export const styles = StyleSheet.create({
     workLabelText: {
         fontSize: 10,
         fontWeight: FONT_WEIGHT.semibold,
-        color: '#392276',
+        color: '#151629',
     },
 
     workDescription: {
@@ -263,7 +262,7 @@ export const styles = StyleSheet.create({
 
     emptyGallery: {
         minHeight: 260,
-        backgroundColor: '#EEE8FA',
+        backgroundColor: '#FFF8DF',
         borderRadius: 10,
         alignItems: 'center',
         justifyContent: 'center',
@@ -274,7 +273,7 @@ export const styles = StyleSheet.create({
     emptyGalleryTitle: {
         fontSize: 13,
         fontWeight: FONT_WEIGHT.semibold,
-        color: '#392276',
+        color: '#151629',
         textAlign: 'center',
     },
 
@@ -300,7 +299,7 @@ export const styles = StyleSheet.create({
     reviewHeading: {
         fontSize: 12,
         fontWeight: FONT_WEIGHT.semibold,
-        color: '#392276',
+        color: '#151629',
         marginBottom: 3,
     },
 
@@ -319,7 +318,7 @@ export const styles = StyleSheet.create({
 
     replyAuthor: {
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
     },
 
     seeReviewsButton: {
@@ -331,7 +330,7 @@ export const styles = StyleSheet.create({
     seeReviewsText: {
         fontSize: 12,
         fontWeight: FONT_WEIGHT.semibold,
-        color: '#6D4DB3',
+        color: '#151629',
     },
 
     emptyReviews: {
@@ -345,7 +344,7 @@ export const styles = StyleSheet.create({
     emptyReviewTitle: {
         fontSize: 12,
         fontWeight: FONT_WEIGHT.semibold,
-        color: '#392276',
+        color: '#151629',
         textAlign: 'center',
     },
 
@@ -358,8 +357,8 @@ export const styles = StyleSheet.create({
 
     // Rate card
     rateCard: {
-        backgroundColor: '#EEE8FA',
-        borderColor: '#CBBBEA',
+        backgroundColor: '#FFF8DF',
+        borderColor: '#E2E4EC',
         borderWidth: 1,
         borderRadius: 15,
         padding: 14,
@@ -368,7 +367,7 @@ export const styles = StyleSheet.create({
     rateTitle: {
         fontSize: 13,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
         marginBottom: 5,
     },
 

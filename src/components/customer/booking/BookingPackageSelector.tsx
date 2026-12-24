@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#392276',
+    color: '#151629',
   },
 
   required: {
@@ -200,8 +200,8 @@ const styles = StyleSheet.create({
   },
 
   selectedCard: {
-    borderColor: '#392276',
-    backgroundColor: '#F8F6FC',
+    borderColor: '#FFC619',
+    backgroundColor: '#FFF2C2',
   },
 
   header: {
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontWeight: '700',
-    color: '#392276',
+    color: '#151629',
   },
 
   radio: {
@@ -223,20 +223,20 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: '#CBBBEA',
+    borderColor: '#E2E4EC',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   selectedRadio: {
-    borderColor: '#392276',
+    borderColor: '#FFC619',
   },
 
   radioDot: {
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: '#392276',
+    backgroundColor: '#FFC619',
   },
 
   description: {
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
   durationText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#392276',
+    color: '#151629',
   },
 
   inclusions: {
@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   inclusionsTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#392276',
+    color: '#151629',
   },
 
   inclusionRow: {
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#392276',
+    color: '#151629',
   },
 
   disabledCard: {

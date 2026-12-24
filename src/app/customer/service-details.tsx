@@ -20,7 +20,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { styles } from '../../styles/customer/serviceDetails.styles';
 import { COLORS } from '../../constants/theme';
-import { getServiceImage } from '../../constants/serviceImages';
 import { customerCatalogService } from '../../services/customerCatalogService';
 import { customerProfileService } from '../../services/customerProfileService';
 import type {
@@ -36,6 +35,24 @@ import { releaseNavigationFocus } from '../../utils/navigationFocus';
 
 import CatalogServiceImage from '../../components/customer/home/CatalogServiceImage';
 import CustomerAddressModal from '../../components/customer/address';
+
+const SERVICE_PHOTO_CLEANING = require('../../../assets/services/service-cleaning.webp');
+const SERVICE_PHOTO_HANDYMAN = require('../../../assets/services/service-handyman.webp');
+const SERVICE_PHOTO_ERRANDS = require('../../../assets/services/service-errands.webp');
+const SERVICE_PHOTO_INSTANT = require('../../../assets/services/service-instant-help.webp');
+const SERVICE_PHOTO_AC = require('../../../assets/services/service-ac-appliance.webp');
+
+function getCustomerServicePhoto(name: string) {
+  const lower = name.trim().toLowerCase();
+  if (lower.includes('ac') || lower.includes('appliance')) return SERVICE_PHOTO_AC;
+  if (lower.includes('emerg') || lower.includes('instant')) return SERVICE_PHOTO_INSTANT;
+  if (lower.includes('clean')) return SERVICE_PHOTO_CLEANING;
+  if (lower.includes('errand')) return SERVICE_PHOTO_ERRANDS;
+  if (lower.includes('handy') || lower.includes('repair') || lower.includes('carpent')) {
+    return SERVICE_PHOTO_HANDYMAN;
+  }
+  return undefined;
+}
 
 type ServiceDetailsState =
   | { status: 'loading' }
@@ -581,7 +598,7 @@ export default function ServiceDetailsScreen() {
           <Ionicons
             name="alert-circle-outline"
             size={48}
-            color={COLORS.primary}
+            color="#151629"
           />
 
           <Text style={styles.stateTitle}>
@@ -615,8 +632,8 @@ export default function ServiceDetailsScreen() {
     : category.name;
 
   const localImage =
-    getServiceImage(task.name) ??
-    getServiceImage(category.name);
+    getCustomerServicePhoto(task.name) ??
+    getCustomerServicePhoto(category.name);
 
   const hourlyRate = config?.hourlyRate;
 
@@ -758,7 +775,7 @@ export default function ServiceDetailsScreen() {
               Choose your helper (optional)
             </Text>
             <Pressable onPress={() => setAddressModalVisible(true)}>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.primary }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#151629' }}>
                 {serviceLocation ? 'Change address' : 'Select address'}
               </Text>
             </Pressable>
@@ -790,8 +807,8 @@ export default function ServiceDetailsScreen() {
               paddingHorizontal: 12,
               borderRadius: 12,
               borderWidth: 1,
-              borderColor: selectionMode === 'AUTO' ? COLORS.primary : COLORS.border,
-              backgroundColor: selectionMode === 'AUTO' ? COLORS.primaryLight : COLORS.surface,
+              borderColor: selectionMode === 'AUTO' ? '#FFC619' : '#E2E4EC',
+              backgroundColor: selectionMode === 'AUTO' ? '#FFF2C2' : '#FFFFFF',
               marginBottom: 8,
             }}
             accessibilityRole="radio"
@@ -808,7 +825,7 @@ export default function ServiceDetailsScreen() {
             <Ionicons
               name={selectionMode === 'AUTO' ? 'radio-button-on' : 'radio-button-off'}
               size={20}
-              color={selectionMode === 'AUTO' ? COLORS.primary : COLORS.textSecondary}
+              color={selectionMode === 'AUTO' ? '#FFC619' : COLORS.textSecondary}
             />
           </Pressable>
 
@@ -818,14 +835,14 @@ export default function ServiceDetailsScreen() {
             </Text>
           ) : isLoadingHelpers ? (
             <View style={{ paddingVertical: 12, alignItems: 'center', gap: 6 }}>
-              <ActivityIndicator size="small" color={COLORS.primary} />
+              <ActivityIndicator size="small" color="#151629" />
               <Text style={styles.secondaryText}>Finding eligible helpers...</Text>
             </View>
           ) : helpersError ? (
             <View style={{ gap: 8, paddingVertical: 8 }}>
               <Text style={{ fontSize: 13, color: COLORS.error }}>{helpersError}</Text>
               <Pressable onPress={() => void loadEligibleHelpers(0, 'initial')}>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.primary }}>Retry</Text>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#151629' }}>Retry</Text>
               </Pressable>
             </View>
           ) : eligibleHelpersContextKey !== currentContextKey || eligibleHelpers.length === 0 ? (
@@ -862,8 +879,8 @@ export default function ServiceDetailsScreen() {
                       padding: 10,
                       borderRadius: 12,
                       borderWidth: 1,
-                      borderColor: isSelected ? COLORS.primary : COLORS.border,
-                      backgroundColor: isSelected ? COLORS.primaryLight : COLORS.surface,
+                      borderColor: isSelected ? '#FFC619' : '#E2E4EC',
+                      backgroundColor: isSelected ? '#FFF2C2' : '#FFFFFF',
                       opacity: isSelectable ? 1 : 0.5,
                     }}
                     accessibilityRole="radio"
@@ -875,7 +892,7 @@ export default function ServiceDetailsScreen() {
                         height: 42,
                         borderRadius: 21,
                         overflow: 'hidden',
-                        backgroundColor: COLORS.primaryLight,
+                        backgroundColor: '#F1F2F6',
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
@@ -883,7 +900,7 @@ export default function ServiceDetailsScreen() {
                       <CatalogServiceImage
                         imageUrl={helper.profilePictureUrl}
                         style={{ width: 42, height: 42 }}
-                        fallback={<Ionicons name="person" size={20} color={COLORS.primary} />}
+                        fallback={<Ionicons name="person" size={20} color="#151629" />}
                       />
                     </View>
                     <View style={{ flex: 1 }}>
@@ -909,7 +926,7 @@ export default function ServiceDetailsScreen() {
                     <Ionicons
                       name={isSelected ? 'radio-button-on' : 'radio-button-off'}
                       size={20}
-                      color={isSelected ? COLORS.primary : COLORS.textSecondary}
+                      color={isSelected ? '#FFC619' : COLORS.textSecondary}
                     />
                   </Pressable>
                 );
@@ -925,7 +942,7 @@ export default function ServiceDetailsScreen() {
                   disabled={isLoadingMoreHelpers}
                   style={{ paddingVertical: 8, alignItems: 'center' }}
                 >
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: COLORS.primary }}>
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: '#151629' }}>
                     {isLoadingMoreHelpers ? 'Loading...' : loadMoreHelpersError ? 'Retry load more' : 'Load more'}
                   </Text>
                 </Pressable>

@@ -49,7 +49,7 @@ export default function CustomerActivityScreen() {
     style.textContent = `
       #customer-activity-scroll {
         scrollbar-width: auto;
-        scrollbar-color: #6D4DB3 #F0ECF7;
+        scrollbar-color: #151629 #F1F2F6;
         scrollbar-gutter: stable;
       }
 
@@ -58,18 +58,18 @@ export default function CustomerActivityScreen() {
       }
 
       #customer-activity-scroll::-webkit-scrollbar-track {
-        background: #F0ECF7;
+        background: #F1F2F6;
         border-radius: 10px;
       }
 
       #customer-activity-scroll::-webkit-scrollbar-thumb {
-        background: #6D4DB3;
-        border: 3px solid #F0ECF7;
+        background: #151629;
+        border: 3px solid #F1F2F6;
         border-radius: 10px;
       }
 
       #customer-activity-scroll::-webkit-scrollbar-thumb:hover {
-        background: #392276;
+        background: #151629;
       }
     `;
 
