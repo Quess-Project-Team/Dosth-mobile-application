@@ -270,13 +270,13 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#392276',
+    color: '#151629',
   },
 
   description: {
     fontSize: 12,
     lineHeight: 18,
-    color: '#6B6478',
+    color: '#5F667A',
   },
 
   pricingSection: {
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   fieldsSection: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E2D8F1',
+    borderColor: '#E2E4EC',
     borderRadius: 16,
     padding: 16,
     gap: 12,
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   fixedPriceCard: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#CBBBEA',
+    borderColor: '#E2E4EC',
     borderRadius: 14,
     padding: 16,
     gap: 6,
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   fixedPriceTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#392276',
+    color: '#151629',
   },
 
   unavailableCard: {

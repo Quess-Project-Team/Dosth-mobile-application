@@ -180,7 +180,7 @@ export const DynamicQuoteStatus = ({
         <View style={styles.loadingRow}>
           <ActivityIndicator
             size="small"
-            color="#392276"
+            color="#FFC619"
           />
 
           <Text
@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
 
   refreshButton: {
     minHeight: 48,
-    backgroundColor: '#392276',
+    backgroundColor: '#FFC619',
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
