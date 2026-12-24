@@ -183,6 +183,45 @@ export interface PreviousHelper {
   completedBookingCount: number;
 }
 
+export type RebookEligibilityReasonCode =
+  | 'OFFLINE'
+  | 'LOCATION_STALE'
+  | 'OUT_OF_COVERAGE'
+  | 'BUSY'
+  | 'NO_ELIGIBLE_TASKS'
+  | 'HELPER_NOT_APPROVED'
+  | 'KYC_NOT_APPROVED'
+  | 'ACCOUNT_INACTIVE'
+  | 'DOCUMENTS_NOT_APPROVED_OR_UNAVAILABLE';
+
+export interface RebookEligibilityHelper {
+  id: number;
+  fullName: string;
+  profilePictureUrl: string | null;
+  profilePictureVersion: string | null;
+  ratingAverage: number | null;
+  ratingCount: number;
+}
+
+export interface RebookEligibilityTask {
+  taskId: number;
+  taskName: string;
+}
+
+export interface RebookEligibilityCategory {
+  categoryId: number;
+  categoryName: string;
+  tasks: RebookEligibilityTask[];
+}
+
+export interface RebookEligibilityResponse {
+  helper: RebookEligibilityHelper;
+  eligible: boolean;
+  reasons: string[];
+  offeredCategories: RebookEligibilityCategory[];
+  lastCompletedService: PreviousHelperLastCompletedService | null;
+}
+
 export interface EligibleHelper {
   helperId: number;
   displayName: string;

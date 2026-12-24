@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { styles } from '../../../styles/customer/customerActivity.styles';
 import {
   ActivityIndicator,
@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -18,6 +18,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { customerBookingService } from '../../../services/customerBookingService';
 import type { CustomerBookingDetail } from '../../../types/customer';
 import { parseApiError } from '../../../utils/apiError';
+import { isBookingRebookable } from '../../../utils/rebookEligibility';
+import RebookHelperModal from '../../../components/customer/booking/RebookHelperModal';
 import { releaseNavigationFocus } from '../../../utils/navigationFocus';
 import { COLORS, SPACING } from '../../../constants/theme';
 
@@ -41,6 +43,8 @@ export default function CustomerActivityScreen() {
   const [bookings, setBookings] = useState<CustomerBookingDetail[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  const [rebookTarget, setRebookTarget] = useState<CustomerBookingDetail | null>(null);
+  const requestIdRef = useRef(0);
   useEffect(() => {
     if (Platform.OS !== 'web') return;
 
@@ -82,6 +86,7 @@ export default function CustomerActivityScreen() {
   const isActive = selectedTab === 'active';
 
   const loadBookings = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     setIsLoading(true);
     setErrorMessage('');
     try {
@@ -90,20 +95,25 @@ export default function CustomerActivityScreen() {
         page: 0,
         size: 20,
       });
-      setBookings(response.content);
+      if (requestId === requestIdRef.current) {
+        setBookings(response.content);
+      }
     } catch (error) {
-      setErrorMessage(parseApiError(error).userMessage);
+      if (requestId === requestIdRef.current) {
+        setErrorMessage(parseApiError(error).userMessage);
+      }
     } finally {
-      setIsLoading(false);
+      if (requestId === requestIdRef.current) {
+        setIsLoading(false);
+      }
     }
   }, [isActive]);
 
-  useEffect(() => {
-    const run = async () => {
-      await loadBookings();
-    };
-    void run();
-  }, [loadBookings]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadBookings();
+    }, [loadBookings])
+  );
 
   const handleOpenBooking = (item: CustomerBookingDetail) => {
     releaseNavigationFocus();
@@ -269,26 +279,12 @@ export default function CustomerActivityScreen() {
                     </Text>
                   </View>
 
-                  {!isActive &&
-                  (item.status === 'COMPLETED' ||
-                    item.status === 'PAID' ||
-                    item.status === 'CANCELLED') &&
-                  item.helperId ? (
+                  {!isActive && isBookingRebookable(item.status, item.helperId) ? (
                     <Pressable
                       style={localStyles.rebookBtn}
                       onPress={(event) => {
                         event.stopPropagation?.();
-                        releaseNavigationFocus();
-                        router.push({
-                          pathname: '/customer/previous-helpers',
-                          params: {
-                            bookingId: String(item.id),
-                            selectedHelperId: String(item.helperId),
-                            selectedHelperName: item.helperName || '',
-                            categoryId: String(item.categoryId),
-                            categoryName: item.categoryName,
-                          },
-                        });
+                        setRebookTarget(item);
                       }}
                       accessibilityRole="button"
                       accessibilityLabel={`Rebook ${item.helperName || 'helper'}`}
@@ -302,6 +298,14 @@ export default function CustomerActivityScreen() {
           </View>
         )}
       </ScrollView>
+
+      <RebookHelperModal
+        visible={Boolean(rebookTarget)}
+        helperId={rebookTarget?.helperId ?? null}
+        helperName={rebookTarget?.helperName ?? null}
+        initialCategoryId={rebookTarget?.categoryId ?? null}
+        onClose={() => setRebookTarget(null)}
+      />
     </SafeAreaView>
   );
 }

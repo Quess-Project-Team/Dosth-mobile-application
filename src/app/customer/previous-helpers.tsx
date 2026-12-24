@@ -23,7 +23,7 @@ import type {
 import { parseApiError } from '../../utils/apiError';
 import { resolveCatalogImageUrl } from '../../utils/catalogImageUrl';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
-import { platformAlert } from '../../utils/platformAlert';
+import RebookHelperModal from '../../components/customer/booking/RebookHelperModal';
 import { styles } from '../../styles/customer/previousHelpers.styles';
 
 type FilterOption = 'Recent' | 'Top Rated' | 'Available Now';
@@ -58,7 +58,6 @@ export default function PreviousHelpersScreen() {
     selectedHelperId: rawSelectedHelperId,
     selectedHelperName: rawSelectedHelperName,
     categoryId: rawCategoryId,
-    categoryName: rawCategoryName,
   } = useLocalSearchParams<{
     bookingId?: string;
     selectedHelperId?: string;
@@ -92,6 +91,7 @@ export default function PreviousHelpersScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isAvailabilityStale, setIsAvailabilityStale] = useState(false);
+  const [rebookTarget, setRebookTarget] = useState<PreviousHelper | null>(null);
   const [failedAvatarUris, setFailedAvatarUris] = useState<Record<string, boolean>>({});
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -297,83 +297,6 @@ export default function PreviousHelpersScreen() {
     isNavigatingRef.current = true;
     releaseNavigationFocus();
     router.replace('/customer/(tabs)');
-  };
-
-  const handleBookAgain = (helper: PreviousHelper) => {
-    if (isNavigatingRef.current || !helper.bookingEligible || isAvailabilityStale) return;
-
-    if (hasTargetedCategory) {
-      const targetedCategory = helper.eligibleCategories.find(
-        (cat) => cat.categoryId === targetCategoryId && cat.tasks.length > 0
-      );
-      if (!targetedCategory) {
-        platformAlert.warning(
-          'Service Unavailable',
-          `${helper.fullName} is not currently eligible for ${rawCategoryName || 'this service'}.`
-        );
-        return;
-      }
-
-      const targetedTask = targetedCategory.tasks.find((t) =>
-        targetedBookingTaskIds.includes(t.taskId)
-      );
-
-      if (!targetedTask) {
-        platformAlert.warning(
-          'Task Unavailable',
-          `${helper.fullName} is not currently eligible for the original task in ${rawCategoryName || 'this service'}.`
-        );
-        return;
-      }
-
-      isNavigatingRef.current = true;
-      releaseNavigationFocus();
-      router.push({
-        pathname: '/customer/booking',
-        params: {
-          categoryId: String(targetedCategory.categoryId),
-          taskId: String(targetedTask.taskId),
-          selectedHelperId: String(helper.id),
-          selectedHelperName: helper.fullName,
-          assignmentMode: 'DIRECT',
-        },
-      });
-      return;
-    }
-
-    const preferredCategory = helper.eligibleCategories.find(
-      (cat) => cat.categoryId === helper.lastCompletedService.categoryId && cat.tasks.length > 0
-    );
-    const preferredTask = preferredCategory?.tasks.find((t) =>
-      helper.lastCompletedService.taskIds.includes(t.taskId)
-    );
-
-    const fallbackCategory = helper.eligibleCategories.find(
-      (cat) => cat.tasks.length > 0
-    );
-    const chosenCategory = preferredCategory ?? fallbackCategory;
-    const chosenTask = preferredTask ?? chosenCategory?.tasks[0];
-
-    if (!chosenCategory || !chosenTask) {
-      platformAlert.warning(
-        'Unavailable',
-        'This helper currently has no eligible services for direct booking.'
-      );
-      return;
-    }
-
-    isNavigatingRef.current = true;
-    releaseNavigationFocus();
-    router.push({
-      pathname: '/customer/booking',
-      params: {
-        categoryId: String(chosenCategory.categoryId),
-        taskId: String(chosenTask.taskId),
-        selectedHelperId: String(helper.id),
-        selectedHelperName: helper.fullName,
-        assignmentMode: 'DIRECT',
-      },
-    });
   };
 
   return (
@@ -634,18 +557,17 @@ export default function PreviousHelpersScreen() {
                     </Text>
 
                     <Pressable
-                      onPress={() => handleBookAgain(helper)}
-                      disabled={!canBook}
-                      style={[
-                        styles.exploreButton,
-                        !canBook && { opacity: 0.45 },
-                      ]}
+                      onPress={() => {
+                        if (!isNavigatingRef.current) {
+                          setRebookTarget(helper);
+                        }
+                      }}
+                      style={styles.exploreButton}
                       accessibilityRole="button"
                       accessibilityLabel={`Book ${helper.fullName} again`}
-                      accessibilityState={{ disabled: !canBook }}
                     >
                       <Text style={styles.exploreButtonText}>
-                        {canBook ? 'Rebook Helper' : 'Unavailable'}
+                        Rebook Helper
                       </Text>
                     </Pressable>
                   </View>
@@ -673,6 +595,22 @@ export default function PreviousHelpersScreen() {
           )}
         </ScrollView>
       </View>
+
+      <RebookHelperModal
+        visible={Boolean(rebookTarget)}
+        helperId={rebookTarget?.id ?? null}
+        helperName={rebookTarget?.fullName ?? null}
+        initialCategoryId={rebookTarget?.lastCompletedService.categoryId ?? null}
+        initialTaskId={
+          rebookTarget?.eligibleCategories
+            .flatMap((c) => c.tasks)
+            .find((t) => targetedBookingTaskIds.includes(t.taskId))?.taskId ??
+          targetedBookingTaskIds[0] ??
+          rebookTarget?.lastCompletedService.taskIds?.[0] ??
+          null
+        }
+        onClose={() => setRebookTarget(null)}
+      />
     </SafeAreaView>
   );
 }
