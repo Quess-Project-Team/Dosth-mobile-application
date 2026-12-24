@@ -39,6 +39,18 @@ export function getRebookEligibilityReasonMessages(reasons: readonly string[]): 
   return messages;
 }
 
+export function isBookingRebookable(
+  status?: string | null,
+  helperId?: number | null
+): boolean {
+  return (
+    (status === 'COMPLETED' || status === 'PAID') &&
+    typeof helperId === 'number' &&
+    Number.isSafeInteger(helperId) &&
+    helperId > 0
+  );
+}
+
 export function getRebookEligibilityErrorMessage(error: unknown): string {
   const parsed = parseApiError(error);
 

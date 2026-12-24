@@ -6,6 +6,7 @@ import path from 'node:path';
 import {
   getRebookEligibilityErrorMessage,
   getRebookEligibilityReasonMessages,
+  isBookingRebookable,
 } from '../src/utils/rebookEligibility.ts';
 
 const servicePath = path.resolve(
@@ -86,4 +87,15 @@ test('getRebookEligibilityErrorMessage handles 503, 404, 400, and network errors
   assert.ok(
     getRebookEligibilityErrorMessage(new Error('Network Error')).length > 0
   );
+});
+
+test('isBookingRebookable allows only COMPLETED/PAID with valid positive safe integer helperId', () => {
+  assert.equal(isBookingRebookable('COMPLETED', 42), true);
+  assert.equal(isBookingRebookable('PAID', 42), true);
+  assert.equal(isBookingRebookable('CANCELLED', 42), false);
+  assert.equal(isBookingRebookable('NO_HELPER', 42), false);
+  assert.equal(isBookingRebookable('STARTED', 42), false);
+  assert.equal(isBookingRebookable('COMPLETED', null), false);
+  assert.equal(isBookingRebookable('COMPLETED', 0), false);
+  assert.equal(isBookingRebookable('PAID', -1), false);
 });

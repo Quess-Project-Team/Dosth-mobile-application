@@ -635,17 +635,12 @@ export default function PreviousHelpersScreen() {
 
                     <Pressable
                       onPress={() => handleBookAgain(helper)}
-                      disabled={!canBook}
-                      style={[
-                        styles.exploreButton,
-                        !canBook && { opacity: 0.45 },
-                      ]}
+                      style={styles.exploreButton}
                       accessibilityRole="button"
                       accessibilityLabel={`Book ${helper.fullName} again`}
-                      accessibilityState={{ disabled: !canBook }}
                     >
                       <Text style={styles.exploreButtonText}>
-                        {canBook ? 'Rebook Helper' : 'Unavailable'}
+                        Rebook Helper
                       </Text>
                     </Pressable>
                   </View>
