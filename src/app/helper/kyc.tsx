@@ -17,6 +17,7 @@ import HelperDetailsForm, {
 import KycReviewStatus from '../../components/helper/kyc/KycReviewStatus';
 import AppButton from '../../components/helper/HelperButton';
 import AppCard from '../../components/helper/HelperCard';
+import ProfilePhotoCard from '../../components/helper/kyc/ProfilePhotoCard';
 import KycDocumentCard from '../../components/helper/kyc/KycDocumentCard';
 
 import { useAuth } from '../../context/authContext';
@@ -56,6 +57,11 @@ const DOCUMENT_GROUPS = [
     title: 'Selfie holding your ID',
     description: 'Face and ID clearly visible',
     types: ['SELFIE_WITH_ID'] as KycDocumentType[],
+  },
+  {
+    title: 'Profile photograph',
+    description: 'Clear portrait, no ID in the frame. JPEG or PNG, up to 5 MB',
+    types: ['PROFILE_PHOTO'] as KycDocumentType[],
   },
 ];
 
@@ -263,7 +269,7 @@ export default function HelperKycScreen() {
     );
 
     if (missingDocuments.length > 0) {
-      setSubmitMessage('Please upload all 4 required identity images before submitting.');
+      setSubmitMessage('Please upload all 5 required images before submitting.');
       return;
     }
 
@@ -469,10 +475,20 @@ export default function HelperKycScreen() {
           <View style={styles.section}>
             <View style={styles.sectionHeading}>
               <Text style={styles.sectionTitle}>Identity documents</Text>
-              <Text style={styles.sectionCaption}>4 JPEG/PNG images required</Text>
+              <Text style={styles.sectionCaption}>5 JPEG/PNG images required</Text>
             </View>
 
-            {DOCUMENT_GROUPS.map((group) => (
+            {DOCUMENT_GROUPS.map((group) =>
+              group.types.includes('PROFILE_PHOTO') ? (
+                <ProfilePhotoCard
+                  key={group.title}
+                  document={documents.find((d) => d.type === 'PROFILE_PHOTO')}
+                  uploading={uploadingType === 'PROFILE_PHOTO'}
+                  disabled={Boolean(uploadingType)}
+                  onUpload={(file) => handleUploadDocument('PROFILE_PHOTO', file)}
+                  onRemove={handleDeleteDocument}
+                />
+              ) : (
               <KycDocumentCard
                 key={group.title}
                 title={group.title}
@@ -484,7 +500,8 @@ export default function HelperKycScreen() {
                 onDeleteDocument={handleDeleteDocument}
                 onDocumentsChange={setDocuments}
               />
-            ))}
+              )
+            )}
           </View>
 
           <View style={styles.section}>

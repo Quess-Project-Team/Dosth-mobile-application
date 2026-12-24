@@ -65,6 +65,9 @@ export default function KycDocumentCard({
       case 'SELFIE_WITH_ID':
         return 'Selfie holding ID';
 
+      case 'PROFILE_PHOTO':
+        return 'Profile photograph';
+
       default:
         return 'Document';
     }
@@ -85,6 +88,11 @@ export default function KycDocumentCard({
       }
 
       const selectedFile = result.assets[0];
+
+      if (selectedFile.size && selectedFile.size > 5 * 1024 * 1024) {
+        platformAlert.error('Image too large', 'Choose a JPEG or PNG up to 5 MB.');
+        return;
+      }
 
       if (onUploadDocument) {
         await onUploadDocument(type, {

@@ -79,7 +79,7 @@ export default function HelperProfileScreen() {
     let objectUrl: string | null = null;
 
     const loadProfilePicture = async () => {
-      if (!profile?.has_profile_picture || !profile?.profile_picture_version) {
+      if (!profile?.has_profile_picture || profile?.profile_picture_version == null) {
         setAvatarUri(null);
         setAvatarHeaders(undefined);
         return;
