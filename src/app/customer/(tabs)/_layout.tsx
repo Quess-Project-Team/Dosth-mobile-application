@@ -46,8 +46,8 @@ export default function CustomerTabLayout() {
         headerShown: false,
 
         tabBarActiveTintColor: '#151629',
-        tabBarInactiveTintColor: COLORS.textSecondary,
-        tabBarActiveBackgroundColor: '#FFF8DF',
+        tabBarInactiveTintColor: '#5F667A',
+        tabBarActiveBackgroundColor: 'transparent',
 
         tabBarStyle: styles.tabBar,
         tabBarShowLabel: true,
@@ -62,15 +62,22 @@ export default function CustomerTabLayout() {
           title: 'Home',
           tabBarLabel: 'Home',
           tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'home' : 'home-outline'}
-              size={size}
-              color={
-                typeof color === 'string'
-                  ? color
-                  : COLORS.primary
-              }
-            />
+            <View
+              style={{
+                width: 50,
+                height: 28,
+                borderRadius: 14,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: focused ? '#FFC619' : 'transparent',
+              }}
+            >
+              <Ionicons
+                name="home-outline"
+                size={size}
+                color={typeof color === 'string' ? color : '#5F667A'}
+              />
+            </View>
           ),
         }}
       />
@@ -79,18 +86,25 @@ export default function CustomerTabLayout() {
       <Tabs.Screen
         name="activity"
         options={{
-          title: 'Activity',
-          tabBarLabel: 'Activity',
+          title: 'Bookings',
+          tabBarLabel: 'Bookings',
           tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'time' : 'time-outline'}
-              size={size}
-              color={
-                typeof color === 'string'
-                  ? color
-                  : COLORS.primary
-              }
-            />
+            <View
+              style={{
+                width: 50,
+                height: 28,
+                borderRadius: 14,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: focused ? '#FFC619' : 'transparent',
+              }}
+            >
+              <Ionicons
+                name="time-outline"
+                size={size}
+                color={typeof color === 'string' ? color : '#5F667A'}
+              />
+            </View>
           ),
         }}
       />
@@ -99,18 +113,25 @@ export default function CustomerTabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
-          tabBarLabel: 'Profile',
+          title: 'Account',
+          tabBarLabel: 'Account',
           tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'person' : 'person-outline'}
-              size={size}
-              color={
-                typeof color === 'string'
-                  ? color
-                  : COLORS.primary
-              }
-            />
+            <View
+              style={{
+                width: 50,
+                height: 28,
+                borderRadius: 14,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: focused ? '#FFC619' : 'transparent',
+              }}
+            >
+              <Ionicons
+                name="person-outline"
+                size={size}
+                color={typeof color === 'string' ? color : '#5F667A'}
+              />
+            </View>
           ),
         }}
       />
