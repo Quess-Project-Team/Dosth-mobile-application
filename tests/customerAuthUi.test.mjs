@@ -16,7 +16,7 @@ test('welcome.tsx conditionally applies customerHero, customerHeadline, and cust
   assert.match(source, /styles\.customerLoginButtonText/);
   assert.match(source, /styles\.customerCreateButton/);
   assert.match(source, /styles\.customerCreateButtonText/);
-  assert.match(source, /AnimatedAuthHeader/);
+  assert.match(source, /styles\.customerHeroOverlay/);
   assert.match(source, /helper-illustration\.png/);
 });
 
@@ -30,5 +30,5 @@ test('login.tsx conditionally applies customerHero, customerSelectedRole, custom
   assert.match(source, /styles\.customerLoginButtonText/);
   assert.match(source, /styles\.customerCreateButton/);
   assert.match(source, /styles\.customerCreateButtonText/);
-  assert.match(source, /AnimatedAuthHeader/);
+  assert.match(source, /styles\.customerHeroOverlay/);
 });
