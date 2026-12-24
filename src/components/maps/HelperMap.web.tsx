@@ -189,8 +189,8 @@ export default function HelperMap({
   helperPinColor = DEFAULT_HELPER_PIN,
   onAvailabilityChange,
 }: HelperMapProps) {
-  const apiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY?.trim() ?? '';
-  const mapId = process.env.EXPO_PUBLIC_GOOGLE_MAPS_MAP_ID?.trim() || 'DEMO_MAP_ID';
+  const apiKey = (process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY || '').trim();
+  const mapId = (process.env.EXPO_PUBLIC_GOOGLE_MAPS_MAP_ID || '').trim() || 'DEMO_MAP_ID';
   const [mapLoadError, setMapLoadError] = useState<string | null>(null);
 
   const validCustomer = isValidCoordinate(customerLocation) ? customerLocation : null;

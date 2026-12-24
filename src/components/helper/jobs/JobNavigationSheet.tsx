@@ -10,7 +10,6 @@ import {
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -21,7 +20,6 @@ import {
   FONT_WEIGHT,
   BORDER_RADIUS,
   SHADOWS,
-  COMPONENT_SIZES,
 } from '../../../constants/theme';
 
 import type { HelperWorkflowBooking } from '../../../types/helper';
@@ -48,12 +46,7 @@ export default function JobNavigationSheet({
   isArriving = false,
   helperLocation = null,
 }: JobNavigationSheetProps) {
-  const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const sheetMaxHeight = Math.min(
-    height * 0.86,
-    height - insets.top - insets.bottom - COMPONENT_SIZES.bottomNavigationHeight,
-  );
   const historicalPricing = resolveHistoricalPricingAliases(
     booking?.dynamicPricing,
     booking?.dynamic_pricing
@@ -188,7 +181,7 @@ export default function JobNavigationSheet({
         style={[
           styles.sheet,
           {
-            height: sheetMaxHeight,
+            paddingTop: Math.max(insets.top, SPACING.md),
             transform: [{ translateY: sheetAnim }],
             opacity: opacityAnim,
           },
@@ -476,18 +469,12 @@ export default function JobNavigationSheet({
 
 const styles = StyleSheet.create({
   sheet: {
+    flex: 1,
     width: '100%',
+    height: '100%',
     backgroundColor: COLORS.background,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
     paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.md,
     paddingBottom: 0,
-    elevation: 18,
-    shadowColor: COLORS.primaryDark,
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
   },
 
   bodyScroll: { flex: 1, minHeight: 0 },
