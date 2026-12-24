@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import AppButton from '../../components/common/AppButton';
+import MyDosthBrand from '../../components/common/MyDosthBrand';
 import AppTextInput from '../../components/common/AppTextInput';
 import { useAuth } from '../../context/authContext';
 import { platformAlert } from '../../utils/platformAlert';
@@ -194,7 +195,7 @@ export default function LoginScreen() {
                 }
               />
               <View style={styles.customerHeroOverlay}>
-                <Text style={styles.customerBrand}>MyDosth</Text>
+                <MyDosthBrand variant="light" />
                 <View>
                   <Text style={styles.customerHeadline}>
                     {isCustomer ? 'Welcome back.' : 'Welcome back, helper.'}

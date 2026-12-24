@@ -16,6 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import AppButton from '../../components/common/AppButton';
+import MyDosthBrand from '../../components/common/MyDosthBrand';
 
 type UserRole = 'CUSTOMER' | 'HELPER';
 
@@ -71,7 +72,7 @@ export default function WelcomeScreen() {
               }
             />
             <View style={styles.customerHeroOverlay}>
-              <Text style={styles.customerBrand}>MyDosth</Text>
+              <MyDosthBrand variant="light" />
               <Text style={styles.customerHeadline}>
                 {role === 'CUSTOMER'
                   ? 'Trusted help,\nby the hour.'

@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { styles } from '../../styles/auth/customerRegister.styles';
 import AppButton from '../../components/common/AppButton';
+import MyDosthBrand from '../../components/common/MyDosthBrand';
 import AppTextInput from '../../components/common/AppTextInput';
 import { platformAlert } from '../../utils/platformAlert';
 import {
@@ -303,16 +304,7 @@ export default function CustomerRegisterScreen() {
                 }}
               >
                 <View style={{ flex: 1 }}>
-                  <Text
-                    style={{
-                      fontSize: 18,
-                      fontWeight: '800',
-                      color: CUSTOMER_AUTH_COLORS.navy,
-                      marginBottom: 4,
-                    }}
-                  >
-                    MyDosth
-                  </Text>
+                  <MyDosthBrand variant="dark" style={{ marginBottom: 4 }} />
                   <Text
                     style={{
                       fontSize: 22,
