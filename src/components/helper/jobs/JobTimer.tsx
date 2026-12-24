@@ -1,3 +1,4 @@
+import SlideButton from '../SlideButton';
 import { useEffect, useState } from 'react';
 import {
   Animated,
@@ -443,13 +444,7 @@ const historicalPricing = resolveHistoricalPricingAliases(
 
       {/* Bottom actions */}
       <View style={styles.bottomActions}>
-        <AppButton
-          title="Complete job"
-          variant="primary"
-          fullWidth
-          onPress={onComplete}
-          style={styles.completeButton}
-        />
+        <SlideButton title="Slide to end job" onConfirm={onComplete} />
 
         {booking?.id ? (
           <DisputeStatusBanner
