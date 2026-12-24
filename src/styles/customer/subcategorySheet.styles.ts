@@ -13,7 +13,7 @@ export const styles = StyleSheet.create({
   },
 
   sheet: {
-    backgroundColor: '#F8F6FC',
+    backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: SPACING.lg,
@@ -46,7 +46,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     fontSize: 22,
     fontWeight: '700',
-    color: '#392276',
+    color: '#151629',
   },
 
   closeButton: {
@@ -112,7 +112,7 @@ export const styles = StyleSheet.create({
   taskName: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#392276',
+    color: '#151629',
     textAlign: 'center',
     lineHeight: 19,
   },
@@ -128,7 +128,7 @@ export const styles = StyleSheet.create({
   stateTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#392276',
+    color: '#151629',
     textAlign: 'center',
   },
 
@@ -140,7 +140,7 @@ export const styles = StyleSheet.create({
   },
 
   retryButton: {
-    backgroundColor: '#392276',
+    backgroundColor: '#151629',
     borderRadius: 12,
     paddingHorizontal: 24,
     paddingVertical: 12,

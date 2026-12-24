@@ -2,28 +2,27 @@
 import { StyleSheet } from 'react-native';
 
 import {
-    COLORS,
     SPACING,
 } from '../../constants/theme';
 
 export const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: '#392276',
+        backgroundColor: '#151629',
     },
 
     scrollView: {
         flex: 1,
-        backgroundColor: '#392276',
+        backgroundColor: '#151629',
     },
 
     scrollContent: {
         flexGrow: 1,
-        backgroundColor: '#392276',
+        backgroundColor: '#151629',
     },
 
     stickySearchContainer: {
-        backgroundColor: '#392276',
+        backgroundColor: '#151629',
         paddingHorizontal: SPACING.md,
         paddingTop: 16,
         paddingBottom: 16,
@@ -55,7 +54,7 @@ export const styles = StyleSheet.create({
         paddingHorizontal: SPACING.md,
         paddingTop: 24,
         paddingBottom: 52 + SPACING.lg,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
         borderTopLeftRadius: 32,
         borderTopRightRadius: 32,
         marginTop: 0,
@@ -65,7 +64,7 @@ export const styles = StyleSheet.create({
         fontSize: 26,
         fontWeight: '800',
         lineHeight: 34,
-        color: '#392276',
+        color: '#151629',
         marginBottom: 20,
     },
 
@@ -80,7 +79,7 @@ export const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 20,
         fontWeight: '700',
-        color: '#392276',
+        color: '#151629',
     },
     hourlyRateLabel: {
         fontSize: 12,
@@ -262,7 +261,7 @@ export const styles = StyleSheet.create({
     sectionViewAll: {
         fontSize: 13,
         fontWeight: '700',
-        color: '#45247F',
+        color: '#151629',
     },
     noteworthyCard: {
         width: 176,
@@ -297,7 +296,7 @@ export const styles = StyleSheet.create({
     },
     noteworthyDesc: {
         fontSize: 12,
-        color: '#45247F',
+        color: '#151629',
         lineHeight: 16,
     },
     finalBanner: {

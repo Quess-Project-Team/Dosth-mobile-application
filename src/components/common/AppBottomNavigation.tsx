@@ -8,6 +8,7 @@ import {
 
 import {
   COLORS,
+  CUSTOMER_AUTH_COLORS,
   FONT_SIZE,
   FONT_WEIGHT,
   SPACING,
@@ -46,7 +47,12 @@ export default function AppBottomNavigation({
             style={styles.tab}
           >
             {item.icon && (
-              <View style={styles.iconContainer}>
+              <View
+                style={[
+                  styles.iconContainer,
+                  isActive && styles.activeIconContainer,
+                ]}
+              >
                 {item.icon}
               </View>
             )}
@@ -82,10 +88,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: SPACING.xxs,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  activeTab: {
+    backgroundColor: CUSTOMER_AUTH_COLORS.primaryYellowLight,
   },
   iconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: 14,
+  },
+  activeIconContainer: {
+    backgroundColor: CUSTOMER_AUTH_COLORS.primaryYellowLight,
   },
   label: {
     color: COLORS.textSecondary,
@@ -93,7 +110,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHT.medium,
   },
   activeLabel: {
-    color: COLORS.primary,
+    color: CUSTOMER_AUTH_COLORS.navy,
     fontWeight: FONT_WEIGHT.bold,
   },
 });

@@ -45,8 +45,9 @@ export default function CustomerTabLayout() {
       screenOptions={{
         headerShown: false,
 
-        tabBarActiveTintColor: '#392276',
+        tabBarActiveTintColor: '#151629',
         tabBarInactiveTintColor: COLORS.textSecondary,
+        tabBarActiveBackgroundColor: '#FFF8DF',
 
         tabBarStyle: styles.tabBar,
         tabBarShowLabel: true,

@@ -24,6 +24,28 @@ import type {
 import CatalogServiceImage from './CatalogServiceImage';
 import AppDialogHost from '../../common/AppDialogHost';
 
+const CATEGORY_PHOTO_CLEANING = require('../../../../assets/services/service-cleaning.webp.png');
+const CATEGORY_PHOTO_HANDYMAN = require('../../../../assets/services/service-handyman.webp.png');
+const CATEGORY_PHOTO_ERRANDS = require('../../../../assets/services/service-errands.webp.png');
+const CATEGORY_PHOTO_INSTANT = require('../../../../assets/services/service-instant-help.webp.png');
+const CATEGORY_PHOTO_AC = require('../../../../assets/services/service-ac-appliance.webp.png');
+
+function getCategoryPhotoFallback(name: string) {
+    const lower = name.toLowerCase();
+    if (lower.includes('clean')) return CATEGORY_PHOTO_CLEANING;
+    if (lower.includes('handy') || lower.includes('repair') || lower.includes('maint')) {
+        return CATEGORY_PHOTO_HANDYMAN;
+    }
+    if (lower.includes('errand')) return CATEGORY_PHOTO_ERRANDS;
+    if (lower.includes('instant') || lower.includes('emerg') || lower.includes('help')) {
+        return CATEGORY_PHOTO_INSTANT;
+    }
+    if (lower.includes('ac') || lower.includes('appliance')) {
+        return CATEGORY_PHOTO_AC;
+    }
+    return CATEGORY_PHOTO_HANDYMAN;
+}
+
 interface SubcategorySheetProps {
     category: ServiceCategory;
     onClose: () => void;
@@ -131,15 +153,25 @@ export default function SubcategorySheet({
                         </Text>
 
                         <Pressable
-                            style={styles.closeButton}
+                            style={[
+                                styles.closeButton,
+                                {
+                                    width: 34,
+                                    height: 34,
+                                    borderRadius: 17,
+                                    backgroundColor: '#F1F2F6',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                },
+                            ]}
                             onPress={onClose}
                             accessibilityRole="button"
                             accessibilityLabel="Close service selection"
                         >
                             <Ionicons
                                 name="close"
-                                size={24}
-                                color="#392276"
+                                size={20}
+                                color="#151629"
                             />
                         </Pressable>
                     </View>
@@ -156,7 +188,7 @@ export default function SubcategorySheet({
                             <View style={styles.stateContainer}>
                                 <ActivityIndicator
                                     size="large"
-                                    color="#392276"
+                                    color="#151629"
                                 />
 
                                 <Text style={styles.stateText}>
@@ -168,7 +200,7 @@ export default function SubcategorySheet({
                                 <Ionicons
                                     name="alert-circle-outline"
                                     size={42}
-                                    color="#6D4DB3"
+                                    color="#151629"
                                 />
 
                                 <Text style={styles.stateTitle}>
@@ -194,7 +226,7 @@ export default function SubcategorySheet({
                                 <Ionicons
                                     name="grid-outline"
                                     size={42}
-                                    color="#6D4DB3"
+                                    color="#151629"
                                 />
 
                                 <Text style={styles.stateTitle}>
@@ -217,49 +249,85 @@ export default function SubcategorySheet({
                                 </Pressable>
                             </View>
                         ) : (
-                            <View style={styles.grid}>
+                            <View style={{ gap: 10 }}>
                                 {loadState.tasks.map((task) => {
                                     const localImage =
                                         getServiceImage(task.name) ??
-                                        getServiceImage(category.name);
+                                        getCategoryPhotoFallback(category.name);
 
                                     return (
                                         <Pressable
                                             key={task.id}
                                             style={({ pressed }) => [
-                                                styles.taskCard,
+                                                {
+                                                    flexDirection: 'row',
+                                                    alignItems: 'center',
+                                                    gap: 12,
+                                                    backgroundColor: '#FFFFFF',
+                                                    borderWidth: 1,
+                                                    borderColor: '#E2E4EC',
+                                                    borderRadius: 14,
+                                                    padding: 10,
+                                                },
                                                 pressed && styles.taskCardPressed,
                                             ]}
                                             onPress={() => onSelectTask(task)}
                                             accessibilityRole="button"
                                             accessibilityLabel={task.name}
                                         >
-                                            <View style={styles.imageContainer}>
+                                            <View
+                                                style={{
+                                                    width: 110,
+                                                    height: 90,
+                                                    borderRadius: 10,
+                                                    overflow: 'hidden',
+                                                    backgroundColor: '#F1F2F6',
+                                                }}
+                                            >
                                                 <CatalogServiceImage
-                                                    imageUrl={task.imageUrl}
-                                                    style={styles.taskImage}
+                                                    imageUrl={task.imageUrl ?? category.imageUrl}
+                                                    style={{ width: '100%', height: '100%' }}
                                                     fallback={
-                                                        localImage ? (
-                                                            <Image
-                                                                source={localImage}
-                                                                style={styles.taskImage}
-                                                                resizeMode="contain"
-                                                                accessible={false}
-                                                            />
-                                                        ) : (
-                                                            <Ionicons
-                                                                name="briefcase-outline"
-                                                                size={40}
-                                                                color="#6D4DB3"
-                                                            />
-                                                        )
+                                                        <Image
+                                                            source={localImage}
+                                                            style={{ width: '100%', height: '100%' }}
+                                                            resizeMode="cover"
+                                                            accessible={false}
+                                                        />
                                                     }
                                                 />
                                             </View>
 
-                                            <Text style={styles.taskName}>
-                                                {task.name}
-                                            </Text>
+                                            <View style={{ flex: 1, gap: 4 }}>
+                                                <Text
+                                                    style={{
+                                                        fontSize: 15,
+                                                        fontWeight: '700',
+                                                        color: '#151629',
+                                                    }}
+                                                    numberOfLines={2}
+                                                >
+                                                    {task.name}
+                                                </Text>
+                                                {task.description ? (
+                                                    <Text
+                                                        style={{
+                                                            fontSize: 12,
+                                                            color: '#6B7280',
+                                                            lineHeight: 16,
+                                                        }}
+                                                        numberOfLines={2}
+                                                    >
+                                                        {task.description}
+                                                    </Text>
+                                                ) : null}
+                                            </View>
+
+                                            <Ionicons
+                                                name="chevron-forward"
+                                                size={18}
+                                                color="#151629"
+                                            />
                                         </Pressable>
                                     );
                                 })}
