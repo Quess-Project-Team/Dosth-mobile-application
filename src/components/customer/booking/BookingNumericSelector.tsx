@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#CBBBEA',
+    borderColor: '#E2E4EC',
     borderRadius: 14,
     padding: 16,
     marginBottom: 12,
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#392276',
+    color: '#151629',
   },
 
   description: {
@@ -208,8 +208,8 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#CBBBEA',
-    backgroundColor: '#F8F6FC',
+    borderColor: '#E2E4EC',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   buttonText: {
     fontSize: 24,
     fontWeight: '600',
-    color: '#392276',
+    color: '#151629',
   },
 
   disabledButton: {
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   value: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#392276',
+    color: '#151629',
     textAlign: 'center',
   },
 

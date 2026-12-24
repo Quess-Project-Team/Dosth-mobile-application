@@ -877,7 +877,7 @@ export default function CustomerBookingScreen() {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={localStyles.center}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
+          <ActivityIndicator size="large" color="#151629" />
           <Text
             style={localStyles.loadingText}
             accessibilityLiveRegion="polite"
@@ -953,20 +953,20 @@ export default function CustomerBookingScreen() {
           {assignmentMode === 'DIRECT' && selectedHelperName ? (
             <View
               style={{
-                backgroundColor: COLORS.primaryLight,
+                backgroundColor: '#FFF2C2',
                 borderRadius: 12,
                 padding: 12,
                 borderWidth: 1,
-                borderColor: COLORS.primary,
+                borderColor: '#FFC619',
                 marginBottom: 12,
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 10,
               }}
             >
-              <Ionicons name="person-circle-outline" size={28} color={COLORS.primary} />
+              <Ionicons name="person-circle-outline" size={28} color="#151629" />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 12, fontWeight: '600', color: COLORS.primary }}>
+                <Text style={{ fontSize: 12, fontWeight: '600', color: '#151629' }}>
                   Selected Helper (Direct Booking)
                 </Text>
                 <Text style={{ fontSize: 15, fontWeight: '700', color: COLORS.text }}>
@@ -1192,7 +1192,7 @@ export default function CustomerBookingScreen() {
                 {serviceAddress || 'Choose a saved address or add a new one'}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color={COLORS.primary} />
+            <Ionicons name="chevron-forward" size={20} color="#151629" />
           </Pressable>
 
 
@@ -1418,14 +1418,16 @@ const localStyles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     borderRadius: BORDER_RADIUS.md,
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: '#FFF2C2',
+    borderWidth: 1,
+    borderColor: '#FFC619',
     marginRight: SPACING.sm,
     maxWidth: 180,
   },
   savedAddressLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: COLORS.primary,
+    color: '#151629',
   },
   savedAddressText: {
     fontSize: 12,
@@ -1458,7 +1460,7 @@ const localStyles = StyleSheet.create({
     gap: SPACING.sm,
   },
   addressPickerLabel: {
-    color: COLORS.primary,
+    color: '#151629',
     fontSize: 12,
     fontWeight: '700',
     marginBottom: 4,
