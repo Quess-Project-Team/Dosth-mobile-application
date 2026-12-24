@@ -101,7 +101,7 @@ export const styles = StyleSheet.create({
     sectionHeaderTitle: {
         fontSize: 18,
         fontWeight: '700',
-        color: '#32145F',
+        color: '#151629',
         marginBottom: SPACING.sm,
     },
     promoScrollContent: {
