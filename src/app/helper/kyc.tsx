@@ -390,7 +390,7 @@ export default function HelperKycScreen() {
       <View style={styles.progressContainer}>
         <View style={styles.progressHeader}>
           <View>
-            <Text style={styles.progressEyebrow}>HELPER VERIFICATION</Text>
+            <Text style={styles.progressEyebrow}>Join as a helper</Text>
             <Text style={styles.stepText}>Step {currentStep} of 3</Text>
           </View>
 

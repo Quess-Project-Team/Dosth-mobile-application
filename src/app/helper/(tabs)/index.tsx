@@ -39,6 +39,7 @@ import HelperHeader from '../../../components/helper/dashboard/HelperHeader';
 import AvailabilityCard from '../../../components/helper/dashboard/AvailabilityCard';
 import TodayStats from '../../../components/helper/dashboard/TodayStats';
 import HelperStanding from '../../../components/helper/dashboard/HelperStanding';
+import { DutyPill, HowYouGetJobs } from '../../../components/helper/dashboard/DutySheet';
 import DosthMark from '../../../components/helper/dashboard/DosthMark';
 import LocationPreview from '../../../components/helper/dashboard/LocationPreview';
 import WaitingForJob from '../../../components/helper/dashboard/WaitingForJob';
@@ -581,12 +582,17 @@ export default function HelperHomeScreen() {
               <DosthMark size={40} />
             </View>
 
-            <View style={[styles.content, styles.onlineContent]}>
+            <View style={[styles.content, styles.onlineContent, styles.sheetTop]}>
               {!activeBooking && (
-                <AvailabilityCard
-                  availability={dashboard?.availability ?? null}
-                  onToggle={(val) => void handleToggleAvailability(val)}
-                />
+                <>
+                  <View style={styles.dutyRow}>
+                    <DutyPill onOff={() => void handleToggleAvailability(false)} />
+                  </View>
+                  <Text style={styles.sheetTitle}>Looking for jobs near you</Text>
+                  {dashboard?.availability?.dispatch_ready !== true && (
+                    <Text style={styles.workflowNotice}>Not ready for jobs yet. Keep location turned on.</Text>
+                  )}
+                </>
               )}
 
               {locationError ? (
@@ -614,6 +620,7 @@ export default function HelperHomeScreen() {
                     activeBookings={activeCount}
                     showHeading={false}
                   />
+                  <HowYouGetJobs />
                 </>
               )}
             </View>
@@ -785,6 +792,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     elevation: 4,
   },
+  sheetTop: { marginTop: -24, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF' },
+  dutyRow: { alignItems: 'center', marginBottom: 12 },
+  sheetTitle: { fontSize: 20, fontWeight: '800', color: '#17152B', marginBottom: 8 },
   requestOverlay: {
     position: 'absolute',
     bottom: 0,
