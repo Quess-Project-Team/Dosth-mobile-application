@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -33,6 +34,8 @@ import { styles } from '../../styles/customer/customerBill.styles';
 
 type PaymentMethod = 'UPI' | 'Card' | 'Netbanking';
 const PAYMENT_METHODS: PaymentMethod[] = ['UPI', 'Card', 'Netbanking'];
+const DEMO_RAZORPAY_TEST_URL =
+  'https://razorpay.com/payment-link/plink_UFuBvdJy2tU74R/test';
 
 export default function BillScreen() {
   const { bookingId: rawId } = useLocalSearchParams<{ bookingId?: string }>();
@@ -88,12 +91,24 @@ export default function BillScreen() {
 
     setIsCreatingOrder(true);
     try {
+      const isDemoMode =
+        process.env.EXPO_PUBLIC_DEMO_MODE === 'true';
+
+      if (isDemoMode) {
+        await Linking.openURL(DEMO_RAZORPAY_TEST_URL);
+        platformAlert.show(
+          'Razorpay Test Mode (Demo)',
+          'Redirected to the fixed ₹299 Razorpay Test Mode demo payment link.'
+        );
+        return;
+      }
+
       const order = await paymentService.createPaymentOrder(bookingId);
       setPaymentOrder(order);
       platformAlert.show(
         'Payment Order Created',
         `Order ${order.orderId} (${order.provider}) created for ₹${order.amount}. ` +
-          'Complete checkout with the payment gateway and verify status below.'
+        'Complete checkout with the payment gateway and verify status below.'
       );
     } catch (error) {
       platformAlert.error('Payment Error', parseApiError(error).userMessage);

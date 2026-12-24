@@ -98,6 +98,21 @@ export const styles = StyleSheet.create({
     lineHeight: 22,
   },
 
+  descriptionToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    marginTop: 6,
+    paddingVertical: 2,
+  },
+
+  descriptionToggleText: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.bold,
+    color: '#151629',
+  },
+
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: BORDER_RADIUS.lg,
