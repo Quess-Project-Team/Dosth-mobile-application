@@ -8,20 +8,20 @@ import {
 export const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8F6FC',
+    backgroundColor: '#FFFFFF',
   },
 
   scrollView: {
     flex: 1,
-    backgroundColor: '#F8F6FC',
+    backgroundColor: '#FFFFFF',
   },
 
   content: {
     width: '100%',
     maxWidth: 600,
     alignSelf: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 24,
+    paddingHorizontal: 16,
+    paddingTop: 16,
     paddingBottom: 24,
   },
 
@@ -30,34 +30,86 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    marginBottom: 14,
+    marginBottom: 16,
+  },
+
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
 
   title: {
-    fontSize: 21,
+    fontSize: 22,
     lineHeight: 28,
     fontWeight: FONT_WEIGHT.extrabold,
-    color: '#392276',
+    color: '#151629',
   },
 
   statusBadge: {
-    backgroundColor: '#EEE8FA',
+    backgroundColor: '#FFF8DF',
     borderRadius: 20,
     paddingHorizontal: 13,
-    paddingVertical: 7,
+    paddingVertical: 6,
+  },
+
+  statusBadgePaid: {
+    backgroundColor: '#E6F4F1',
   },
 
   statusText: {
-    color: '#392276',
+    color: '#151629',
     fontSize: 11,
     fontWeight: FONT_WEIGHT.semibold,
   },
 
+  statusTextPaid: {
+    color: '#0C7D68',
+  },
+
+  totalPayableCard: {
+    backgroundColor: '#151629',
+    borderRadius: 18,
+    paddingHorizontal: 18,
+    paddingVertical: 18,
+    marginBottom: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+
+  totalPayableTextGroup: {
+    gap: 4,
+  },
+
+  totalPayableLabel: {
+    fontSize: 13,
+    color: '#D1D5DB',
+    fontWeight: FONT_WEIGHT.medium,
+  },
+
+  totalPayableAmount: {
+    fontSize: 32,
+    lineHeight: 38,
+    fontWeight: FONT_WEIGHT.extrabold,
+    color: '#FFFFFF',
+  },
+
+  totalPayableIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FFC619',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
   billCard: {
     backgroundColor: COLORS.surface,
-    borderColor: '#CBBBEA',
+    borderColor: '#E2E4EC',
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: 14,
     padding: 15,
     marginBottom: 18,
   },
@@ -77,13 +129,14 @@ export const styles = StyleSheet.create({
 
   billValue: {
     fontSize: 13,
-    color: '#392276',
+    color: '#151629',
+    fontWeight: FONT_WEIGHT.semibold,
     textAlign: 'right',
   },
 
   divider: {
     height: 1,
-    backgroundColor:'#EEE8FA',
+    backgroundColor: '#E2E4EC',
     marginTop: 1,
     marginBottom: 12,
   },
@@ -98,13 +151,13 @@ export const styles = StyleSheet.create({
   totalLabel: {
     fontSize: 14,
     fontWeight: FONT_WEIGHT.bold,
-    color: 	'#392276',
+    color: '#151629',
   },
 
   totalAmount: {
     fontSize: 23,
     fontWeight: FONT_WEIGHT.extrabold,
-    color: '#392276',
+    color: '#151629',
   },
 
   billNote: {
@@ -116,7 +169,7 @@ export const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: FONT_WEIGHT.bold,
-    color: '#392276',
+    color: '#151629',
     marginBottom: 10,
   },
 
@@ -126,57 +179,60 @@ export const styles = StyleSheet.create({
 
   paymentOption: {
     minHeight: 48,
-    borderRadius: 11,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#CBBBEA',
+    borderColor: '#E2E4EC',
     backgroundColor: COLORS.surface,
-    paddingHorizontal: 13,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
 
   selectedPaymentOption: {
+    backgroundColor: '#FFF2C2',
     borderWidth: 1.5,
-    borderColor: '#6D4DB3',
+    borderColor: '#FFC619',
   },
 
   paymentLabel: {
     fontSize: 14,
-    color: 	'#392276',
+    color: '#151629',
     fontWeight: FONT_WEIGHT.medium,
   },
 
   radioOuter: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
     borderWidth: 1.5,
-    borderColor: '#CBBBEA',
+    borderColor: '#CBD5E1',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   radioOuterSelected: {
-    borderColor:'#6D4DB3',
-    borderWidth: 3,
+    borderColor: '#FFC619',
+    borderWidth: 2,
   },
 
   radioInner: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: '#6D4DB3',
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FFC619',
   },
 
   footer: {
     width: '100%',
     maxWidth: 600,
     alignSelf: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingTop: 10,
-    paddingBottom: 8,
-    backgroundColor: '#F8F6FC',
+    paddingBottom: 12,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#F1F2F6',
   },
 
   paymentNote: {
@@ -188,34 +244,32 @@ export const styles = StyleSheet.create({
   },
 
   payButton: {
-    height: 48,
-    borderRadius: 11,
-    backgroundColor: '#392276',
+    height: 50,
+    borderRadius: 12,
+    backgroundColor: '#FFC619',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   payButtonText: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: FONT_WEIGHT.bold,
-    color: '#FFFFFF',
+    color: '#151629',
   },
 
-  // Temporary test button.
-  // Not part of the approved production design.
   previewRatingButton: {
-    minHeight: 42,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
     borderWidth: 1,
-    borderColor: '#6D4DB3',
+    borderColor: '#E2E4EC',
     backgroundColor: '#FFFFFF',
-    borderRadius: 10,
+    borderRadius: 12,
   },
 
   previewRatingText: {
-    color: 	'#392276',
+    color: '#151629',
     fontSize: 13,
     fontWeight: FONT_WEIGHT.semibold,
   },
@@ -226,13 +280,13 @@ export const styles = StyleSheet.create({
   },
 
   disputeText: {
-    fontSize: 11,
+    fontSize: 12,
     color: COLORS.textSecondary,
     textAlign: 'center',
   },
 
   disputeLink: {
-    color: '#6D4DB3',
+    color: '#151629',
     fontWeight: FONT_WEIGHT.bold,
   },
 

@@ -11,6 +11,7 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import DisputeStatusBanner from '../../components/common/DisputeStatusBanner';
 import ReportProblemModal from '../../components/common/ReportProblemModal';
@@ -234,7 +235,24 @@ export default function ActiveJobScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={styles.pageTitle}>Job in progress</Text>
+          <View style={styles.headerLeft}>
+            <Pressable
+              onPress={() => {
+                releaseNavigationFocus();
+                if (router.canGoBack()) {
+                  router.back();
+                } else {
+                  router.replace('/customer/(tabs)/activity');
+                }
+              }}
+              style={styles.backButton}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+            >
+              <Ionicons name="chevron-back" size={20} color="#151629" />
+            </Pressable>
+            <Text style={styles.pageTitle}>Service in progress</Text>
+          </View>
           <View style={styles.startedBadge}>
             <Text style={styles.startedBadgeText}>
               {startedAtText
@@ -245,6 +263,50 @@ export default function ActiveJobScreen() {
                 : booking?.status || 'ACTIVE'}
             </Text>
           </View>
+        </View>
+
+        <View style={styles.heroBanner} accessible={false}>
+          <View style={styles.heroAccentTopRight} />
+          <View style={styles.heroAccentBottomLeft} />
+          <View style={styles.heroIllustrationGroup}>
+            <View style={styles.heroClipboard}>
+              <Ionicons name="clipboard-outline" size={30} color="#FFFFFF" />
+            </View>
+            <View style={styles.heroClock}>
+              <Ionicons name="time" size={44} color="#151629" />
+            </View>
+            <View style={styles.heroCheckBadge}>
+              <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.progressRow}>
+          {[0, 1, 2, 3].map((stepIndex) => {
+            const activeCount =
+              booking?.status === 'COMPLETED' || booking?.status === 'PAID'
+                ? 4
+                : booking?.status === 'STARTED'
+                  ? 3
+                  : 2;
+            const isCompleted = stepIndex < activeCount;
+            return (
+              <View
+                key={stepIndex}
+                style={[
+                  styles.progressSegment,
+                  isCompleted && styles.progressSegmentActive,
+                ]}
+              />
+            );
+          })}
+        </View>
+
+        <View style={styles.serviceInfoHeader}>
+          <Text style={styles.workHeading}>Work in progress</Text>
+          {booking?.categoryName ? (
+            <Text style={styles.workSubheading}>{booking.categoryName}</Text>
+          ) : null}
         </View>
 
         <View style={styles.timerCard}>

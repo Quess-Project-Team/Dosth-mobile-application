@@ -29,7 +29,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import AppDialogHost from '../../../components/common/AppDialogHost';
 import CustomerHeader from '../../../components/customer/home/CustomerHeader';
 import ServiceSearchBar from '../../../components/customer/home/ServiceSearchBar';
-import ServiceCard from '../../../components/customer/home/ServiceCard';
+import CatalogServiceImage from '../../../components/customer/home/CatalogServiceImage';
 
 import { customerCatalogService } from '../../../services/customerCatalogService';
 import { customerProfileService } from '../../../services/customerProfileService';
@@ -49,21 +49,29 @@ import type {
   PromotionalBannerState,
 } from '../../../types/dynamicPromotions';
 
+const SERVICE_CLEANING_IMAGE = require('../../../../assets/services/service-cleaning.webp');
+const SERVICE_HANDYMAN_IMAGE = require('../../../../assets/services/service-handyman.webp');
+const SERVICE_ERRANDS_IMAGE = require('../../../../assets/services/service-errands.webp');
+const SERVICE_INSTANT_HELP_IMAGE = require('../../../../assets/services/service-instant-help.webp');
+const SERVICE_AC_APPLIANCE_IMAGE = require('../../../../assets/services/service-ac-appliance.webp');
 const SPOTLIGHT_DEEP_CLEANING_IMAGE = require('../../../../assets/images/promotions/spotlight-deep-cleaning.png');
-const MYDOSTH_HOME_BANNER_IMAGE = require('../../../../assets/images/promotions/mydosth-home-banner-v4.png');
+const MYDOSTH_HOME_BANNER_IMAGE = require('../../../../assets/services/home-lifestyle.webp');
 
-type ServiceIconName = React.ComponentProps<typeof Ionicons>['name'];
-
-const getCategoryIcon = (name: string): ServiceIconName => {
+function getCategoryPhoto(name: string) {
   const lower = name.toLowerCase();
-  if (lower.includes('clean')) return 'sparkles';
-  if (lower.includes('handy') || lower.includes('repair') || lower.includes('carpent')) {
-    return 'construct-outline';
+  if (lower.includes('clean')) return SERVICE_CLEANING_IMAGE;
+  if (lower.includes('handy') || lower.includes('repair') || lower.includes('maint')) {
+    return SERVICE_HANDYMAN_IMAGE;
   }
-  if (lower.includes('errand')) return 'bag-handle-outline';
-  if (lower.includes('emerg')) return 'medkit-outline';
-  return 'briefcase-outline';
-};
+  if (lower.includes('errand')) return SERVICE_ERRANDS_IMAGE;
+  if (lower.includes('instant') || lower.includes('emerg') || lower.includes('help')) {
+    return SERVICE_INSTANT_HELP_IMAGE;
+  }
+  if (lower.includes('ac') || lower.includes('appliance')) {
+    return SERVICE_AC_APPLIANCE_IMAGE;
+  }
+  return SERVICE_HANDYMAN_IMAGE;
+}
 
 export default function CustomerHomeScreen() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -112,18 +120,6 @@ export default function CustomerHomeScreen() {
       setIsBottomNavVisible(scrollDifference < 0);
       lastScrollY.current = scrollY;
     }
-  };
-  const scrollToServices = () => {
-    scrollViewRef.current?.scrollTo({
-      y: Math.max(
-        0,
-        mainContentY.current +
-          servicesY.current -
-          stickySearchHeight.current -
-          8
-      ),
-      animated: true,
-    });
   };
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
@@ -536,7 +532,7 @@ export default function CustomerHomeScreen() {
             }}
           >
             <Text style={styles.sectionTitle}>
-              {isSearching ? 'Search results' : 'Services'}
+              {isSearching ? 'Search results' : 'What do you need help with?'}
             </Text>
           </View>
 
@@ -597,23 +593,226 @@ export default function CustomerHomeScreen() {
               </Pressable>
             </View>
           ) : (
-            <View style={styles.servicesGrid}>
-              {filteredCategories.map((category) => (
-                <ServiceCard
-                  key={category.id}
-                  title={category.name}
-                  icon={getCategoryIcon(category.name)}
-                  imageUrl={category.imageUrl}
-                  onPress={() => setSelectedCategory(category)}
-                />
-              ))}
+            <View style={{ gap: 10 }}>
+              {(() => {
+                const heroCategory = filteredCategories.find((c) =>
+                  c.name.toLowerCase().includes('clean')
+                );
+                const middleCategories = filteredCategories
+                  .filter((c) => {
+                    const lower = c.name.toLowerCase();
+                    return (
+                      lower.includes('handy') ||
+                      lower.includes('repair') ||
+                      lower.includes('maint') ||
+                      lower.includes('errand')
+                    );
+                  })
+                  .sort((a, b) => {
+                    const aErrand = a.name.toLowerCase().includes('errand') ? 1 : 0;
+                    const bErrand = b.name.toLowerCase().includes('errand') ? 1 : 0;
+                    return aErrand - bErrand;
+                  });
+                const compactCategories = filteredCategories.filter((c) => {
+                  const lower = c.name.toLowerCase();
+                  return (
+                    lower.includes('instant') ||
+                    lower.includes('emerg') ||
+                    lower.includes('ac') ||
+                    lower.includes('appliance')
+                  );
+                });
+                const usedIds = new Set([
+                  ...(heroCategory ? [heroCategory.id] : []),
+                  ...middleCategories.map((c) => c.id),
+                  ...compactCategories.map((c) => c.id),
+                ]);
+                const otherCategories = filteredCategories.filter(
+                  (c) => !usedIds.has(c.id)
+                );
+
+                const renderPhotoCard = (
+                  category: ServiceCategory,
+                  height: number,
+                  isHero = false
+                ) => (
+                  <Pressable
+                    key={category.id}
+                    onPress={() => setSelectedCategory(category)}
+                    accessibilityRole="button"
+                    accessibilityLabel={category.name}
+                    style={({ pressed }) => [
+                      {
+                        flex: isHero ? undefined : 1,
+                        aspectRatio: isHero ? 2 : 1.4,
+                        borderRadius: 14,
+                        overflow: 'hidden',
+                        position: 'relative',
+                        backgroundColor: '#151629',
+                      },
+                      pressed && { opacity: 0.92 },
+                    ]}
+                  >
+                    <CatalogServiceImage
+                      imageUrl={category.imageUrl}
+                      style={{ width: '100%', height: '100%' }}
+                      fallback={
+                        <Image
+                          source={getCategoryPhoto(category.name)}
+                          style={{ width: '100%', height: '100%' }}
+                          resizeMode="cover"
+                        />
+                      }
+                    />
+                    <View
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        right: 0,
+                        bottom: 0,
+                        left: 0,
+                        backgroundColor: 'rgba(21, 22, 41, 0.38)',
+                        flexDirection: 'row',
+                        alignItems: 'flex-end',
+                        justifyContent: 'space-between',
+                        padding: 12,
+                      }}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text
+                          style={{
+                            color: '#FFFFFF',
+                            fontSize: isHero ? 22 : 14,
+                            fontWeight: '700',
+                          }}
+                          numberOfLines={2}
+                        >
+                          {category.name}
+                        </Text>
+                        {isHero ? (
+                          <Text
+                            style={{
+                              color: 'rgba(255, 255, 255, 0.85)',
+                              fontSize: 12,
+                              marginTop: 2,
+                            }}
+                          >
+                            Explore service
+                          </Text>
+                        ) : null}
+                      </View>
+                      <View
+                        style={{
+                          width: 28,
+                          height: 28,
+                          borderRadius: 14,
+                          backgroundColor: '#FFC619',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Ionicons name="arrow-forward" size={14} color="#151629" />
+                      </View>
+                    </View>
+                  </Pressable>
+                );
+
+                return (
+                  <>
+                    {heroCategory ? renderPhotoCard(heroCategory, 150, true) : null}
+                    {middleCategories.length > 0 ? (
+                      <View style={{ flexDirection: 'row', gap: 10 }}>
+                        {middleCategories.map((c) => renderPhotoCard(c, 115))}
+                      </View>
+                    ) : null}
+                    {compactCategories.length > 0 ? (
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                        {compactCategories.map((c) => (
+                          <Pressable
+                            key={c.id}
+                            onPress={() => setSelectedCategory(c)}
+                            accessibilityRole="button"
+                            accessibilityLabel={c.name}
+                            style={({ pressed }) => [
+                              {
+                                width: '48.5%',
+                                borderRadius: 14,
+                                overflow: 'hidden',
+                                backgroundColor: '#FFFFFF',
+                                borderWidth: 1,
+                                borderColor: '#E5E7EB',
+                              },
+                              pressed && { opacity: 0.92 },
+                            ]}
+                          >
+                            <View style={{ height: 80, overflow: 'hidden', position: 'relative' }}>
+                              <CatalogServiceImage
+                                imageUrl={c.imageUrl}
+                                style={{
+                                  position: 'absolute',
+                                  top: 0,
+                                  left: 0,
+                                  right: 0,
+                                  width: '100%',
+                                  height: 100,
+                                }}
+                                fallback={
+                                  <Image
+                                    source={getCategoryPhoto(c.name)}
+                                    style={{
+                                      position: 'absolute',
+                                      top: 0,
+                                      left: 0,
+                                      right: 0,
+                                      width: '100%',
+                                      height: 100,
+                                    }}
+                                    resizeMode="cover"
+                                  />
+                                }
+                              />
+                            </View>
+                            <View
+                              style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                paddingHorizontal: 10,
+                                paddingVertical: 8,
+                              }}
+                            >
+                              <Text
+                                style={{
+                                  color: '#151629',
+                                  fontSize: 13,
+                                  fontWeight: '700',
+                                  flex: 1,
+                                }}
+                                numberOfLines={1}
+                              >
+                                {c.name}
+                              </Text>
+                              <Ionicons name="chevron-forward" size={16} color="#151629" />
+                            </View>
+                          </Pressable>
+                        ))}
+                      </View>
+                    ) : null}
+                    {otherCategories.length > 0 ? (
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                        {otherCategories.map((c) => renderPhotoCard(c, 115))}
+                      </View>
+                    ) : null}
+                  </>
+                );
+              })()}
             </View>
           )}
 
           {!isSearching && categories.length > 0 && (
             <>
               <View style={styles.sectionBlock}>
-                <Text style={styles.sectionHeaderTitle}>In the Spotlight</Text>
+                <Text style={styles.sectionHeaderTitle}>Featured services</Text>
                 {(() => {
                   const spotlightCategory =
                     categories.find((c) => c.name.toLowerCase().includes('clean')) ??
@@ -622,6 +821,7 @@ export default function CustomerHomeScreen() {
                     <Pressable
                       style={({ pressed }) => [
                         styles.spotlightCard,
+                        { aspectRatio: 16 / 10, height: undefined },
                         pressed && styles.spotlightCardPressed,
                       ]}
                       onPress={() => setSelectedCategory(spotlightCategory)}
@@ -633,18 +833,22 @@ export default function CustomerHomeScreen() {
                         style={styles.spotlightBgImage}
                         resizeMode="cover"
                       />
-                      <View style={styles.spotlightOverlay} />
+                      <View
+                        style={[
+                          styles.spotlightOverlay,
+                          { backgroundColor: 'rgba(0, 0, 0, 0.35)' },
+                        ]}
+                      />
                       <View style={styles.spotlightContent}>
-                        <View style={styles.spotlightBrand}>
-                          <Text style={styles.spotlightBrandText}>MyDosth</Text>
-                        </View>
                         <Text style={styles.spotlightTitle}>Deep Cleaning</Text>
                         <Text style={styles.spotlightDesc} numberOfLines={2}>
                           {spotlightCategory.description ||
                             `Verified helpers starting at ₹${spotlightCategory.startingHourlyRate}/hr.`}
                         </Text>
-                        <View style={styles.spotlightCta}>
-                          <Text style={styles.spotlightCtaText}>Explore Service</Text>
+                        <View style={[styles.spotlightCta, { backgroundColor: '#FFC619' }]}>
+                          <Text style={[styles.spotlightCtaText, { color: '#151629' }]}>
+                            Explore Service
+                          </Text>
                         </View>
                       </View>
                     </Pressable>
@@ -652,28 +856,59 @@ export default function CustomerHomeScreen() {
                 })()}
               </View>
 
-              <Pressable
-                onPress={scrollToServices}
-                accessibilityRole="button"
-                accessibilityLabel="Book a Service"
-                style={({ pressed }) => [
-                  {
-                    marginTop: 16,
+              <View style={styles.sectionBlock}>
+                <Text style={styles.sectionHeaderTitle}>Offers & highlights</Text>
+                <View
+                  style={{
+                    marginTop: 8,
                     marginBottom: 0,
-                    borderRadius: 18,
+                    borderRadius: 16,
                     overflow: 'hidden',
                     width: '100%',
-                    aspectRatio: 2 / 3,
-                  },
-                  pressed && { opacity: 0.92 },
-                ]}
-              >
-                <Image
-                  source={MYDOSTH_HOME_BANNER_IMAGE}
-                  style={{ width: '100%', height: '100%' }}
-                  resizeMode="contain"
-                />
-              </Pressable>
+                    aspectRatio: 16 / 10,
+                    position: 'relative',
+                    backgroundColor: '#151629',
+                  }}
+                >
+                  <Image
+                    source={MYDOSTH_HOME_BANNER_IMAGE}
+                    style={{ width: '100%', height: '100%' }}
+                    resizeMode="cover"
+                  />
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      right: 0,
+                      bottom: 0,
+                      left: 0,
+                      backgroundColor: 'rgba(21, 22, 41, 0.42)',
+                      justifyContent: 'flex-end',
+                      padding: 16,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: '#FFFFFF',
+                        fontSize: 20,
+                        fontWeight: '800',
+                        marginBottom: 4,
+                      }}
+                    >
+                      Elevating everyday living
+                    </Text>
+                    <Text
+                      style={{
+                        color: 'rgba(255, 255, 255, 0.9)',
+                        fontSize: 13,
+                        lineHeight: 18,
+                      }}
+                    >
+                      Trusted helpers for a cleaner, safer and happier home.
+                    </Text>
+                  </View>
+                </View>
+              </View>
             </>
           )}
         </BlurTargetView>

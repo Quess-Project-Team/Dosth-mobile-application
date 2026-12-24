@@ -58,11 +58,11 @@ export default function NoHelperScreen() {
             <View style={styles.outerCircle}>
               <View style={styles.middleCircle}>
                 <View style={styles.innerCircle}>
-                  <Ionicons name="search-outline" size={38} color="#392276" />
+                  <Ionicons name="search-outline" size={38} color="#151629" />
                 </View>
               </View>
               <View style={styles.unavailableIcon}>
-                <Ionicons name="close" size={18} color="#FFFFFF" />
+                <Ionicons name="close" size={18} color="#C62828" />
               </View>
             </View>
           </View>
@@ -75,10 +75,11 @@ export default function NoHelperScreen() {
           </Text>
 
           <View style={styles.paymentStatus}>
-            <Ionicons name="shield-checkmark-outline" size={16} color="#392276" />
+            <Ionicons name="shield-checkmark-outline" size={16} color="#151629" />
             <Text style={styles.paymentText}>
-              {params.service || 'Service'} · {params.estimatedHours || '2'} hrs · ₹
-              {params.estimatedTotal || '0'}
+              {params.service || 'Service'}
+              {params.estimatedHours ? ` · ${params.estimatedHours} hrs` : ''}
+              {params.estimatedTotal ? ` · Est. ₹${params.estimatedTotal}` : ''}
             </Text>
           </View>
         </View>

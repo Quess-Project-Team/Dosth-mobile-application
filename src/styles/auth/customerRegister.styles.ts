@@ -2,47 +2,49 @@ import { StyleSheet } from 'react-native';
 
 import {
     COLORS,
+    CUSTOMER_AUTH_COLORS,
     SPACING,
     FONT_SIZE,
     FONT_WEIGHT,
 } from '../../constants/theme';
 export const styles = StyleSheet.create({
     headerExtension: {
-        height: 20,
-        backgroundColor: '#392276',
+        height: 0,
+        backgroundColor: CUSTOMER_AUTH_COLORS.white,
     },
     formPanel: {
         flexGrow: 1,
-        backgroundColor: '#F8F6FC',
-        borderTopLeftRadius: 28,
-        borderTopRightRadius: 28,
-        paddingHorizontal: 20,
+        backgroundColor: CUSTOMER_AUTH_COLORS.white,
+        borderTopLeftRadius: 0,
+        borderTopRightRadius: 0,
+        paddingHorizontal: 16,
         paddingTop: 16,
         paddingBottom: 24,
-        marginTop: -20,
+        marginTop: 0,
     },
     registerInput: {
-        backgroundColor: '#FFFFFF',
-        borderColor: '#DDD6FE',
+        backgroundColor: CUSTOMER_AUTH_COLORS.paleGray,
+        borderColor: '#E2E4EC',
         borderWidth: 1,
-        borderRadius: 10,
+        borderRadius: 12,
     },
     mobileInput: {
         minHeight: 50,
+        backgroundColor: CUSTOMER_AUTH_COLORS.paleGray,
         borderWidth: 1,
-        borderColor: '#DDD6FE',
-        borderRadius: 10,
+        borderColor: '#E2E4EC',
+        borderRadius: 12,
         paddingHorizontal: 14,
         fontSize: 15,
-        color: '#252034',
+        color: CUSTOMER_AUTH_COLORS.navy,
     },
     registerButton: {
-        backgroundColor: '#392276',
-        borderRadius: 10,
+        backgroundColor: CUSTOMER_AUTH_COLORS.primaryYellow,
+        borderRadius: 12,
     },
     safeArea: {
         flex: 1,
-        backgroundColor: '#392276',
+        backgroundColor: CUSTOMER_AUTH_COLORS.white,
     },
 
     keyboardView: {

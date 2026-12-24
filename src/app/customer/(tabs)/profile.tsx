@@ -453,16 +453,16 @@ export default function CustomerProfileScreen() {
                 <Ionicons
                   name="person-outline"
                   size={32}
-                  color="#6D4DB3"
+                  color="#151629"
                 />
               )}
             </View>
 
             <View style={localStyles.cameraBadge}>
               {isUploadingPicture ? (
-                <ActivityIndicator size="small" color={COLORS.white} />
+                <ActivityIndicator size="small" color="#151629" />
               ) : (
-                <Ionicons name="camera" size={16} color={COLORS.white} />
+                <Ionicons name="camera" size={16} color="#151629" />
               )}
             </View>
           </Pressable>
@@ -606,7 +606,7 @@ export default function CustomerProfileScreen() {
         <View style={styles.detailsCard}>
           <View style={styles.detailRow}>
             <View style={styles.detailIcon}>
-              <Ionicons name="person-outline" size={20} color="#6D4DB3" />
+              <Ionicons name="person-outline" size={20} color="#151629" />
             </View>
 
             <View style={styles.detailContent}>
@@ -619,7 +619,7 @@ export default function CustomerProfileScreen() {
 
           <View style={styles.detailRow}>
             <View style={styles.detailIcon}>
-              <Ionicons name="call-outline" size={20} color="#6D4DB3" />
+              <Ionicons name="call-outline" size={20} color="#151629" />
             </View>
 
             <View style={styles.detailContent}>
@@ -634,7 +634,7 @@ export default function CustomerProfileScreen() {
 
               <View style={styles.detailRow}>
                 <View style={styles.detailIcon}>
-                  <Ionicons name="mail-outline" size={20} color="#6D4DB3" />
+                  <Ionicons name="mail-outline" size={20} color="#151629" />
                 </View>
 
                 <View style={styles.detailContent}>
@@ -652,7 +652,7 @@ export default function CustomerProfileScreen() {
               <Ionicons
                 name="shield-checkmark-outline"
                 size={20}
-                color="#6D4DB3"
+                color="#151629"
               />
             </View>
 
@@ -731,7 +731,7 @@ const localStyles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#FFC619',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
@@ -844,14 +844,14 @@ const localStyles = StyleSheet.create({
   },
 
   saveBtn: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#FFC619',
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
     borderRadius: BORDER_RADIUS.sm,
   },
 
   saveText: {
-    color: COLORS.white,
+    color: '#151629',
     fontWeight: '600',
   },
 
@@ -866,7 +866,7 @@ const localStyles = StyleSheet.create({
   },
 
   legalLink: {
-    color: COLORS.primary,
+    color: '#151629',
     fontSize: 13,
     fontWeight: '600',
   },

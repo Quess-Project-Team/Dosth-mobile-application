@@ -27,12 +27,12 @@ function getStatusColors(status: string): { bg: string; text: string } {
   switch (status) {
     case 'PAID':
     case 'COMPLETED':
-      return { bg: '#DCFCE7', text: '#166534' };
+      return { bg: '#E6F4F1', text: '#0C7D68' };
     case 'CANCELLED':
     case 'NO_HELPER':
-      return { bg: '#FEE2E2', text: '#991B1B' };
+      return { bg: '#FCE8E8', text: '#C62828' };
     default:
-      return { bg: '#FEF3C7', text: '#92400E' };
+      return { bg: '#FFF8DF', text: '#92400E' };
   }
 }
 
@@ -172,8 +172,14 @@ export default function CustomerActivityScreen() {
       >
         <View style={localStyles.headerRow}>
           <Text style={styles.headerTitle}>Activity</Text>
-          <Pressable onPress={() => void loadBookings()} hitSlop={8}>
-            <Ionicons name="refresh" size={20} color={COLORS.primary} />
+          <Pressable
+            style={localStyles.refreshBtn}
+            onPress={() => void loadBookings()}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Refresh bookings"
+          >
+            <Ionicons name="refresh" size={20} color="#151629" />
           </Pressable>
         </View>
 
@@ -203,7 +209,7 @@ export default function CustomerActivityScreen() {
 
         {isLoading ? (
           <View style={styles.emptyState}>
-            <ActivityIndicator size="large" color={COLORS.primary} />
+            <ActivityIndicator size="large" color="#151629" />
             <Text style={styles.emptyDescription}>Loading bookings...</Text>
           </View>
         ) : errorMessage ? (
@@ -216,7 +222,7 @@ export default function CustomerActivityScreen() {
         ) : bookings.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.iconContainer}>
-              <Ionicons name="time-outline" size={28} color="#6D4DB3" />
+              <Ionicons name="time-outline" size={28} color="#151629" />
             </View>
             <Text style={styles.emptyTitle}>
               {isActive ? 'No active bookings' : 'No past bookings'}
@@ -305,17 +311,28 @@ const localStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginBottom: SPACING.lg,
+  },
+  refreshBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#F1F2F6',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   rebookBtn: {
     marginTop: SPACING.sm,
     alignSelf: 'flex-start',
-    paddingHorizontal: SPACING.sm,
+    paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: COLORS.primaryMuted,
+    borderRadius: 999,
+    backgroundColor: '#FFF2C2',
+    borderWidth: 1,
+    borderColor: '#FFE082',
   },
   rebookBtnText: {
-    color: COLORS.primary,
+    color: '#151629',
     fontSize: 12,
     fontWeight: '700',
   },

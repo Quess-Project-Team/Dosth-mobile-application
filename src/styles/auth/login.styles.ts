@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import {
     COLORS,
+    CUSTOMER_AUTH_COLORS,
     SPACING,
     FONT_SIZE,
     FONT_WEIGHT,
@@ -67,6 +68,89 @@ export const styles = StyleSheet.create({
 
     formContent: {
         width: '100%',
+    },
+    customerHero: {
+        height: 248,
+        position: 'relative',
+        backgroundColor: CUSTOMER_AUTH_COLORS.navy,
+    },
+    customerHeroImage: {
+        width: '100%',
+        height: '100%',
+    },
+    customerHeroOverlay: {
+        position: 'absolute',
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        backgroundColor: 'rgba(21, 22, 41, 0.45)',
+        justifyContent: 'space-between',
+        paddingHorizontal: 22,
+        paddingTop: 22,
+        paddingBottom: 22,
+    },
+    customerBrand: {
+        fontSize: 20,
+        fontWeight: '800',
+        color: CUSTOMER_AUTH_COLORS.white,
+    },
+    customerHeadline: {
+        fontSize: 26,
+        fontWeight: '800',
+        color: CUSTOMER_AUTH_COLORS.white,
+    },
+    customerSubheadline: {
+        fontSize: 13,
+        color: 'rgba(255, 255, 255, 0.9)',
+        marginTop: 4,
+    },
+    customerFormPanel: {
+        flexGrow: 1,
+        backgroundColor: CUSTOMER_AUTH_COLORS.white,
+        borderTopLeftRadius: 0,
+        borderTopRightRadius: 0,
+        marginTop: 0,
+        paddingTop: 18,
+        justifyContent: 'space-between',
+    },
+    customerRoleContainer: {
+        backgroundColor: CUSTOMER_AUTH_COLORS.paleGray,
+    },
+    customerSelectedRole: {
+        backgroundColor: CUSTOMER_AUTH_COLORS.primaryYellowLight,
+        borderWidth: 0,
+        shadowOpacity: 0,
+        elevation: 0,
+    },
+    customerSelectedRoleText: {
+        color: CUSTOMER_AUTH_COLORS.navy,
+    },
+    customerInput: {
+        backgroundColor: CUSTOMER_AUTH_COLORS.paleGray,
+        borderColor: '#E2E4EC',
+        borderRadius: 12,
+    },
+    customerLoginButton: {
+        backgroundColor: CUSTOMER_AUTH_COLORS.primaryYellow,
+        borderRadius: 12,
+    },
+    customerLoginButtonText: {
+        color: CUSTOMER_AUTH_COLORS.navy,
+        fontWeight: '700',
+    },
+    customerCreateButton: {
+        backgroundColor: CUSTOMER_AUTH_COLORS.white,
+        borderColor: '#E2E4EC',
+        borderRadius: 12,
+    },
+    customerCreateButtonText: {
+        color: CUSTOMER_AUTH_COLORS.navy,
+        fontWeight: '700',
+    },
+    customerForgotPasswordText: {
+        color: CUSTOMER_AUTH_COLORS.navy,
+        fontWeight: '600',
     },
 
     // Customer / Helper role selector

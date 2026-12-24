@@ -11,12 +11,12 @@ import {
 export const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     screen: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     // MAP BACKGROUND
@@ -27,9 +27,10 @@ export const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',
+        backgroundColor: '#F7F8FC',
         borderTopWidth: 1,
         borderBottomWidth: 1,
-        borderColor: '#CBBBEA',
+        borderColor: '#E2E4EC',
     },
 
     verticalGridLine: {
@@ -37,7 +38,7 @@ export const styles = StyleSheet.create({
         top: 0,
         bottom: 0,
         width: 1,
-        backgroundColor: '#E8E0F4',
+        backgroundColor: '#E2E4EC',
     },
 
     horizontalGridLine: {
@@ -45,28 +46,28 @@ export const styles = StyleSheet.create({
         left: 0,
         right: 0,
         height: 1,
-        backgroundColor: '#E8E0F4',
+        backgroundColor: '#E2E4EC',
     },
 
     // RADAR SEARCH CIRCLES
 
     outerRing: {
         borderWidth: 1.5,
-        borderColor: '#C5B5E3',
+        borderColor: '#D6EFE9',
         alignItems: 'center',
         justifyContent: 'center',
     },
 
     middleRing: {
         borderWidth: 1.5,
-        borderColor: '#9F86D2',
+        borderColor: '#99D5C9',
         alignItems: 'center',
         justifyContent: 'center',
     },
 
     innerRing: {
         borderWidth: 1.5,
-        borderColor: '#6D4DB3',
+        borderColor: '#0C7D68',
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -78,7 +79,7 @@ export const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: '#FFFFFF',
-        borderColor: '#CBBBEA',
+        borderColor: '#0C7D68',
         borderWidth: 1,
         elevation: 3,
     },
@@ -87,7 +88,7 @@ export const styles = StyleSheet.create({
         width: 13,
         height: 13,
         borderRadius: 7,
-        backgroundColor: '#6D4DB3',
+        backgroundColor: '#0C7D68',
     },
 
     helperDotOne: {
@@ -169,7 +170,7 @@ export const styles = StyleSheet.create({
     progressTrack: {
         height: 6,
         width: '100%',
-        backgroundColor: '#EEE8FA',
+        backgroundColor: '#E6F4F1',
         borderRadius: BORDER_RADIUS.full,
         overflow: 'hidden',
         marginBottom: SPACING.sm,
@@ -178,7 +179,7 @@ export const styles = StyleSheet.create({
     progressFill: {
         width: '40%',
         height: '100%',
-        backgroundColor: '#6D4DB3',
+        backgroundColor: '#0C7D68',
         borderRadius: BORDER_RADIUS.full,
     },
 
@@ -201,7 +202,7 @@ export const styles = StyleSheet.create({
 
     bookingCard: {
         backgroundColor: '#FFFFFF',
-        borderColor: '#CBBBEA',
+        borderColor: '#E2E4EC',
         borderWidth: 1,
         borderRadius: BORDER_RADIUS.md,
         paddingHorizontal: SPACING.md,
@@ -212,7 +213,7 @@ export const styles = StyleSheet.create({
     bookingTitle: {
         fontSize: 14,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
         marginBottom: 3,
     },
 

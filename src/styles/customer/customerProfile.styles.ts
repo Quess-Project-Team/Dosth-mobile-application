@@ -10,7 +10,7 @@ import {
 export const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#FFFFFF',
   },
 
   scrollView: {
@@ -26,59 +26,59 @@ export const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 26,
     fontWeight: FONT_WEIGHT.extrabold,
-    color: COLORS.text,
+    color: '#151629',
     marginBottom: SPACING.lg,
   },
 
   profileCard: {
-  backgroundColor: '#FFFFFF',
-  borderWidth: 1,
-  borderColor: '#CBBBEA',
-  borderRadius: BORDER_RADIUS.lg,
-  padding: SPACING.lg,
-  alignItems: 'center',
-  marginBottom: SPACING.xl,
-},
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E4EC',
+    borderRadius: 16,
+    padding: SPACING.lg,
+    alignItems: 'center',
+    marginBottom: SPACING.xl,
+  },
 
   avatar: {
     width: 72,
     height: 72,
     borderRadius: BORDER_RADIUS.full,
-    backgroundColor: '#EEE8FA',
+    backgroundColor: '#F1F2F6',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.md,
   },
 
- customerName: {
-  fontSize: FONT_SIZE.lg,
-  fontWeight: FONT_WEIGHT.bold,
-  color: '#392276',
-  textAlign: 'center',
-},
+  customerName: {
+    fontSize: FONT_SIZE.lg,
+    fontWeight: FONT_WEIGHT.bold,
+    color: '#151629',
+    textAlign: 'center',
+  },
 
   customerPhone: {
-  fontSize: FONT_SIZE.sm,
-  color: '#6D4DB3',
-  marginTop: SPACING.xs,
-  textAlign: 'center',
-},
+    fontSize: FONT_SIZE.sm,
+    color: '#5F667A',
+    marginTop: SPACING.xs,
+    textAlign: 'center',
+  },
 
   sectionTitle: {
     fontSize: 17,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.text,
+    color: '#151629',
     marginBottom: SPACING.md,
   },
 
   detailsCard: {
-  backgroundColor: '#FFFFFF',
-  borderRadius: BORDER_RADIUS.lg,
-  borderWidth: 1.5,
-  borderColor: '#CBBBEA',
-  paddingHorizontal: SPACING.md,
-  marginBottom: SPACING.lg,
-},
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E4EC',
+    paddingHorizontal: SPACING.md,
+    marginBottom: SPACING.lg,
+  },
 
   detailRow: {
     flexDirection: 'row',
@@ -87,14 +87,14 @@ export const styles = StyleSheet.create({
   },
 
   detailIcon: {
-  width: 40,
-  height: 40,
-  borderRadius: BORDER_RADIUS.md,
-  backgroundColor: '#EEE8FA',
-  alignItems: 'center',
-  justifyContent: 'center',
-  marginRight: SPACING.md,
-},
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#F1F2F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: SPACING.md,
+  },
 
   detailContent: {
     flex: 1,
@@ -109,7 +109,7 @@ export const styles = StyleSheet.create({
   detailValue: {
     fontSize: 15,
     fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.text,
+    color: '#151629',
   },
 
   rowDivider: {
@@ -124,16 +124,16 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: SPACING.sm,
-    backgroundColor: COLORS.errorLight,
+    backgroundColor: '#FCEFEB',
     borderWidth: 1,
-    borderColor: '#FECACA',
+    borderColor: '#F7D7D0',
     borderRadius: BORDER_RADIUS.md,
   },
 
   logoutText: {
     fontSize: 15,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.error,
+    color: '#C62828',
   },
 
   disabledButton: {

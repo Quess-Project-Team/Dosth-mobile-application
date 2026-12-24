@@ -190,12 +190,12 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#201A2E',
+    color: '#151629',
   },
 
   subtitle: {
     fontSize: 13,
-    color: '#6B6577',
+    color: '#5F667A',
     marginTop: -6,
   },
 
@@ -221,20 +221,20 @@ const styles = StyleSheet.create({
   priceLabel: {
     fontSize: 14,
     lineHeight: 21,
-    color: '#5F596C',
+    color: '#5F667A',
   },
 
   description: {
     fontSize: 12,
     lineHeight: 18,
-    color: '#746E80',
+    color: '#5F667A',
   },
 
   priceAmount: {
     fontSize: 14,
     lineHeight: 21,
     fontWeight: '600',
-    color: '#201A2E',
+    color: '#151629',
     textAlign: 'right',
     flexShrink: 1,
     fontVariant: ['tabular-nums'],
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
 
   divider: {
     height: 1,
-    backgroundColor: '#ECE9F1',
+    backgroundColor: '#E2E4EC',
     marginVertical: 2,
   },
 
@@ -258,14 +258,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 28,
     fontWeight: '700',
-    color: '#201A2E',
+    color: '#151629',
   },
 
   totalAmount: {
     fontSize: 22,
     lineHeight: 28,
     fontWeight: '800',
-    color: '#392276',
+    color: '#151629',
   },
 
   savingsContainer: {

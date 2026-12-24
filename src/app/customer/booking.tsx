@@ -915,12 +915,12 @@ export default function CustomerBookingScreen() {
 
       <View style={styles.header}>
         <Pressable
-          style={styles.backButton}
+          style={[styles.backButton, { backgroundColor: '#F1F2F6', borderRadius: 20 }]}
           onPress={handleSafeBack}
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={24} color="#392276" />
+          <Ionicons name="chevron-back" size={22} color="#151629" />
         </Pressable>
 
         <Text style={styles.headerTitle}>{categoryName}</Text>
@@ -1225,7 +1225,10 @@ export default function CustomerBookingScreen() {
           ) : null}
 
           <TextInput
-            style={localStyles.instructionsInput}
+            style={[
+              localStyles.instructionsInput,
+              { backgroundColor: '#F1F2F6', borderColor: '#E2E4EC', borderRadius: 12 },
+            ]}
             value={bookingInstructions}
             onChangeText={setBookingInstructions}
             placeholder="Optional instructions for helper"
@@ -1363,7 +1366,12 @@ export default function CustomerBookingScreen() {
             (bookingType === 'SCHEDULE' &&
               (!scheduledDate.trim() || !scheduledTime.trim()))
           }
-          style={styles.confirmButton}
+          textColor="#151629"
+          style={{
+            ...styles.confirmButton,
+            backgroundColor: '#FFC619',
+            borderRadius: 12,
+          }}
         />
       </View>
 

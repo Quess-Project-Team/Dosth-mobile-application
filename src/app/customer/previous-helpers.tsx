@@ -405,14 +405,14 @@ export default function PreviousHelpersScreen() {
             >
               <Ionicons
                 name="chevron-back"
-                size={23}
-                color="#392276"
+                size={22}
+                color="#151629"
               />
             </Pressable>
 
             <View style={styles.headingText}>
               <Text style={styles.title}>
-                Previous Helpers
+                Rebook a Helper
               </Text>
 
               <Text style={styles.subtitle}>
@@ -458,7 +458,7 @@ export default function PreviousHelpersScreen() {
 
           {isLoading ? (
             <View style={styles.stateBox}>
-              <ActivityIndicator size="large" color="#392276" />
+              <ActivityIndicator size="large" color="#151629" />
               <Text style={styles.emptyDescription}>
                 Loading previous helpers...
               </Text>
@@ -490,7 +490,7 @@ export default function PreviousHelpersScreen() {
               <Ionicons
                 name="people-outline"
                 size={48}
-                color="#A78BCE"
+                color="#94A3B8"
               />
 
               <Text style={styles.emptyTitle}>
@@ -571,7 +571,7 @@ export default function PreviousHelpersScreen() {
                       borderRadius: 14,
                       padding: 14,
                       borderWidth: 1,
-                      borderColor: '#E8E0F5',
+                      borderColor: '#E2E4EC',
                       gap: 10,
                     }}
                   >
@@ -593,17 +593,17 @@ export default function PreviousHelpersScreen() {
                             width: 48,
                             height: 48,
                             borderRadius: 24,
-                            backgroundColor: '#EDE9FE',
+                            backgroundColor: '#F1F2F6',
                             alignItems: 'center',
                             justifyContent: 'center',
                           }}
                         >
-                          <Ionicons name="person" size={22} color="#392276" />
+                          <Ionicons name="person" size={22} color="#151629" />
                         </View>
                       )}
 
                       <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 16, fontWeight: '700', color: '#1F1635' }}>
+                        <Text style={{ fontSize: 16, fontWeight: '700', color: '#151629' }}>
                           {helper.fullName}
                         </Text>
                         <Text style={{ fontSize: 13, color: '#6B7280' }}>
@@ -616,7 +616,7 @@ export default function PreviousHelpersScreen() {
                           style={{
                             fontSize: 12,
                             fontWeight: '600',
-                            color: canBook ? '#15803D' : '#6B7280',
+                            color: canBook ? '#0C7D68' : '#C62828',
                             marginTop: 2,
                           }}
                         >
@@ -645,7 +645,7 @@ export default function PreviousHelpersScreen() {
                       accessibilityState={{ disabled: !canBook }}
                     >
                       <Text style={styles.exploreButtonText}>
-                        {canBook ? 'Book Again' : 'Unavailable'}
+                        {canBook ? 'Rebook Helper' : 'Unavailable'}
                       </Text>
                     </Pressable>
                   </View>

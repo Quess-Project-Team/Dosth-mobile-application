@@ -8,6 +8,7 @@ import {
 
 import { HELPER_COLORS as COLORS } from '../../constants/helperTheme';
 import {
+  CUSTOMER_AUTH_COLORS,
   FONT_SIZE,
   FONT_WEIGHT,
   SPACING,
@@ -24,13 +25,16 @@ interface AppBottomNavigationProps {
   items: NavigationItem[];
   activeKey: string;
   onTabPress: (key: string) => void;
+  variant?: 'customer' | 'helper';
 }
 
 export default function AppBottomNavigation({
   items,
   activeKey,
   onTabPress,
+  variant = 'helper',
 }: AppBottomNavigationProps) {
+  const isCustomer = variant === 'customer';
   return (
     <View style={styles.container}>
       {items.map((item) => {
@@ -46,7 +50,15 @@ export default function AppBottomNavigation({
             style={styles.tab}
           >
             {item.icon && (
-              <View style={[styles.iconContainer, isActive && styles.activeIconContainer]}>
+              <View
+                style={[
+                  styles.iconContainer,
+                  isActive &&
+                    (isCustomer
+                      ? styles.customerActiveIconContainer
+                      : styles.activeIconContainer),
+                ]}
+              >
                 {item.icon}
               </View>
             )}
@@ -82,6 +94,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: SPACING.xxs,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  activeTab: {
+    backgroundColor: CUSTOMER_AUTH_COLORS.primaryYellowLight,
   },
   iconContainer: {
     alignItems: 'center',
@@ -93,13 +110,16 @@ const styles = StyleSheet.create({
   activeIconContainer: {
     backgroundColor: COLORS.accent,
   },
+  customerActiveIconContainer: {
+    backgroundColor: CUSTOMER_AUTH_COLORS.primaryYellowLight,
+  },
   label: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.xs,
     fontWeight: FONT_WEIGHT.medium,
   },
   activeLabel: {
-    color: COLORS.primary,
+    color: CUSTOMER_AUTH_COLORS.navy,
     fontWeight: FONT_WEIGHT.bold,
   },
 });

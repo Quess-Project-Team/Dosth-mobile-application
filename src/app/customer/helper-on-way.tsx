@@ -225,7 +225,7 @@ export default function HelperOnWayScreen() {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={localStyles.center}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
+          <ActivityIndicator size="large" color="#151629" />
           <Text style={localStyles.loadingText}>Loading helper tracking...</Text>
         </View>
       </SafeAreaView>
@@ -237,16 +237,33 @@ export default function HelperOnWayScreen() {
       <StatusBar style="dark" />
 
       <View style={styles.screen}>
-        <CustomerLiveTrackingMap
-          height={mapHeight}
-          customerLocation={booking && Number.isFinite(booking.latitude) && Number.isFinite(booking.longitude)
-            ? { latitude: booking.latitude, longitude: booking.longitude }
-            : null}
-          helperLocation={tracking?.helperLatitude != null && tracking.helperLongitude != null
-            && Number.isFinite(tracking.helperLatitude) && Number.isFinite(tracking.helperLongitude)
-            ? { latitude: tracking.helperLatitude, longitude: tracking.helperLongitude }
-            : null}
-        />
+        <View style={{ position: 'relative' }}>
+          <CustomerLiveTrackingMap
+            height={mapHeight}
+            customerLocation={booking && Number.isFinite(booking.latitude) && Number.isFinite(booking.longitude)
+              ? { latitude: booking.latitude, longitude: booking.longitude }
+              : null}
+            helperLocation={tracking?.helperLatitude != null && tracking.helperLongitude != null
+              && Number.isFinite(tracking.helperLatitude) && Number.isFinite(tracking.helperLongitude)
+              ? { latitude: tracking.helperLatitude, longitude: tracking.helperLongitude }
+              : null}
+          />
+          <Pressable
+            onPress={() => {
+              releaseNavigationFocus();
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace('/customer/(tabs)/activity');
+              }
+            }}
+            style={localStyles.mapBackButton}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
+            <Ionicons name="chevron-back" size={20} color="#151629" />
+          </Pressable>
+        </View>
 
         <View style={styles.bottomPanel}>
           <ScrollView
@@ -256,14 +273,32 @@ export default function HelperOnWayScreen() {
           >
             <View style={styles.headingRow}>
               <Text style={styles.title}>
-                {currentStatus === 'EN_ROUTE'
-                  ? `${helperName} is on the way`
-                  : `${helperName} assigned`}
+                {hasArrived
+                  ? 'Helper arrived · Ready to start?'
+                  : currentStatus === 'EN_ROUTE'
+                    ? `${helperName} is on the way`
+                    : `${helperName} assigned`}
               </Text>
               <View style={styles.etaBadge}>
                 <Text style={styles.etaText}>{currentStatus}</Text>
               </View>
             </View>
+
+            {hasArrived ? (
+              <View style={styles.arrivedBanner} accessible={false}>
+                <View style={styles.arrivedShieldOuter}>
+                  <Ionicons name="shield" size={48} color="#FFC619" />
+                  <View style={styles.arrivedShieldInner}>
+                    <Ionicons name="checkmark" size={18} color="#FFFFFF" />
+                  </View>
+                </View>
+                <View style={styles.arrivedPinDots}>
+                  {[0, 1, 2, 3].map((dot) => (
+                    <View key={dot} style={styles.arrivedPinDot} />
+                  ))}
+                </View>
+              </View>
+            ) : null}
 
             <View style={styles.statusTracker}>
               {STATUS_STEPS.map((step, index) => {
@@ -301,15 +336,26 @@ export default function HelperOnWayScreen() {
                   <Text style={styles.helperMetaText}>
                     Location updated {new Date(tracking.lastLocationAt).toLocaleTimeString()}
                   </Text>
-                ) : <Text style={styles.helperMetaText}>Waiting for the Helper's first location update.</Text>}
+                ) : <Text style={styles.helperMetaText}>Waiting for the Helper&apos;s first location update.</Text>}
               </View>
             </View>
 
             <View style={localStyles.routeUnavailable}>
-              <Text style={localStyles.routeUnavailableText}>Road route, distance and ETA are not included in the Customer tracking response.</Text>
-              <View style={localStyles.routeMetrics}>
-                <Text style={localStyles.routeMetricText}>Distance unavailable</Text>
-                <Text style={localStyles.routeMetricText}>ETA unavailable</Text>
+              <View style={localStyles.infoRow}>
+                <Text style={localStyles.infoLabel}>Distance</Text>
+                <Text style={localStyles.infoValue}>Unavailable</Text>
+              </View>
+              <View style={localStyles.infoDivider} />
+              <View style={localStyles.infoRow}>
+                <Text style={localStyles.infoLabel}>ETA</Text>
+                <Text style={localStyles.infoValue}>Unavailable</Text>
+              </View>
+              <View style={localStyles.infoDivider} />
+              <View style={localStyles.infoRow}>
+                <Text style={localStyles.infoLabel}>Service address</Text>
+                <Text style={localStyles.infoValue} numberOfLines={2}>
+                  {booking?.addressText || 'Not available'}
+                </Text>
               </View>
             </View>
 
@@ -377,13 +423,46 @@ const localStyles = StyleSheet.create({
     fontSize: 14,
   },
   routeUnavailable: {
-    marginTop: SPACING.md,
+    marginBottom: SPACING.md,
     padding: SPACING.md,
-    borderRadius: 12,
-    backgroundColor: '#F2EEF8',
-    gap: SPACING.sm,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E4EC',
+    gap: 10,
   },
-  routeUnavailableText: { color: COLORS.textSecondary, fontSize: 13 },
-  routeMetrics: { flexDirection: 'row', justifyContent: 'space-between', gap: SPACING.sm },
-  routeMetricText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  infoLabel: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+  },
+  infoValue: {
+    color: '#151629',
+    fontSize: 13,
+    fontWeight: '600',
+    flexShrink: 1,
+    textAlign: 'right',
+  },
+  infoDivider: {
+    height: 1,
+    backgroundColor: '#F1F2F6',
+  },
+  mapBackButton: {
+    position: 'absolute',
+    top: 12,
+    left: 16,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E4EC',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

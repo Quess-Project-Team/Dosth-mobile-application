@@ -1,6 +1,6 @@
 import { styles } from '../../../styles/customer/customerHeader.styles';
-import React, { useEffect, useRef } from 'react';
-import DosthLogo from '../../auth/DosthLogo';
+import React, { useEffect, useState } from 'react';
+import MyDosthBrand from '../../common/MyDosthBrand';
 import {
   Animated,
   Easing,
@@ -21,7 +21,7 @@ export default function CustomerHeader({
   onNotificationPress,
   onLocationPress,
 }: CustomerHeaderProps) {
-  const movement = useRef(new Animated.Value(0)).current;
+  const [movement] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     const animation = Animated.loop(
@@ -92,7 +92,7 @@ export default function CustomerHeader({
       />
 
       <View style={styles.topRow}>
-        <DosthLogo />
+        <MyDosthBrand variant="light" />
 
         <Pressable
           style={styles.notificationButton}

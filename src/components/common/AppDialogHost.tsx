@@ -49,6 +49,23 @@ export default function AppDialogHost({ isRoot = false }: { isRoot?: boolean }) 
   if (!dialog || hostId !== activeHostId) return null;
 
   const appearance = APPEARANCE[dialog.type];
+  const isCancelBookingDialog =
+    dialog.title === 'Cancel booking?' && dialog.destructive;
+  const isRatingSuccessDialog =
+    dialog.type === 'success' &&
+    dialog.title === 'Thank you!' &&
+    dialog.message === 'Your rating has been submitted.';
+  const iconBackground = isCancelBookingDialog
+    ? '#FFF8DF'
+    : isRatingSuccessDialog
+      ? '#E6F4F1'
+      : appearance.background;
+  const iconColor = isRatingSuccessDialog ? '#0C7D68' : appearance.color;
+  const buttonStyle = isCancelBookingDialog
+    ? styles.cancelDialogButton
+    : isRatingSuccessDialog
+      ? styles.ratingSuccessButton
+      : styles.button;
   // Android back button and web Escape: cancels a confirmation, closes a message.
   const dismiss = () => resolveDialog(dialog.id, false);
 
@@ -61,9 +78,17 @@ export default function AppDialogHost({ isRoot = false }: { isRoot?: boolean }) 
           accessibilityRole="alert"
           accessibilityLiveRegion="assertive"
         >
-          <AppCard padding={SPACING.lg} elevated style={styles.card}>
-            <View style={[styles.icon, { backgroundColor: appearance.background }]}>
-              <Ionicons name={appearance.icon} size={28} color={appearance.color} />
+          <AppCard
+            padding={SPACING.lg}
+            elevated
+            style={
+              isCancelBookingDialog || isRatingSuccessDialog
+                ? { ...styles.card, ...styles.cancelDialogCard }
+                : styles.card
+            }
+          >
+            <View style={[styles.icon, { backgroundColor: iconBackground }]}>
+              <Ionicons name={appearance.icon} size={28} color={iconColor} />
             </View>
             <Text style={styles.title} accessibilityRole="header">
               {dialog.title}
@@ -77,7 +102,7 @@ export default function AppDialogHost({ isRoot = false }: { isRoot?: boolean }) 
                   title={dialog.cancelLabel}
                   variant="outline"
                   onPress={dismiss}
-                  style={styles.button}
+                  style={buttonStyle}
                 />
               ) : null}
               <AppButton
@@ -85,8 +110,8 @@ export default function AppDialogHost({ isRoot = false }: { isRoot?: boolean }) 
                 onPress={() => resolveDialog(dialog.id, true)}
                 style={
                   dialog.destructive
-                    ? { ...styles.button, backgroundColor: COLORS.error }
-                    : styles.button
+                    ? { ...buttonStyle, backgroundColor: '#C62828' }
+                    : buttonStyle
                 }
               />
             </View>
@@ -112,6 +137,9 @@ const styles = StyleSheet.create({
   },
   card: {
     ...SHADOWS.medium,
+  },
+  cancelDialogCard: {
+    borderRadius: 20,
   },
   icon: {
     width: 52,
@@ -148,5 +176,14 @@ const styles = StyleSheet.create({
   button: {
     flexGrow: 1,
     flexBasis: 120,
+  },
+  cancelDialogButton: {
+    flex: 1,
+    flexBasis: 120,
+  },
+  ratingSuccessButton: {
+    flex: 1,
+    backgroundColor: '#FFC619',
+    borderRadius: 12,
   },
 });

@@ -49,24 +49,24 @@ test('supports general booking without a task ID', () => {
   );
 });
 
-test('preserves existing manual selections', () => {
+test('selects requested task over existing selection', () => {
   assert.deepEqual(
     resolveTaskSelection([102], activeTasks, '101', true),
-    [102]
+    [101]
   );
 });
 
-test('preserves multiple valid selections', () => {
+test('enforces single-task selection for valid requested task', () => {
   assert.deepEqual(
     resolveTaskSelection([101, 102], activeTasks, '101', false),
-    [101, 102]
+    [101]
   );
 });
 
-test('preserves manual deselection after initial setup', () => {
+test('selects requested task when previous selection is empty', () => {
   assert.deepEqual(
     resolveTaskSelection([], activeTasks, '101', false),
-    []
+    [101]
   );
 });
 

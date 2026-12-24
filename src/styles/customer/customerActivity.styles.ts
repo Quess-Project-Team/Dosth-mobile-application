@@ -4,23 +4,22 @@ import {
     COLORS,
     SPACING,
     BORDER_RADIUS,
-    FONT_SIZE,
     FONT_WEIGHT,
 } from '../../constants/theme';
 
 export const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     scrollView: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     scrollContent: {
-        paddingHorizontal: SPACING.lg,
+        paddingHorizontal: 16,
         paddingTop: SPACING.lg,
         paddingBottom: SPACING.xl,
     },
@@ -28,14 +27,13 @@ export const styles = StyleSheet.create({
     headerTitle: {
         fontSize: 26,
         fontWeight: FONT_WEIGHT.extrabold,
-        color: '#392276',
-        marginBottom: SPACING.lg,
+        color: '#151629',
     },
 
     // Rounded segmented control
     tabContainer: {
         flexDirection: 'row',
-        backgroundColor: '#EEE8FA',
+        backgroundColor: '#F1F2F6',
         borderRadius: BORDER_RADIUS.md,
         padding: SPACING.xs,
         marginBottom: SPACING.lg,
@@ -50,31 +48,29 @@ export const styles = StyleSheet.create({
     },
 
     selectedTab: {
-        backgroundColor: '#392276',
-        borderWidth: 1,
-        borderColor: '#392276',
+        backgroundColor: '#FFF2C2',
     },
 
     tabText: {
         fontSize: 15,
         fontWeight: FONT_WEIGHT.medium,
-        color: '#6B6478',
+        color: '#5F667A',
     },
 
     selectedTabText: {
         fontWeight: FONT_WEIGHT.bold,
-        color: '#FFFFFF',
+        color: '#151629',
     },
 
     // Empty bookings card
     emptyState: {
         alignItems: 'center',
         backgroundColor: '#FFFFFF',
-        borderRadius: BORDER_RADIUS.lg,
+        borderRadius: 16,
         borderWidth: 1,
-        borderColor: '#E5DDF3',
+        borderColor: '#E2E4EC',
         paddingHorizontal: SPACING.md,
-        paddingVertical: SPACING.xl,
+        paddingVertical: 40,
     },
 
     iconContainer: {
@@ -83,14 +79,14 @@ export const styles = StyleSheet.create({
         borderRadius: BORDER_RADIUS.full,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#EEE8FA',
+        backgroundColor: '#FFF8DF',
         marginBottom: SPACING.md,
     },
 
     emptyTitle: {
         fontSize: 17,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
         textAlign: 'center',
     },
 
@@ -104,16 +100,16 @@ export const styles = StyleSheet.create({
     },
 
     activityList: {
-        gap: 12,
+        gap: 10,
     },
 
     activityCard: {
         backgroundColor: '#FFFFFF',
         borderWidth: 1,
-        borderColor: '#CBBBEA',
-        borderRadius: 15,
+        borderColor: '#E2E4EC',
+        borderRadius: 14,
         paddingHorizontal: 14,
-        paddingVertical: 13,
+        paddingVertical: 12,
     },
 
     activityHeader: {
@@ -127,8 +123,8 @@ export const styles = StyleSheet.create({
     serviceName: {
         flexShrink: 1,
         fontSize: 14,
-        fontWeight: FONT_WEIGHT.semibold,
-        color: COLORS.text,
+        fontWeight: FONT_WEIGHT.bold,
+        color: '#151629',
     },
 
     statusBadge: {
@@ -166,7 +162,7 @@ export const styles = StyleSheet.create({
     activityAmount: {
         fontSize: 14,
         fontWeight: FONT_WEIGHT.bold,
-        color: COLORS.text,
+        color: '#151629',
     },
 
 });

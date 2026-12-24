@@ -16,7 +16,7 @@ export const styles = StyleSheet.create({
     },
     safeArea: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     header: {
@@ -25,7 +25,7 @@ export const styles = StyleSheet.create({
         alignItems: 'center',
         paddingHorizontal: SPACING.sm,
         paddingVertical: SPACING.xs,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
 
@@ -42,13 +42,13 @@ export const styles = StyleSheet.create({
         minWidth: 0,
         fontSize: 20,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
         marginLeft: SPACING.xs,
     },
 
     scrollView: {
         flex: 1,
-        backgroundColor: '#F8F6FC',
+        backgroundColor: '#FFFFFF',
     },
 
     content: {
@@ -91,14 +91,14 @@ export const styles = StyleSheet.create({
     },
 
     selectedTaskChip: {
-        backgroundColor: '#392276',
-        borderColor: '#392276',
+        backgroundColor: '#151629',
+        borderColor: '#151629',
     },
 
     taskChipText: {
         fontSize: 13,
         fontWeight: FONT_WEIGHT.medium,
-        color: '#392276',
+        color: '#151629',
     },
 
     selectedTaskChipText: {
@@ -125,14 +125,14 @@ export const styles = StyleSheet.create({
     },
 
     bookingTypeSelected: {
-        backgroundColor: '#392276',
-        borderColor: '#392276',
+        backgroundColor: '#151629',
+        borderColor: '#151629',
     },
 
     bookingTypeText: {
         fontSize: 13,
         fontWeight: FONT_WEIGHT.semibold,
-        color: '#392276',
+        color: '#151629',
     },
 
     bookingTypeTextSelected: {
@@ -217,7 +217,7 @@ export const styles = StyleSheet.create({
         width: 14,
         height: 14,
         borderRadius: 7,
-        backgroundColor: '#6D4DB3',
+        backgroundColor: '#151629',
     },
 
     addressInput: {
@@ -226,7 +226,7 @@ export const styles = StyleSheet.create({
         paddingVertical: 10,
         fontSize: 14,
         fontWeight: FONT_WEIGHT.semibold,
-        color: '#392276',
+        color: '#151629',
         backgroundColor: '#FFFFFF',
         borderWidth: 1,
         borderColor: '#CBBBEA',
@@ -279,7 +279,7 @@ export const styles = StyleSheet.create({
     hoursValue: {
         fontSize: 16,
         fontWeight: FONT_WEIGHT.bold,
-        color: '#392276',
+        color: '#151629',
         minWidth: 20,
         textAlign: 'center',
     },
@@ -326,7 +326,7 @@ export const styles = StyleSheet.create({
     totalAmount: {
         fontSize: 17,
         fontWeight: FONT_WEIGHT.extrabold,
-        color: '#392276',
+        color: '#151629',
     },
 
     estimateNote: {
@@ -352,6 +352,6 @@ export const styles = StyleSheet.create({
     confirmButton: {
         minHeight: 52,
         borderRadius: BORDER_RADIUS.md,
-        backgroundColor: '#392276',
+        backgroundColor: '#151629',
     },
 });
