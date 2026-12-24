@@ -61,6 +61,7 @@ const MAX_HOURS = 12;
 
 export default function CustomerBookingScreen() {
   const params = useLocalSearchParams<{
+    rebookOrigin?: string;
     categoryId?: string;
     categoryName?: string;
     taskId?: string;
@@ -80,6 +81,9 @@ export default function CustomerBookingScreen() {
       ? parsedSelectedHelperId
       : undefined;
   const selectedHelperName = params.selectedHelperName?.trim() || undefined;
+  const isRebookDirect =
+    assignmentMode === 'DIRECT' && params.rebookOrigin === 'REBOOK';
+  const rebookRequestIdRef = useRef(0);
   const [isDirectContextChanged, setIsDirectContextChanged] = useState(false);
   const isInvalidDirectSelection =
     assignmentMode === 'DIRECT' &&
@@ -432,11 +436,55 @@ export default function CustomerBookingScreen() {
     }
   };
 
+  const revalidateRebookForAddress = useCallback(
+    async (address: CustomerAddress) => {
+      if (!isRebookDirect || !selectedHelperId) return;
+
+      const requestId = ++rebookRequestIdRef.current;
+      setQuoteState({ status: 'IDLE' });
+
+      try {
+        const result = await customerBookingService.getHelperRebookEligibility(
+          selectedHelperId,
+          address.latitude,
+          address.longitude
+        );
+        if (requestId !== rebookRequestIdRef.current) return;
+
+        if (!result.eligible) {
+          setIsDirectContextChanged(true);
+          return;
+        }
+
+        const activeTaskId = selectedTaskIds[0];
+        const stillOffered = result.offeredCategories.some(
+          (cat) =>
+            cat.categoryId === categoryId &&
+            cat.tasks.some((t) => t.taskId === activeTaskId)
+        );
+
+        if (!stillOffered) {
+          setIsDirectContextChanged(true);
+          return;
+        }
+
+        setIsDirectContextChanged(false);
+      } catch {
+        if (requestId !== rebookRequestIdRef.current) return;
+        setIsDirectContextChanged(true);
+      }
+    },
+    [categoryId, isRebookDirect, selectedHelperId, selectedTaskIds]
+  );
+
   const handleAddressSelected = (address: CustomerAddress) => {
     if (assignmentMode === 'DIRECT') {
       setIsDirectContextChanged(true);
     }
     selectSavedAddress(address);
+    if (isRebookDirect) {
+      void revalidateRebookForAddress(address);
+    }
   };
 
   useEffect(() => {

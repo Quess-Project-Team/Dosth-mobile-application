@@ -24,6 +24,8 @@ import type {
   PaymentStatusResponse,
 } from '../../types/customer';
 import { parseApiError } from '../../utils/apiError';
+import { isBookingRebookable } from '../../utils/rebookEligibility';
+import RebookHelperModal from '../../components/customer/booking/RebookHelperModal';
 import { platformAlert } from '../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
@@ -48,6 +50,7 @@ export default function BillScreen() {
   const [isVerifying, setIsVerifying] = useState(false);
 
   const [disputeModalVisible, setDisputeModalVisible] = useState(false);
+  const [rebookModalVisible, setRebookModalVisible] = useState(false);
   const [disputeRefreshTrigger, setDisputeRefreshTrigger] = useState(0);
 
   const loadBill = useCallback(async () => {
@@ -328,6 +331,16 @@ export default function BillScreen() {
           <Text style={styles.previewRatingText}>Rate this service</Text>
         </Pressable>
 
+        {isBookingRebookable(booking?.status, booking?.helperId) ? (
+          <Pressable
+            style={styles.previewRatingButton}
+            onPress={() => setRebookModalVisible(true)}
+            accessibilityRole="button"
+          >
+            <Text style={styles.previewRatingText}>Rebook Helper</Text>
+          </Pressable>
+        ) : null}
+
         <DisputeStatusBanner
           bookingId={bookingId}
           fetchDisputes={customerBookingService.getDisputes}
@@ -360,6 +373,14 @@ export default function BillScreen() {
         onSubmitted={() => {
           setDisputeRefreshTrigger((prev) => prev + 1);
         }}
+      />
+
+      <RebookHelperModal
+        visible={rebookModalVisible}
+        helperId={booking?.helperId ?? null}
+        helperName={booking?.helperName ?? null}
+        initialCategoryId={booking?.categoryId ?? null}
+        onClose={() => setRebookModalVisible(false)}
       />
     </SafeAreaView>
   );

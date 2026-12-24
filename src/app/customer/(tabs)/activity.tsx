@@ -19,6 +19,7 @@ import { customerBookingService } from '../../../services/customerBookingService
 import type { CustomerBookingDetail } from '../../../types/customer';
 import { parseApiError } from '../../../utils/apiError';
 import { isBookingRebookable } from '../../../utils/rebookEligibility';
+import RebookHelperModal from '../../../components/customer/booking/RebookHelperModal';
 import { releaseNavigationFocus } from '../../../utils/navigationFocus';
 import { COLORS, SPACING } from '../../../constants/theme';
 
@@ -42,6 +43,7 @@ export default function CustomerActivityScreen() {
   const [bookings, setBookings] = useState<CustomerBookingDetail[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  const [rebookTarget, setRebookTarget] = useState<CustomerBookingDetail | null>(null);
   const requestIdRef = useRef(0);
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -282,17 +284,7 @@ export default function CustomerActivityScreen() {
                       style={localStyles.rebookBtn}
                       onPress={(event) => {
                         event.stopPropagation?.();
-                        releaseNavigationFocus();
-                        router.push({
-                          pathname: '/customer/previous-helpers',
-                          params: {
-                            bookingId: String(item.id),
-                            selectedHelperId: String(item.helperId),
-                            selectedHelperName: item.helperName || '',
-                            categoryId: String(item.categoryId),
-                            categoryName: item.categoryName,
-                          },
-                        });
+                        setRebookTarget(item);
                       }}
                       accessibilityRole="button"
                       accessibilityLabel={`Rebook ${item.helperName || 'helper'}`}
@@ -306,6 +298,14 @@ export default function CustomerActivityScreen() {
           </View>
         )}
       </ScrollView>
+
+      <RebookHelperModal
+        visible={Boolean(rebookTarget)}
+        helperId={rebookTarget?.helperId ?? null}
+        helperName={rebookTarget?.helperName ?? null}
+        initialCategoryId={rebookTarget?.categoryId ?? null}
+        onClose={() => setRebookTarget(null)}
+      />
     </SafeAreaView>
   );
 }

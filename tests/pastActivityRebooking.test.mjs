@@ -14,10 +14,9 @@ const activityPath = path.resolve(
 
 test('activity.tsx passes bookingId, selectedHelperId, selectedHelperName, categoryId, and categoryName to previous-helpers', () => {
   const source = fs.readFileSync(activityPath, 'utf8');
-  assert.match(source, /pathname:\s*['"]\/customer\/previous-helpers['"]/);
-  assert.match(source, /bookingId:\s*String\(item\.id\)/);
-  assert.match(source, /selectedHelperId:\s*String\(item\.helperId\)/);
-  assert.match(source, /categoryId:\s*String\(item\.categoryId\)/);
+  assert.match(source, /<RebookHelperModal/);
+  assert.match(source, /helperId=\{rebookTarget\?\.helperId \?\? null\}/);
+  assert.match(source, /initialCategoryId=\{rebookTarget\?\.categoryId \?\? null\}/);
 });
 
 test('previous-helpers.tsx validates targeted params and rejects invalid or missing context', () => {

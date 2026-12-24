@@ -20,6 +20,8 @@ import { customerBookingService } from '../../services/customerBookingService';
 import type { CustomerBookingDetail } from '../../types/customer';
 import { parseApiError } from '../../utils/apiError';
 import { resolveHistoricalPricing } from '../../utils/historicalPricing';
+import { isBookingRebookable } from '../../utils/rebookEligibility';
+import RebookHelperModal from '../../components/customer/booking/RebookHelperModal';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
 
 function getStatusColors(status: string) {
@@ -83,6 +85,7 @@ export default function BookingDetailsScreen() {
 
   const isLoading =
     isValidBookingId && currentResult === null;
+  const [rebookModalVisible, setRebookModalVisible] = useState(false);
 
   const errorMessage = !isValidBookingId
     ? 'Invalid booking ID.'
@@ -292,6 +295,15 @@ export default function BookingDetailsScreen() {
           isActiveJob={booking.status === 'STARTED'}
         />
 
+        {isBookingRebookable(booking.status, booking.helperId) && (
+          <AppButton
+            title="Rebook Helper"
+            variant="primary"
+            onPress={() => setRebookModalVisible(true)}
+            fullWidth
+          />
+        )}
+
         {(booking.status === 'STARTED' ||
           booking.status === 'COMPLETED' ||
           booking.status === 'PAID' ||
@@ -320,6 +332,14 @@ export default function BookingDetailsScreen() {
         onSubmitted={() => {
           setDisputeRefreshTrigger((prev) => prev + 1);
         }}
+      />
+
+      <RebookHelperModal
+        visible={rebookModalVisible}
+        helperId={booking.helperId ?? null}
+        helperName={booking.helperName ?? null}
+        initialCategoryId={booking.categoryId ?? null}
+        onClose={() => setRebookModalVisible(false)}
       />
     </SafeAreaView>
   );

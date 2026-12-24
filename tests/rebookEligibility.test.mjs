@@ -99,3 +99,49 @@ test('isBookingRebookable allows only COMPLETED/PAID with valid positive safe in
   assert.equal(isBookingRebookable('COMPLETED', 0), false);
   assert.equal(isBookingRebookable('PAID', -1), false);
 });
+
+test('all four rebooking entry points integrate RebookHelperModal and isBookingRebookable', () => {
+  const activitySrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/customer/(tabs)/activity.tsx'),
+    'utf8'
+  );
+  const detailsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/customer/booking-details.tsx'),
+    'utf8'
+  );
+  const billSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/customer/bill.tsx'),
+    'utf8'
+  );
+  const prevSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/customer/previous-helpers.tsx'),
+    'utf8'
+  );
+
+  for (const src of [activitySrc, detailsSrc, billSrc, prevSrc]) {
+    assert.match(src, /<RebookHelperModal/);
+  }
+  for (const src of [activitySrc, detailsSrc, billSrc]) {
+    assert.match(src, /isBookingRebookable\(/);
+  }
+});
+
+test('RebookHelperModal handles DIRECT route params, address revalidation, stale responses, and recovery actions', () => {
+  const modalSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/customer/booking/RebookHelperModal.tsx'),
+    'utf8'
+  );
+
+  assert.match(modalSrc, /assignmentMode:\s*'DIRECT'/);
+  assert.match(modalSrc, /selectedHelperId:/);
+  assert.match(modalSrc, /selectedHelperName:/);
+  assert.match(modalSrc, /categoryId:/);
+  assert.match(modalSrc, /taskId:/);
+  assert.match(modalSrc, /addressId:/);
+  assert.match(modalSrc, /latitude:/);
+  assert.match(modalSrc, /longitude:/);
+  assert.match(modalSrc, /requestId !== requestIdRef\.current/);
+  assert.match(modalSrc, /Choose another helper/);
+  assert.match(modalSrc, /Find a helper for me/);
+  assert.match(modalSrc, /assignmentMode:\s*'AUTOMATIC'/);
+});
