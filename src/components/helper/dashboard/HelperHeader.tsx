@@ -7,8 +7,8 @@ import {
   View,
 } from 'react-native';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
   FONT_SIZE,
   FONT_WEIGHT,
@@ -16,6 +16,7 @@ import {
 } from '../../../constants/theme';
 
 import AppBadge from '../../common/AppBadge';
+import DosthMark from './DosthMark';
 import DosthLogo from '../../auth/DosthLogo';
 
 interface HelperHeaderProps {
@@ -128,6 +129,9 @@ export default function HelperHeader({ name }: HelperHeaderProps) {
 
         {/* Brand */}
         <View style={styles.logoContainer}>
+          <View style={styles.markTile}>
+            <DosthMark size={44} />
+          </View>
           <DosthLogo />
         </View>
 
@@ -181,9 +185,18 @@ const styles = StyleSheet.create({
 
   // Logo
   logoContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
     alignSelf: 'flex-start',
     marginBottom: SPACING.xl,
     zIndex: 2,
+  },
+
+  markTile: {
+    backgroundColor: COLORS.white,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.xs,
   },
 
   // Floating orb
@@ -192,7 +205,7 @@ const styles = StyleSheet.create({
     width: 155,
     height: 155,
     borderRadius: BORDER_RADIUS.full,
-    backgroundColor: '#B69AFF',
+    backgroundColor: COLORS.accent,
     right: -28,
     top: -25,
     zIndex: 0,
@@ -210,12 +223,12 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: BORDER_RADIUS.full,
-    backgroundColor: '#C6B4FF',
+    backgroundColor: COLORS.accent,
     marginRight: SPACING.sm,
   },
 
   greeting: {
-    color: '#D9CCFF',
+    color: COLORS.accent,
     fontSize: FONT_SIZE.xs,
     fontWeight: FONT_WEIGHT.bold,
     letterSpacing: 1.5,
@@ -232,7 +245,7 @@ const styles = StyleSheet.create({
 
   // Subtitle
   subtitle: {
-    color: '#E7DFFF',
+    color: 'rgba(255,255,255,0.75)',
     fontSize: FONT_SIZE.sm,
     marginTop: SPACING.sm,
     lineHeight: 21,

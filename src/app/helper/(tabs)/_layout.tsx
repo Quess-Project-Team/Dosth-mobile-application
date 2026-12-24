@@ -17,8 +17,8 @@ import { useAuth } from '../../../context/authContext';
 
 import AppBottomNavigation from '../../../components/common/AppBottomNavigation';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   COMPONENT_SIZES,
 } from '../../../constants/theme';
 
@@ -58,6 +58,10 @@ if (!user) {
     return <Redirect href="/(auth)/login" />;
   }
 
+  const lastSegment = pathname.split('/').pop();
+  const activeKey = lastSegment === 'earnings' || lastSegment === 'profile' ? lastSegment : 'index';
+  const iconColor = (key: string) => (key === activeKey ? COLORS.onAccent : COLORS.textSecondary);
+
   // Define Helper navigation items.
   const navigationItems = [
     {
@@ -67,11 +71,7 @@ if (!user) {
         <Ionicons
           name="home-outline"
           size={22}
-          color={
-            pathname.endsWith('/helper/(tabs)')
-              ? COLORS.primary
-              : COLORS.textSecondary
-          }
+          color={iconColor('index')}
         />
       ),
     },
@@ -82,7 +82,7 @@ if (!user) {
         <Ionicons
           name="bar-chart-outline"
           size={22}
-          color={COLORS.textSecondary}
+          color={iconColor('earnings')}
         />
       ),
     },
@@ -93,13 +93,11 @@ if (!user) {
         <Ionicons
           name="person-outline"
           size={22}
-          color={COLORS.textSecondary}
+          color={iconColor('profile')}
         />
       ),
     },
   ];
-
-  const activeKey = pathname.split('/').pop() || 'index';
 
   return (
     <View style={styles.screen}>

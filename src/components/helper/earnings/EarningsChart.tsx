@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   FONT_SIZE,
   SPACING,
   SHADOWS,
@@ -59,7 +59,7 @@ export default function EarningsChart({
                       backgroundColor: isSelected
                         ? COLORS.primaryDark
                         : item.amount > 0
-                          ? COLORS.primary
+                          ? COLORS.accent
                           : COLORS.primaryMuted,
                     },
                     isSelected && styles.selectedBar,
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     width: 5,
     height: 5,
     borderRadius: 3,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
     marginBottom: 2,
   },
 });

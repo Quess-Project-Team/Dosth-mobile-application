@@ -20,8 +20,8 @@ import { helperService } from '../../../services/helperService';
 import type { HelperEarningsResponse } from '../../../types/helper';
 import { parseApiError } from '../../../utils/apiError';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   FONT_SIZE,
   FONT_WEIGHT,
   SPACING,
@@ -204,6 +204,7 @@ export default function HelperEarningsScreen() {
       )}
 
       <ReportProblemModal
+        helperTheme
         visible={selectedDisputeBookingId !== null}
         bookingId={selectedDisputeBookingId ?? 0}
         onClose={() => setSelectedDisputeBookingId(null)}
@@ -262,7 +263,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 16,
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: COLORS.accent,
     justifyContent: 'center',
     alignItems: 'center',
   },

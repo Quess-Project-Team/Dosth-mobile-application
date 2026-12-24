@@ -10,14 +10,15 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   SPACING,
   FONT_SIZE,
   FONT_WEIGHT,
   BORDER_RADIUS,
   SHADOWS,
 } from '../../../constants/theme';
+import JobProgress from './JobProgress';
 
 interface StartJobCodeProps {
   onBack: () => void;
@@ -194,6 +195,8 @@ export default function StartJobCode({
           />
         </View>
       </Pressable>
+
+      <JobProgress step={3} label="Start code" />
 
       {/* Heading */}
       <View style={styles.headingSection}>
@@ -430,7 +433,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 5,
     borderRadius: BORDER_RADIUS.full,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
   },
 
   heading: {
@@ -466,7 +469,7 @@ const styles = StyleSheet.create({
 
   otpBoxActive: {
     borderWidth: 2,
-    borderColor: COLORS.primary,
+    borderColor: COLORS.accent,
     backgroundColor: COLORS.primaryLight,
   },
 
@@ -496,7 +499,7 @@ const styles = StyleSheet.create({
   otpPlaceholderActive: {
     width: 10,
     height: 10,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
   },
 
   attemptBadge: {
@@ -589,7 +592,7 @@ const styles = StyleSheet.create({
   startButton: {
     height: 54,
     flexShrink: 0,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
     borderRadius: BORDER_RADIUS.lg,
     alignItems: 'center',
     justifyContent: 'center',
@@ -606,13 +609,13 @@ const styles = StyleSheet.create({
   },
 
   startButtonPressed: {
-    backgroundColor: COLORS.primaryDark,
+    backgroundColor: '#E9B200',
   },
 
   startButtonText: {
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.bold,
-    color: COLORS.textInverse,
+    color: COLORS.onAccent,
   },
 
   startButtonIcon: {
@@ -621,7 +624,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: BORDER_RADIUS.full,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(23,21,43,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
   },

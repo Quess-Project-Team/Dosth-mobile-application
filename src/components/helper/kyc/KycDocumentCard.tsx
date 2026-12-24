@@ -9,13 +9,13 @@ import {
 import * as DocumentPicker from 'expo-document-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import AppCard from '../../common/AppCard';
-import AppButton from '../../common/AppButton';
+import AppCard from '../HelperCard';
+import AppButton from '../HelperButton';
 import type { KycUploadFile } from '../../../services/helperKycService';
 import { platformAlert } from '../../../utils/platformAlert';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   FONT_SIZE,
   FONT_WEIGHT,
   SPACING,

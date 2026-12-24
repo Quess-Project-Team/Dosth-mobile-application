@@ -7,13 +7,13 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import AppCard from '../../common/AppCard';
-import AppTextInput from '../../common/AppTextInput';
+import AppCard from '../HelperCard';
+import AppTextInput from '../HelperTextInput';
 import RatingStars from '../../common/RatingStars';
 import SectionHeader from '../../common/SectionHeader';
 
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
-  COLORS,
   FONT_SIZE,
   FONT_WEIGHT,
   SPACING,
@@ -103,7 +103,7 @@ export default function ReviewsCard({
         </View>
 
         <View style={styles.ratingDetails}>
-          <RatingStars rating={displayAverage} size={18} />
+          <RatingStars emptyColor={COLORS.border} rating={displayAverage} size={18} />
 
           <View style={styles.ratingMetaRow}>
             <Ionicons
@@ -151,7 +151,7 @@ export default function ReviewsCard({
                   {review.customer}
                 </Text>
 
-                <RatingStars rating={review.rating} size={14} />
+                <RatingStars emptyColor={COLORS.border} rating={review.rating} size={14} />
               </View>
             </View>
 
@@ -241,7 +241,7 @@ export default function ReviewsCard({
                   <Ionicons
                     name="send"
                     size={13}
-                    color={COLORS.surface}
+                    color={COLORS.onAccent}
                   />
                   <Text style={styles.sendText}>
                     Send reply
@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.md,
     borderRadius: BORDER_RADIUS.md,
@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
   },
 
   sendText: {
-    color: COLORS.surface,
+    color: COLORS.onAccent,
     fontSize: FONT_SIZE.xs,
     fontWeight: FONT_WEIGHT.semibold,
   },

@@ -6,8 +6,8 @@ import {
   View,
 } from 'react-native';
 
+import { HELPER_COLORS as COLORS } from '../../constants/helperTheme';
 import {
-  COLORS,
   CUSTOMER_AUTH_COLORS,
   FONT_SIZE,
   FONT_WEIGHT,
@@ -25,13 +25,16 @@ interface AppBottomNavigationProps {
   items: NavigationItem[];
   activeKey: string;
   onTabPress: (key: string) => void;
+  variant?: 'customer' | 'helper';
 }
 
 export default function AppBottomNavigation({
   items,
   activeKey,
   onTabPress,
+  variant = 'helper',
 }: AppBottomNavigationProps) {
+  const isCustomer = variant === 'customer';
   return (
     <View style={styles.container}>
       {items.map((item) => {
@@ -50,7 +53,10 @@ export default function AppBottomNavigation({
               <View
                 style={[
                   styles.iconContainer,
-                  isActive && styles.activeIconContainer,
+                  isActive &&
+                    (isCustomer
+                      ? styles.customerActiveIconContainer
+                      : styles.activeIconContainer),
                 ]}
               >
                 {item.icon}
@@ -97,11 +103,14 @@ const styles = StyleSheet.create({
   iconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 4,
+    width: 56,
+    height: 28,
     borderRadius: 14,
   },
   activeIconContainer: {
+    backgroundColor: COLORS.accent,
+  },
+  customerActiveIconContainer: {
     backgroundColor: CUSTOMER_AUTH_COLORS.primaryYellowLight,
   },
   label: {

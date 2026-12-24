@@ -2,7 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type MapViewInstance from 'react-native-maps';
 import type { LatLng } from 'react-native-maps';
-import { COLORS, SPACING, FONT_SIZE, FONT_WEIGHT, BORDER_RADIUS } from '../../../constants/theme';
+import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
+import {
+  SPACING,
+  FONT_SIZE,
+  FONT_WEIGHT,
+  BORDER_RADIUS,
+} from '../../../constants/theme';
 import { helperService } from '../../../services/helperService';
 import type { HelperBookingRoute } from '../../../types/helper';
 import type { RouteCoordinate } from '../../../utils/encodedPolyline';
@@ -65,9 +71,9 @@ function NativeRouteMap({ helperLocation, customerLocation, coordinates, roadPoi
         loadingEnabled
         moveOnMarkerPress={false}
       >
-        <maps.Marker coordinate={helperLocation} title="Your location" pinColor="#2878d0" />
-        <maps.Marker coordinate={customerLocation} title="Customer location" pinColor="#e35d5b" />
-        {drawRoadRoute ? <maps.Polyline coordinates={roadPoints} strokeColor="#23845b" strokeWidth={5} /> : null}
+        <maps.Marker coordinate={helperLocation} title="Your location" pinColor={COLORS.accent} />
+        <maps.Marker coordinate={customerLocation} title="Customer location" pinColor={COLORS.primary} />
+        {drawRoadRoute ? <maps.Polyline coordinates={roadPoints} strokeColor={COLORS.primary} strokeWidth={5} /> : null}
       </maps.default>
     </View>
   );
