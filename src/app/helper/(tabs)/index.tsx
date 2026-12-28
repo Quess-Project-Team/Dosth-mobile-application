@@ -27,6 +27,7 @@ import { sendLocationWithStaleRetry } from '../../../utils/helperLocationSync';
 import { selectNextValidOffer } from '../../../utils/helperOfferPolling';
 import { platformAlert } from '../../../utils/platformAlert';
 import { getHelperDisplayName } from '../../../utils/helperNickname';
+import { getBookingAmount } from '../../../utils/jobSession';
 
 import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
@@ -384,6 +385,37 @@ export default function HelperHomeScreen() {
     });
     return () => subscription.remove();
   }, [activeBooking, isOnline, loadDashboard, sendCurrentLocation]);
+  // Refresh the running job so an approved extension reaches the helper's screen.
+  const activeBookingId = activeBooking?.id;
+  useEffect(() => {
+    if (jobStage !== 'active' || !activeBookingId) return;
+    let cancelled = false;
+
+    const refresh = async () => {
+      try {
+        const latest = await helperService.getBookingDetails(activeBookingId);
+        if (cancelled || latest.status !== 'STARTED') return;
+        setActiveBooking((previous) => {
+          if (previous?.id !== latest.id || previous.status !== 'STARTED') return previous;
+          const next = { ...previous, ...latest };
+          // Keep the same object when nothing shown has changed, to avoid reloading the dashboard.
+          const shown = (booking: HelperWorkflowBooking) =>
+            JSON.stringify([booking.started_at, booking.estimated_hours, getBookingAmount(booking)]);
+          return shown(next) === shown(previous) ? previous : next;
+        });
+      } catch {
+        // Keep the last known details and try again on the next poll.
+      }
+    };
+
+    void refresh();
+    const timer = setInterval(() => void refresh(), 10000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [jobStage, activeBookingId]);
+
   const handleReject = async () => {
     if (!currentOffer || isSubmittingJobAction) return;
     setIsSubmittingJobAction(true);

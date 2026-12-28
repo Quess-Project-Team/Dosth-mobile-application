@@ -22,16 +22,11 @@ import type {
   CustomerOvertimeResponse,
 } from '../../types/customer';
 import { parseApiError } from '../../utils/apiError';
+import { formatElapsed, getElapsedMinutes } from '../../utils/jobSession';
 import { platformAlert } from '../../utils/platformAlert';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import { COLORS, SPACING } from '../../constants/theme';
 import { styles } from '../../styles/customer/customerActiveJob.styles';
-
-function formatElapsed(minutes: number): string {
-  const hrs = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  return `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m`;
-}
 
 export default function ActiveJobScreen() {
   const { bookingId: rawId } = useLocalSearchParams<{ bookingId?: string }>();
@@ -222,7 +217,7 @@ export default function ActiveJobScreen() {
     : 0;
 
   const elapsedMinutes = Number.isFinite(startedAtMs)
-    ? Math.max(0, Math.floor((nowMs - startedAtMs) / 60000))
+    ? getElapsedMinutes(startedAtMs, nowMs)
     : backendElapsedMinutes;
 
   return (
