@@ -12,7 +12,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import AppCard from '../HelperCard';
 import AppButton from '../HelperButton';
 import type { KycUploadFile } from '../../../services/helperKycService';
-import { platformAlert } from '../../../utils/platformAlert';
+import { validateKycImage, type KycFieldErrors } from '../../../utils/kycValidation';
 
 import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
@@ -33,6 +33,8 @@ interface KycDocumentCardProps {
   documents: KycDocument[];
   documentTypes: KycDocumentType[];
   uploadingType?: KycDocumentType | null;
+  errors?: KycFieldErrors;
+  onError: (type: KycDocumentType, message?: string) => void;
   onUploadDocument?: (type: KycDocumentType, file: KycUploadFile) => Promise<void>;
   onDeleteDocument?: (document: KycDocument) => Promise<void>;
   onDocumentsChange: (documents: KycDocument[]) => void;
@@ -44,6 +46,8 @@ export default function KycDocumentCard({
   documents,
   documentTypes,
   uploadingType = null,
+  errors = {},
+  onError,
   onUploadDocument,
   onDeleteDocument,
   onDocumentsChange,
@@ -75,6 +79,7 @@ export default function KycDocumentCard({
 
   const handleUpload = async (type: KycDocumentType) => {
     if (uploadingType) return;
+    onError(type);
 
     try {
       const result = await DocumentPicker.getDocumentAsync({
@@ -89,8 +94,9 @@ export default function KycDocumentCard({
 
       const selectedFile = result.assets[0];
 
-      if (selectedFile.size && selectedFile.size > 5 * 1024 * 1024) {
-        platformAlert.error('Image too large', 'Choose a JPEG or PNG up to 5 MB.');
+      const problem = validateKycImage(selectedFile);
+      if (problem) {
+        onError(type, problem);
         return;
       }
 
@@ -121,10 +127,7 @@ export default function KycDocumentCard({
     } catch (error) {
       console.error('Document selection failed:', error);
 
-      platformAlert.error(
-        'Unable to select document',
-        'Something went wrong while selecting your document. Please try again.',
-      );
+      onError(type, 'We could not open that file. Please try selecting it again.');
     }
   };
 
@@ -141,7 +144,9 @@ export default function KycDocumentCard({
   };
 
   return (
-    <AppCard>
+    <AppCard
+      style={documentTypes.some((type) => errors[type]) ? styles.cardError : undefined}
+    >
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTitleRow}>
@@ -177,6 +182,7 @@ export default function KycDocumentCard({
           const isSelected = Boolean(document?.uploaded || document?.uri);
           const isUploading = uploadingType === type;
           const isRejected = document?.status === 'REJECTED';
+          const error = errors[type];
 
           return (
             <View
@@ -273,6 +279,13 @@ export default function KycDocumentCard({
                 />
               </View>
 
+              {error ? (
+                <View style={styles.errorRow} accessibilityRole="alert">
+                  <Ionicons name="alert-circle" size={14} color={COLORS.error} />
+                  <Text style={styles.errorText}>{error}</Text>
+                </View>
+              ) : null}
+
               {/* Actions */}
               {isSelected ? (
                 <View style={styles.actions}>
@@ -349,6 +362,24 @@ export default function KycDocumentCard({
 }
 
 const styles = StyleSheet.create({
+  cardError: {
+    borderColor: COLORS.error,
+    borderWidth: 1.5,
+  },
+
+  errorRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    marginBottom: SPACING.sm,
+  },
+
+  errorText: {
+    flex: 1,
+    color: COLORS.error,
+    fontSize: FONT_SIZE.sm,
+  },
+
   header: {
     marginBottom: SPACING.lg,
   },

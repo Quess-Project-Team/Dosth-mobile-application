@@ -4,18 +4,20 @@ import * as DocumentPicker from 'expo-document-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { helperKycService, type KycUploadFile } from '../../../services/helperKycService';
-import { platformAlert } from '../../../utils/platformAlert';
+import { validateKycImage } from '../../../utils/kycValidation';
 import type { KycDocument } from '../../../types/kyc';
 
 type Props = {
   document?: KycDocument;
   uploading: boolean;
   disabled: boolean;
+  error?: string;
+  onError: (message?: string) => void;
   onUpload: (file: KycUploadFile) => Promise<void>;
   onRemove: (document: KycDocument) => Promise<void>;
 };
 
-export default function ProfilePhotoCard({ document, uploading, disabled, onUpload, onRemove }: Props) {
+export default function ProfilePhotoCard({ document, uploading, disabled, error, onError, onUpload, onRemove }: Props) {
   const [saved, setSaved] = useState<{ id: number; uri: string } | null>(null);
   const id = document?.documentId;
   const localUri = document?.uri;
@@ -42,6 +44,7 @@ export default function ProfilePhotoCard({ document, uploading, disabled, onUplo
   const uri = localUri || (saved && saved.id === id ? saved.uri : null);
 
   const pick = async () => {
+    onError();
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: ['image/jpeg', 'image/png'],
@@ -49,8 +52,9 @@ export default function ProfilePhotoCard({ document, uploading, disabled, onUplo
       });
       if (result.canceled || !result.assets.length) return;
       const asset = result.assets[0];
-      if (asset.size && asset.size > 5 * 1024 * 1024) {
-        platformAlert.error('Image too large', 'Choose a JPEG or PNG up to 5 MB.');
+      const problem = validateKycImage(asset);
+      if (problem) {
+        onError(problem);
         return;
       }
       await onUpload({
@@ -60,7 +64,7 @@ export default function ProfilePhotoCard({ document, uploading, disabled, onUplo
         file: (asset as { file?: unknown }).file,
       });
     } catch {
-      platformAlert.error('Unable to select photo', 'Please try again.');
+      onError('We could not open that photo. Please try selecting it again.');
     }
   };
 
@@ -71,7 +75,7 @@ export default function ProfilePhotoCard({ document, uploading, disabled, onUplo
       <Text style={s.title}>Profile photograph</Text>
       <Text style={s.hint}>A clear portrait without any ID in the frame. Customers see it once approved.</Text>
       <Pressable
-        style={[s.card, document && s.cardAdded, rejected && s.cardRejected]}
+        style={[s.card, document && s.cardAdded, (rejected || Boolean(error)) && s.cardRejected]}
         onPress={() => void pick()}
         disabled={disabled}
         accessibilityRole="button"
@@ -88,6 +92,7 @@ export default function ProfilePhotoCard({ document, uploading, disabled, onUplo
         </View>
         <Text style={s.action}>{document ? 'Photo added. Tap to replace.' : 'Tap to add your photo'}</Text>
         {rejected ? <Text style={s.error}>{document?.rejectionReason || 'Rejected. Add a new photo.'}</Text> : null}
+        {error ? <Text style={s.error} accessibilityRole="alert">{error}</Text> : null}
       </Pressable>
       {document ? (
         <Pressable onPress={() => void onRemove(document)} disabled={disabled} accessibilityRole="button">

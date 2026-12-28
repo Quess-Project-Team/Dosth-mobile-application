@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Redirect } from 'expo-router';
 import {
   ActivityIndicator,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   View,
@@ -22,9 +23,15 @@ import KycDocumentCard from '../../components/helper/kyc/KycDocumentCard';
 
 import { useAuth } from '../../context/authContext';
 import { helperKycService, type KycUploadFile } from '../../services/helperKycService';
-import { KYC_DOCUMENTS } from '../../constants/kyc';
 import { parseApiError } from '../../utils/apiError';
 import { platformAlert } from '../../utils/platformAlert';
+import {
+  getKycSubmitErrors,
+  getKycSummaryMessage,
+  getKycUploadErrorMessage,
+  mapKycServerErrors,
+  type KycFieldErrors,
+} from '../../utils/kycValidation';
 
 import type {
   KycApplicationResponse,
@@ -103,6 +110,27 @@ export default function HelperKycScreen() {
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
   const [submitMessage, setSubmitMessage] = useState('');
   const [submittedAt, setSubmittedAt] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<KycFieldErrors>({});
+
+  // Used to scroll the helper to the first marked field.
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const offsets = useRef<Record<string, number>>({});
+
+  const setFieldError = useCallback((field: keyof KycFieldErrors, message?: string) => {
+    setFieldErrors((previous) => ({ ...previous, [field]: message }));
+    setSubmitMessage('');
+  }, []);
+
+  const showFieldErrors = (errors: KycFieldErrors) => {
+    setFieldErrors(errors);
+    const group = DOCUMENT_GROUPS.find((g) => g.types.some((type) => errors[type]));
+    const y = group
+      ? (offsets.current.documents ?? 0) + (offsets.current[group.title] ?? 0)
+      : errors.categories
+        ? offsets.current.categories
+        : undefined;
+    if (y !== undefined) scrollRef.current?.scrollTo({ y, animated: true });
+  };
 
   const hydrateFromBackend = useCallback(async () => {
     setIsFetchingKyc(true);
@@ -206,7 +234,7 @@ export default function HelperKycScreen() {
   const handleUploadDocument = async (type: KycDocumentType, file: KycUploadFile) => {
     if (uploadingType) return;
     setUploadingType(type);
-    setSubmitMessage('');
+    setFieldError(type);
 
     try {
       const docRes = await helperKycService.uploadDocument(type, kycVersion, file);
@@ -230,7 +258,7 @@ export default function HelperKycScreen() {
       if (parsed.status === 409) {
         await hydrateFromBackend();
       }
-      platformAlert.error('Document Upload Failed', parsed.userMessage);
+      setFieldError(type, getKycUploadErrorMessage(parsed));
     } finally {
       setUploadingType(null);
     }
@@ -243,17 +271,19 @@ export default function HelperKycScreen() {
     }
 
     setUploadingType(doc.type);
+    setFieldError(doc.type);
     try {
       await helperKycService.deleteDocument(doc.documentId, kycVersion);
       await hydrateFromBackend();
     } catch (error) {
-      platformAlert.error('Remove Failed', parseApiError(error).userMessage);
+      setFieldError(doc.type, `Could not remove this image. ${parseApiError(error).userMessage}`);
     } finally {
       setUploadingType(null);
     }
   };
 
   const toggleCategory = (categoryId: number) => {
+    setFieldError('categories');
     setSelectedCategoryIds((previous) =>
       previous.includes(categoryId)
         ? previous.filter((id) => id !== categoryId)
@@ -264,26 +294,14 @@ export default function HelperKycScreen() {
   const handleSubmit = async () => {
     if (isSubmittingKyc || uploadingType) return;
 
-    const missingDocuments = KYC_DOCUMENTS.filter(
-      (config) => !documents.some((d) => d.type === config.type && d.uploaded)
-    );
-
-    if (missingDocuments.length > 0) {
-      setSubmitMessage('Please upload all 5 required images before submitting.');
+    const errors = getKycSubmitErrors(documents, selectedCategoryIds);
+    if (Object.keys(errors).length > 0) {
+      showFieldErrors(errors);
+      setSubmitMessage(getKycSummaryMessage(errors));
       return;
     }
 
-    const rejectedDoc = documents.find((d) => d.status === 'REJECTED');
-    if (rejectedDoc) {
-      setSubmitMessage('Please replace all rejected documents before resubmitting.');
-      return;
-    }
-
-    if (selectedCategoryIds.length === 0) {
-      setSubmitMessage('Please select at least one work category.');
-      return;
-    }
-
+    setFieldErrors({});
     setIsSubmittingKyc(true);
     setSubmitMessage('');
 
@@ -308,6 +326,8 @@ export default function HelperKycScreen() {
       if (parsed.status === 409) {
         await hydrateFromBackend();
       }
+      const serverErrors = mapKycServerErrors(parsed.fieldErrors);
+      showFieldErrors(serverErrors);
       const fieldMsgs = Object.values(parsed.fieldErrors);
       setSubmitMessage(fieldMsgs.length > 0 ? fieldMsgs.join('. ') : parsed.userMessage);
     } finally {
@@ -446,6 +466,7 @@ export default function HelperKycScreen() {
       {/* Step 2: Identity Verification */}
       {currentStep === 2 && (
         <ScrollView
+          ref={scrollRef}
           style={styles.scrollView}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
@@ -472,39 +493,58 @@ export default function HelperKycScreen() {
             </View>
           </View>
 
-          <View style={styles.section}>
+          <View
+            style={styles.section}
+            onLayout={(e) => {
+              offsets.current.documents = e.nativeEvent.layout.y;
+            }}
+          >
             <View style={styles.sectionHeading}>
               <Text style={styles.sectionTitle}>Identity documents</Text>
               <Text style={styles.sectionCaption}>5 JPEG/PNG images required</Text>
             </View>
 
-            {DOCUMENT_GROUPS.map((group) =>
-              group.types.includes('PROFILE_PHOTO') ? (
-                <ProfilePhotoCard
-                  key={group.title}
-                  document={documents.find((d) => d.type === 'PROFILE_PHOTO')}
-                  uploading={uploadingType === 'PROFILE_PHOTO'}
-                  disabled={Boolean(uploadingType)}
-                  onUpload={(file) => handleUploadDocument('PROFILE_PHOTO', file)}
-                  onRemove={handleDeleteDocument}
-                />
-              ) : (
-              <KycDocumentCard
+            {DOCUMENT_GROUPS.map((group) => (
+              <View
                 key={group.title}
-                title={group.title}
-                description={group.description}
-                documentTypes={group.types}
-                documents={documents}
-                uploadingType={uploadingType}
-                onUploadDocument={handleUploadDocument}
-                onDeleteDocument={handleDeleteDocument}
-                onDocumentsChange={setDocuments}
-              />
-              )
-            )}
+                onLayout={(e) => {
+                  offsets.current[group.title] = e.nativeEvent.layout.y;
+                }}
+              >
+                {group.types.includes('PROFILE_PHOTO') ? (
+                  <ProfilePhotoCard
+                    document={documents.find((d) => d.type === 'PROFILE_PHOTO')}
+                    uploading={uploadingType === 'PROFILE_PHOTO'}
+                    disabled={Boolean(uploadingType)}
+                    error={fieldErrors.PROFILE_PHOTO}
+                    onError={(message) => setFieldError('PROFILE_PHOTO', message)}
+                    onUpload={(file) => handleUploadDocument('PROFILE_PHOTO', file)}
+                    onRemove={handleDeleteDocument}
+                  />
+                ) : (
+                  <KycDocumentCard
+                    title={group.title}
+                    description={group.description}
+                    documentTypes={group.types}
+                    documents={documents}
+                    uploadingType={uploadingType}
+                    errors={fieldErrors}
+                    onError={setFieldError}
+                    onUploadDocument={handleUploadDocument}
+                    onDeleteDocument={handleDeleteDocument}
+                    onDocumentsChange={setDocuments}
+                  />
+                )}
+              </View>
+            ))}
           </View>
 
-          <View style={styles.section}>
+          <View
+            style={styles.section}
+            onLayout={(e) => {
+              offsets.current.categories = e.nativeEvent.layout.y;
+            }}
+          >
             <View style={styles.sectionHeading}>
               <Text style={styles.sectionTitle}>Work you can do</Text>
               <Text style={styles.sectionCaption}>Select all that apply</Text>
@@ -515,6 +555,12 @@ export default function HelperKycScreen() {
               selectedIds={selectedCategoryIds}
               onToggle={toggleCategory}
             />
+
+            {fieldErrors.categories ? (
+              <Text style={styles.fieldError} accessibilityRole="alert">
+                {fieldErrors.categories}
+              </Text>
+            ) : null}
           </View>
 
           <AppCard style={styles.privacyCard}>
@@ -764,6 +810,10 @@ const styles = StyleSheet.create({
     color: COLORS.error,
     fontSize: FONT_SIZE.sm,
     lineHeight: 20,
+  },
+  fieldError: {
+    color: COLORS.error,
+    fontSize: FONT_SIZE.sm,
   },
   actions: {
     marginTop: SPACING.sm,
