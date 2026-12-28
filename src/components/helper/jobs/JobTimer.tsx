@@ -2,6 +2,7 @@ import SlideButton from '../SlideButton';
 import { useEffect, useState } from 'react';
 import {
   Animated,
+  AppState,
   Easing,
   Pressable,
   StyleSheet,
@@ -29,6 +30,7 @@ import type { CreateDisputeRequest } from '../../../types/dispute';
 import type { HelperWorkflowBooking } from '../../../types/helper';
 import { resolveHistoricalPricingAliases } from '../../../utils/historicalPricing';
 import { platformAlert } from '../../../utils/platformAlert';
+import { formatElapsed, getBookingAmount, getElapsedMinutes } from '../../../utils/jobSession';
 
 interface JobTimerProps {
   booking?: HelperWorkflowBooking | null;
@@ -58,8 +60,6 @@ const historicalPricing = resolveHistoricalPricingAliases(
       )
     );
 
-  const hourlyRate = Number(booking?.hourly_rate ?? NaN);
-
   const estimatedHoursValue = Number(
     booking?.estimated_hours ?? NaN
   );
@@ -67,11 +67,6 @@ const historicalPricing = resolveHistoricalPricingAliases(
   const estimatedMinutes = Math.round(
     estimatedHoursValue * 60
   );
-
-  const canShowHourlyEstimate =
-    isHourlyBooking &&
-    Number.isFinite(hourlyRate) &&
-    hourlyRate > 0;
 
   const canRequestOvertime =
     isHourlyBooking &&
@@ -86,10 +81,9 @@ const historicalPricing = resolveHistoricalPricingAliases(
       )
     );
 
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [startedAt] = useState(() =>
-    booking?.started_at ? new Date(booking.started_at) : new Date()
-  );
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  // Only used if the backend sends no start time.
+  const [openedAtMs] = useState(() => Date.now() - (booking?.elapsed_seconds ?? 0) * 1000);
   const [extensionRequested, setExtensionRequested] = useState(false);
 
   // Animation values
@@ -136,13 +130,19 @@ const historicalPricing = resolveHistoricalPricingAliases(
     return () => animation.stop();
   }, [timerPulse]);
 
-  // Live timer
+  // Live timer. Each tick reads the clock, so missed ticks cannot make it lag.
   useEffect(() => {
-    const interval = setInterval(() => {
-      setElapsedSeconds((previous) => previous + 1);
-    }, 1000);
+    const update = () => setNowMs(Date.now());
+    const interval = setInterval(update, 1000);
+    // Catch up as soon as the app or browser tab is back in focus.
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') update();
+    });
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      subscription.remove();
+    };
   }, []);
 
   // Animate earnings indicator
@@ -157,30 +157,21 @@ const historicalPricing = resolveHistoricalPricingAliases(
 
     return () => animation.stop();
   }, [earningAnim]);
-  // Format elapsed time
-  const hours = Math.floor(elapsedSeconds / 3600);
-  const minutes = Math.floor((elapsedSeconds % 3600) / 60);
-  const seconds = elapsedSeconds % 60;
+  const startedAtText = booking?.started_at ?? booking?.timeline?.started_at;
+  const parsedStartMs = startedAtText ? Date.parse(startedAtText) : NaN;
+  const startedAtMs = Number.isFinite(parsedStartMs) ? parsedStartMs : openedAtMs;
+  const elapsedMinutes = getElapsedMinutes(startedAtMs, nowMs);
 
-  const formatTime = (value: number) =>
-    String(value).padStart(2, '0');
+  const bookingAmount = getBookingAmount(booking);
 
-  const elapsedTime = `${formatTime(hours)}:${formatTime(minutes)}:${formatTime(seconds)}`;
-
-  // Calculate earnings
-  const earnedAmount = canShowHourlyEstimate
-    ? Math.floor((elapsedSeconds / 3600) * hourlyRate)
-    : null;
-
-  const startedTime = startedAt.toLocaleTimeString([], {
+  const startedTime = new Date(startedAtMs).toLocaleTimeString([], {
     hour: 'numeric',
     minute: '2-digit',
   });
 
   const estimatedHours = estimatedHoursValue;
 
-  const isPastEstimate =
-    elapsedSeconds >= estimatedMinutes * 60;
+  const isPastEstimate = elapsedMinutes >= estimatedMinutes;
 
   // Extension request
   const handleExtensionRequest = async () => {
@@ -303,7 +294,7 @@ const historicalPricing = resolveHistoricalPricingAliases(
         <Text style={styles.sectionLabel}>TIME WORKED</Text>
 
         <Text style={styles.timerValue}>
-          {elapsedTime}
+          {formatElapsed(elapsedMinutes)}
         </Text>
 
         <View style={styles.timerUnderline}>
@@ -384,22 +375,16 @@ const historicalPricing = resolveHistoricalPricingAliases(
         >
           <View>
             <Text style={styles.earningLabel}>
-              {canShowHourlyEstimate
-                ? 'Estimated service amount'
-                : 'Job earnings'}
+              {bookingAmount?.isBilled ? 'Billed amount' : 'Estimated service amount'}
             </Text>
 
             <Text style={styles.earningCaption}>
-              {canShowHourlyEstimate
-                ? 'Based on time worked, before settlement'
-                : 'Calculated by the backend'}
+              {bookingAmount?.isBilled ? 'From the booking bill' : 'From the booking estimate'}
             </Text>
           </View>
 
           <Text style={styles.earnedValue}>
-            {earnedAmount !== null
-              ? `₹${earnedAmount.toLocaleString('en-IN')}`
-              : 'Pending'}
+            {bookingAmount ? `₹${bookingAmount.amount.toLocaleString('en-IN')}` : 'Pending'}
           </Text>
         </Animated.View>
       </View>

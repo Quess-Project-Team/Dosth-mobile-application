@@ -216,8 +216,11 @@ export interface HelperWorkflowBooking {
   assignment_generation?: number;
   timeline?: {
     arrived_at?: string | null;
+    started_at?: string | null;
   } | null;
   elapsed_seconds?: number;
+  estimate_amount?: number;
+  price_preview?: { gross_amount?: number; estimate_amount?: number } | null;
   recorded_bill?: {
     id?: number;
     bookingId?: number;
