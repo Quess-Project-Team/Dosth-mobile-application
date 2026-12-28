@@ -292,7 +292,7 @@ export default function ReportProblemModal({
               <Ionicons
                 name="shield-checkmark-outline"
                 size={18}
-                color={helperTheme ? HELPER_COLORS.primary : COLORS.primary}
+                color={helperTheme ? HELPER_COLORS.primary : '#151629'}
               />
               <Text style={[styles.privacyText, helperTheme && helperStyles.ink]}>
                 Your report is private and visible only to the MyDosth admin
@@ -382,12 +382,24 @@ export default function ReportProblemModal({
                 onPress={handleClose}
                 disabled={isSubmitting}
                 fullWidth
+                {...(!helperTheme
+                  ? {
+                      textColor: '#151629',
+                      style: styles.customerCancelBtn,
+                    }
+                  : {})}
               />
             </View>
             <View style={styles.footerButton}>
               <Button
                 title="Submit Report"
                 variant="primary"
+                {...(!helperTheme
+                  ? {
+                      textColor: '#151629',
+                      style: styles.customerSubmitBtn,
+                    }
+                  : {})}
                 onPress={() => void handleSubmit()}
                 loading={isSubmitting}
                 disabled={isSubmitting}
@@ -438,7 +450,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: SPACING.xs,
-    backgroundColor: COLORS.primaryMuted,
+    backgroundColor: '#FFF8DF',
     borderRadius: BORDER_RADIUS.md,
     padding: SPACING.sm,
     marginBottom: SPACING.md,
@@ -446,7 +458,7 @@ const styles = StyleSheet.create({
   privacyText: {
     flex: 1,
     fontSize: FONT_SIZE.xs,
-    color: COLORS.primaryDark,
+    color: '#151629',
     lineHeight: 18,
   },
   errorBanner: {
@@ -463,7 +475,7 @@ const styles = StyleSheet.create({
   errorBannerText: {
     flex: 1,
     fontSize: FONT_SIZE.xs,
-    color: COLORS.error,
+    color: '#C62828',
     lineHeight: 18,
   },
   labelRow: {
@@ -476,12 +488,12 @@ const styles = StyleSheet.create({
   label: {
     fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.semibold,
-    color: COLORS.text,
+    color: '#151629',
     marginBottom: SPACING.xs,
   },
   charCount: {
     fontSize: FONT_SIZE.xs,
-    color: COLORS.textSecondary,
+    color: '#5F667A',
   },
   categoryGrid: {
     flexDirection: 'row',
@@ -494,39 +506,39 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.xs,
     borderRadius: BORDER_RADIUS.full,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.background,
+    borderColor: '#E2E4EC',
+    backgroundColor: '#FFFFFF',
   },
   categoryChipSelected: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primaryMuted,
+    borderColor: '#FFC619',
+    backgroundColor: '#FFF2C2',
   },
   categoryChipText: {
     fontSize: FONT_SIZE.xs,
     fontWeight: FONT_WEIGHT.medium,
-    color: COLORS.textSecondary,
+    color: '#5F667A',
   },
   categoryChipTextSelected: {
-    color: COLORS.primary,
+    color: '#151629',
     fontWeight: FONT_WEIGHT.semibold,
   },
   textArea: {
     minHeight: 110,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#E2E4EC',
     borderRadius: BORDER_RADIUS.md,
     padding: SPACING.sm,
     fontSize: FONT_SIZE.sm,
-    color: COLORS.text,
-    backgroundColor: COLORS.background,
+    color: '#151629',
+    backgroundColor: '#FFFFFF',
   },
   textAreaError: {
-    borderColor: COLORS.error,
+    borderColor: '#C62828',
   },
   fieldErrorText: {
     marginTop: SPACING.xs,
     fontSize: FONT_SIZE.xs,
-    color: COLORS.error,
+    color: '#C62828',
   },
   footer: {
     flexDirection: 'row',
@@ -535,6 +547,15 @@ const styles = StyleSheet.create({
   },
   footerButton: {
     flex: 1,
+  },
+  customerCancelBtn: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E2E4EC',
+    borderRadius: 12,
+  },
+  customerSubmitBtn: {
+    backgroundColor: '#FFC619',
+    borderRadius: 12,
   },
 });
 
