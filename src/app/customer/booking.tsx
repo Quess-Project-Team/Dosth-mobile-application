@@ -143,6 +143,18 @@ export default function CustomerBookingScreen() {
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
   const [isEstimating, setIsEstimating] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const parsedLat = Number(latitude);
+  const parsedLng = Number(longitude);
+  const hasValidServiceAddress =
+    Boolean(serviceAddress.trim()) &&
+    latitude.trim() !== '' &&
+    longitude.trim() !== '' &&
+    Number.isFinite(parsedLat) &&
+    Number.isFinite(parsedLng) &&
+    parsedLat >= -90 &&
+    parsedLat <= 90 &&
+    parsedLng >= -180 &&
+    parsedLng <= 180;
   const [loadError, setLoadError] = useState('');
 
   const minHours = formConfig ? Math.max(1, Number(formConfig.minimumHours) || 1) : 1;
@@ -1227,7 +1239,10 @@ export default function CustomerBookingScreen() {
           )}
 
           <Pressable
-            style={localStyles.addressPicker}
+            style={[
+              localStyles.addressPicker,
+              !hasValidServiceAddress && localStyles.addressPickerMissing,
+            ]}
             onPress={() => setAddressModalVisible(true)}
             accessibilityRole="button"
             accessibilityLabel="Choose or add service address"
@@ -1242,6 +1257,19 @@ export default function CustomerBookingScreen() {
             </View>
             <Ionicons name="chevron-forward" size={20} color="#151629" />
           </Pressable>
+
+          {!hasValidServiceAddress ? (
+            <View style={localStyles.addressHintRow}>
+              <Ionicons
+                name="information-circle-outline"
+                size={16}
+                color="#5F667A"
+              />
+              <Text style={localStyles.addressHintText}>
+                Please select a service address to calculate your estimated total and find available helpers.
+              </Text>
+            </View>
+          ) : null}
 
 
 
@@ -1388,12 +1416,16 @@ export default function CustomerBookingScreen() {
                 ? 'Calculating...'
                 : quoteState.status === 'READY'
                   ? `₹${(quoteState.quote.breakdown.totalMinor / 100).toFixed(2)}`
-                  : 'Unavailable'
+                  : !hasValidServiceAddress
+                    ? 'Address required'
+                    : 'Unavailable'
               : isEstimating
                 ? 'Calculating...'
                 : totalEstimate !== null
                   ? `₹${totalEstimate}`
-                  : 'Unavailable'}
+                  : !hasValidServiceAddress
+                    ? 'Address required'
+                    : 'Unavailable'}
           </Text>
         </View>
 
@@ -1407,6 +1439,7 @@ export default function CustomerBookingScreen() {
           disabled={
             isSubmitting ||
             selectedTaskIds.length === 0 ||
+            !hasValidServiceAddress ||
             (!(dynamicConfig && dynamicDraft) && isEstimating) ||
             quoteState.status === 'LOADING' ||
             (Boolean(dynamicConfig && dynamicDraft) &&
@@ -1500,12 +1533,28 @@ const localStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#E2E4EC',
     borderRadius: BORDER_RADIUS.md,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.md,
-    backgroundColor: COLORS.surface,
+    backgroundColor: '#FFFFFF',
     gap: SPACING.sm,
+  },
+  addressPickerMissing: {
+    borderColor: '#FFC619',
+    backgroundColor: '#FFF8DF',
+  },
+  addressHintRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    marginTop: 8,
+  },
+  addressHintText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 17,
+    color: '#5F667A',
   },
   addressPickerLabel: {
     color: '#151629',
