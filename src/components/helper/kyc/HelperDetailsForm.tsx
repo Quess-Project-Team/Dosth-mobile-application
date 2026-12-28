@@ -546,6 +546,12 @@ export default function HelperDetailsForm({
 
       {/* Fixed Bottom Action */}
       <View style={styles.footer}>
+        {Object.values(errors).some(Boolean) ? (
+          <Text style={styles.footerError} accessibilityRole="alert">
+            Please correct the fields marked in red.
+          </Text>
+        ) : null}
+
         <AppButton
           title="Continue"
           onPress={handleContinue}
@@ -797,6 +803,13 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
+  },
+
+  footerError: {
+    color: COLORS.error,
+    fontSize: 12,
+    textAlign: 'center',
+    marginBottom: SPACING.sm,
   },
 
   bottomSpacing: {
