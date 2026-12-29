@@ -193,6 +193,8 @@ export interface HelperJobOffer {
   server_time: string;
   expires_in_seconds: number;
   future_commitment_required?: boolean;
+  /** DIRECT when the customer picked this helper. */
+  assignment_mode?: string;
 }
 
 export interface HelperWorkflowBooking {

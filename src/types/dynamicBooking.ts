@@ -69,6 +69,11 @@ export interface DynamicServiceBookingConfig {
   supportsInstant: boolean;
   supportsScheduled: boolean;
   fields: DynamicBookingField[];
+  /** Sent by the backend when scheduling is switched on. */
+  scheduling?: {
+    minimum_advance_seconds?: number;
+    horizon_seconds?: number;
+  } | null;
 }
 
 export type ServiceBookingConfig =

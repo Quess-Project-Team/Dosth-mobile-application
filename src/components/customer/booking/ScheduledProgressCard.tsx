@@ -29,10 +29,17 @@ type Props = {
   /** Called when the status or assigned helper changes, and after cancelling. */
   onChanged: () => void;
   onProgress?: (progress: ScheduledFulfilment) => void;
+  /** Replaces the status text while a picked helper has not answered yet. */
+  waitingLabel?: string;
 };
 
 /** Progress of a scheduled booking. Renders nothing when the backend has no SSFE. */
-export default function ScheduledProgressCard({ bookingId, onChanged, onProgress }: Props) {
+export default function ScheduledProgressCard({
+  bookingId,
+  onChanged,
+  onProgress,
+  waitingLabel,
+}: Props) {
   const [progress, setProgress] = useState<ScheduledFulfilment | null>(null);
   const [error, setError] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
@@ -79,7 +86,13 @@ export default function ScheduledProgressCard({ bookingId, onChanged, onProgress
   return (
     <View style={styles.card}>
       <Text style={styles.title}>Scheduled booking</Text>
-      <Text style={styles.status}>{label}</Text>
+      <Text style={styles.status}>
+        {waitingLabel &&
+        (progress.status === 'REQUEST_RECORDED' ||
+          progress.status === 'ADVANCE_ASSIGNMENT_PENDING')
+          ? waitingLabel
+          : label}
+      </Text>
       {!ended
         ? PROGRESS_STEPS.map((name, index) => (
             <View key={name} style={styles.row}>
