@@ -21,6 +21,7 @@ import type { CustomerBookingDetail } from '../../types/customer';
 import { parseApiError } from '../../utils/apiError';
 import { resolveHistoricalPricing } from '../../utils/historicalPricing';
 import { isBookingRebookable } from '../../utils/rebookEligibility';
+import { useFocusedPoll } from '../../hooks/useFocusedPoll';
 import ScheduledProgressCard from '../../components/customer/booking/ScheduledProgressCard';
 import type { ScheduledFulfilment } from '../../types/scheduled';
 import RebookHelperModal from '../../components/customer/booking/RebookHelperModal';
@@ -60,7 +61,15 @@ function formatStatus(status: string): string {
 }
 
 export default function BookingDetailsScreen() {
-  const { bookingId: rawId } = useLocalSearchParams<{ bookingId?: string }>();
+  const {
+    bookingId: rawId,
+    assignmentMode,
+    selectedHelperName,
+  } = useLocalSearchParams<{
+    bookingId?: string;
+    assignmentMode?: string;
+    selectedHelperName?: string;
+  }>();
   const bookingId = rawId ? Number(rawId) : NaN;
 
   const [retryCount, setRetryCount] = useState(0);
@@ -150,6 +159,27 @@ export default function BookingDetailsScreen() {
       .catch(() => {});
   }, [bookingId]);
 
+  // A helper's answer can change a scheduled booking while this screen is open.
+  const isAwaitingChange =
+    booking?.bookingType === 'SCHEDULED' &&
+    (booking.status === 'SEARCHING' || booking.status === 'ASSIGNED');
+  const pollBooking = useCallback(() => {
+    if (isAwaitingChange) refreshQuietly();
+  }, [isAwaitingChange, refreshQuietly]);
+  useFocusedPoll(pollBooking, 20000);
+
+  const chooseHelperAgain = () => {
+    const taskId = booking?.dynamicPricing?.bookingDraft?.taskId;
+    if (booking && taskId) {
+      router.push({
+        pathname: '/customer/service-details',
+        params: { categoryId: String(booking.categoryId), taskId: String(taskId) },
+      });
+    } else {
+      router.replace('/customer/(tabs)');
+    }
+  };
+
   const loadBooking = () => {
     setRetryCount((previous) => previous + 1);
   };
@@ -223,9 +253,14 @@ export default function BookingDetailsScreen() {
           </View>
         </View>
 
-        {booking.bookingType === 'SCHEDULED' && (
+        {booking.bookingType === 'SCHEDULED' && booking.status !== 'NO_HELPER' && (
           <ScheduledProgressCard
             key={booking.id}
+            waitingLabel={
+              assignmentMode === 'DIRECT'
+                ? `Waiting for ${selectedHelperName || 'your helper'} to accept`
+                : undefined
+            }
             bookingId={booking.id}
             onChanged={refreshQuietly}
             onProgress={handleProgress}
@@ -310,9 +345,15 @@ export default function BookingDetailsScreen() {
           <View style={localStyles.notice}>
             <Ionicons name="information-circle-outline" size={20} color="#92400E" />
             <Text style={[localStyles.noticeText, { color: '#92400E' }]}>
-              No helper was assigned to this booking.
+              {booking.bookingType === 'SCHEDULED'
+                ? 'No helper is assigned. If you picked a specific helper, they declined, did not answer or can no longer attend. No one else is assigned automatically.'
+                : 'No helper was assigned to this booking.'}
             </Text>
           </View>
+        )}
+
+        {booking.status === 'NO_HELPER' && booking.bookingType === 'SCHEDULED' && (
+          <AppButton title="Book Again" onPress={chooseHelperAgain} fullWidth />
         )}
 
         {booking.status === 'DISPUTED' && (

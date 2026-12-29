@@ -51,7 +51,7 @@ export default function UpcomingTab() {
       await helperService.reconfirm(job.id, available, generation);
       platformAlert.success(
         'Answer recorded',
-        available ? 'You are confirmed for this job.' : 'We will arrange another helper.'
+        available ? 'You are confirmed for this job.' : 'You are no longer assigned to this job.'
       );
     } catch (err) {
       platformAlert.error('Could not record answer', getScheduledErrorMessage(parseApiError(err)));
@@ -98,7 +98,7 @@ export default function UpcomingTab() {
                   onPress={() =>
                     platformAlert.confirm(
                       'Cannot attend?',
-                      'This job will be given to another helper.',
+                      'You will be removed from this job. This cannot be undone.',
                       () => void respond(job, false),
                       { confirmLabel: 'I cannot attend' }
                     )

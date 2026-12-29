@@ -31,6 +31,13 @@ import type {
 } from '../../types/customer';
 import { getActiveCategoryTasks } from '../../utils/catalogOrdering';
 import { parseApiError } from '../../utils/apiError';
+import ScheduleFields from '../../components/customer/booking/ScheduleFields';
+import type { ServiceBookingConfig } from '../../types/dynamicBooking';
+import {
+  getChosenScheduleIso,
+  getScheduleWindow,
+  isHelperSelectable,
+} from '../../utils/scheduledFulfilment';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 
 import CatalogServiceImage from '../../components/customer/home/CatalogServiceImage';
@@ -215,8 +222,51 @@ export default function ServiceDetailsScreen() {
   const [selectionMode, setSelectionMode] = useState<'AUTO' | 'DIRECT' | 'NEEDS_RESELECTION'>('AUTO');
   const [selectedHelperContextKey, setSelectedHelperContextKey] = useState<string | null>(null);
   const [eligibleHelpersContextKey, setEligibleHelpersContextKey] = useState<string | null>(null);
+  // Scheduling with a picked helper, offered only when the service supports it.
+  const [directConfig, setDirectConfig] = useState<ServiceBookingConfig | null>(null);
+  const [helperWhen, setHelperWhen] = useState<'NOW' | 'SCHEDULE'>('NOW');
+  const [scheduledDate, setScheduledDate] = useState('');
+  const [scheduledTime, setScheduledTime] = useState('');
+  const [clockMs, setClockMs] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setClockMs(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    let active = true;
+    void customerCatalogService
+      .getTaskFormConfig(categoryId, taskId, 'DIRECT')
+      .then((config) => {
+        if (active) setDirectConfig(config);
+      })
+      .catch(() => {
+        if (active) setDirectConfig(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [categoryId, taskId]);
+  const canSchedule =
+    directConfig?.supportsScheduled === true &&
+    directConfig.categoryId === categoryId &&
+    directConfig.taskId === taskId;
+  const isScheduledSearch = canSchedule && helperWhen === 'SCHEDULE';
+  const scheduleWindow = getScheduleWindow(directConfig?.scheduling);
+  const scheduledAt = isScheduledSearch
+    ? getChosenScheduleIso(scheduledDate, scheduledTime, clockMs, scheduleWindow)
+    : null;
+  // Sent only for a later booking, so loading the config never resets a "Now" selection.
+  const searchHours =
+    isScheduledSearch &&
+    directConfig?.pricingModel === 'HOURLY' &&
+    directConfig.duration.defaultValue >= 0.5 &&
+    directConfig.duration.defaultValue <= 24 &&
+    directConfig.duration.defaultValue % 0.5 === 0
+      ? directConfig.duration.defaultValue
+      : undefined;
+  const whenKey = isScheduledSearch ? (scheduledAt ?? 'UNSET') : 'NOW';
   const currentContextKey = serviceLocation
-    ? `${categoryId}:${taskId}:${serviceLocation.latitude},${serviceLocation.longitude}`
+    ? `${categoryId}:${taskId}:${serviceLocation.latitude},${serviceLocation.longitude}:${whenKey}`
     : null;
   const [helpersPage, setHelpersPage] = useState(0);
   const [hasMoreHelpers, setHasMoreHelpers] = useState(false);
@@ -272,6 +322,8 @@ export default function ServiceDetailsScreen() {
         return;
       }
 
+      if (isScheduledSearch && !scheduledAt) return;
+
       if (mode === 'more' && loadingMoreHelpersRef.current !== null) {
         return;
       }
@@ -300,7 +352,7 @@ export default function ServiceDetailsScreen() {
         setLoadMoreHelpersError('');
       }
 
-      const requestContextKey = `${categoryId}:${taskId}:${serviceLocation.latitude},${serviceLocation.longitude}`;
+      const requestContextKey = `${categoryId}:${taskId}:${serviceLocation.latitude},${serviceLocation.longitude}:${whenKey}`;
 
       try {
         const res = await customerCatalogService.discoverEligibleHelpers(
@@ -311,6 +363,7 @@ export default function ServiceDetailsScreen() {
             longitude: serviceLocation.longitude,
             page: targetPage,
             size: 20,
+            ...(scheduledAt ? { scheduledAt, durationHours: searchHours } : {}),
           },
           { signal: controller.signal }
         );
@@ -325,7 +378,7 @@ export default function ServiceDetailsScreen() {
           const prev = selectedHelperRef.current;
           if (prev) {
             const match = res.content.find((h) => h.helperId === prev.helperId);
-            if (match && match.availableNow && match.directBookingEligible) {
+            if (match && isHelperSelectable(match, isScheduledSearch)) {
               setSelectedHelper(match);
             } else if (match) {
               setSelectedHelper(null);
@@ -367,7 +420,7 @@ export default function ServiceDetailsScreen() {
         }
       }
     },
-    [categoryId, taskId, serviceLocation]
+    [categoryId, taskId, serviceLocation, isScheduledSearch, scheduledAt, searchHours, whenKey]
   );
 
   useEffect(() => {
@@ -387,7 +440,7 @@ export default function ServiceDetailsScreen() {
         setSelectedHelperContextKey(null);
         setSelectionMode('NEEDS_RESELECTION');
         setHelperClearedNotice(
-          'Service or location changed. Please choose an eligible helper or select "Find a helper for me".'
+          'Service, location or time changed. Please choose an eligible helper or select "Find a helper for me".'
         );
       }
       void loadEligibleHelpers(0, 'initial');
@@ -535,8 +588,9 @@ export default function ServiceDetailsScreen() {
       (isLoadingHelpers ||
         Boolean(helpersError) ||
         !selectedHelper ||
-        !selectedHelper.availableNow ||
-        !selectedHelper.directBookingEligible ||
+        !isHelperSelectable(selectedHelper, isScheduledSearch) ||
+        (isScheduledSearch &&
+          !getChosenScheduleIso(scheduledDate, scheduledTime, Date.now(), scheduleWindow)) ||
         !currentContextKey ||
         eligibleHelpersContextKey !== currentContextKey ||
         selectedHelperContextKey !== currentContextKey)
@@ -566,6 +620,9 @@ export default function ServiceDetailsScreen() {
               latitude: String(serviceLocation.latitude),
               longitude: String(serviceLocation.longitude),
             }
+          : {}),
+        ...(isScheduledSearch
+          ? { bookingType: 'SCHEDULE', scheduledDate, scheduledTime }
           : {}),
         ...(selectionMode === 'DIRECT' && selectedHelper
           ? {
@@ -872,7 +929,24 @@ export default function ServiceDetailsScreen() {
             />
           </Pressable>
 
-          {!serviceLocation ? (
+          {canSchedule ? (
+            <ScheduleFields
+              mode={helperWhen}
+              date={scheduledDate}
+              time={scheduledTime}
+              nowMs={clockMs}
+              window={scheduleWindow}
+              onModeChange={setHelperWhen}
+              onDateChange={setScheduledDate}
+              onTimeChange={setScheduledTime}
+            />
+          ) : null}
+
+          {isScheduledSearch && !scheduledAt ? (
+            <Text style={styles.secondaryText}>
+              Choose a date and time to see who can be booked then.
+            </Text>
+          ) : !serviceLocation ? (
             <Text style={styles.secondaryText}>
               Select a service address to see helpers available in your area.
             </Text>
@@ -890,12 +964,14 @@ export default function ServiceDetailsScreen() {
             </View>
           ) : eligibleHelpersContextKey !== currentContextKey || eligibleHelpers.length === 0 ? (
             <Text style={styles.secondaryText}>
-              No specific helpers are available right now. You can still continue with automatic matching.
+              {isScheduledSearch
+                ? 'No helper can be booked for that time. Try another time or continue with automatic matching.'
+                : 'No specific helpers are available right now. You can still continue with automatic matching.'}
             </Text>
           ) : (
             <View style={{ gap: 8 }}>
               {eligibleHelpers.map((helper) => {
-                const isSelectable = helper.availableNow && helper.directBookingEligible;
+                const isSelectable = isHelperSelectable(helper, isScheduledSearch);
                 const isSelected =
                   selectionMode === 'DIRECT' && selectedHelper?.helperId === helper.helperId;
                 const distLabel =
@@ -963,7 +1039,11 @@ export default function ServiceDetailsScreen() {
                           color: isSelectable ? '#15803D' : COLORS.textSecondary,
                         }}
                       >
-                        {isSelectable ? 'Available Now' : 'Unavailable for direct booking'}
+                        {!isSelectable
+                          ? 'Unavailable for direct booking'
+                          : isScheduledSearch
+                            ? 'Can be booked for your time'
+                            : 'Available Now'}
                       </Text>
                     </View>
                     <Ionicons
