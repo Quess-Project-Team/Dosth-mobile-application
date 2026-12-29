@@ -135,7 +135,7 @@ export default function OtpScreen() {
     return (
       <SafeAreaView style={styles.safeArea}>
         <StatusBar style="dark" />
-        <View style={[styles.container, { justifyContent: 'center' }]}>
+        <View style={[styles.content, { justifyContent: 'center' }]}>
           <Text style={styles.title}>Phone Verification Unavailable</Text>
           <Text style={[styles.subtitle, { marginBottom: SPACING.xl }]}>
             {OTP_UNAVAILABLE_MESSAGE}
