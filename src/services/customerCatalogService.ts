@@ -94,7 +94,16 @@ export const customerCatalogService = {
     params: EligibleHelperDiscoveryParams,
     options?: { signal?: AbortSignal }
   ): Promise<PageResponse<EligibleHelper>> {
-    const { categoryId, taskId, latitude, longitude, page = 0, size = 20 } = params;
+    const {
+      categoryId,
+      taskId,
+      latitude,
+      longitude,
+      page = 0,
+      size = 20,
+      scheduledAt,
+      durationHours,
+    } = params;
 
     if (!Number.isSafeInteger(categoryId) || categoryId <= 0) {
       throw new Error('Valid categoryId is required.');
@@ -118,7 +127,21 @@ export const customerCatalogService = {
     const response = await api.get<PageResponse<EligibleHelper>>(
       '/customers/me/eligible-helpers',
       {
-        params: { categoryId, taskId, latitude, longitude, page, size },
+        params: {
+          categoryId,
+          taskId,
+          latitude,
+          longitude,
+          page,
+          size,
+          ...(scheduledAt
+            ? {
+                bookingMode: 'SCHEDULED',
+                scheduledAt,
+                ...(durationHours ? { durationHours } : {}),
+              }
+            : {}),
+        },
         signal: options?.signal,
       }
     );

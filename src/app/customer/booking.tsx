@@ -1,11 +1,14 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getActiveCategoryTasks } from '../../utils/catalogOrdering';
 import { resolveTaskSelection } from '../../utils/catalogTaskSelection';
 import { parseBookingCoordinates } from '../../utils/bookingCoordinates';
 import { styles } from '../../styles/customer/customerBooking.styles';
 import {
+  formatDuration,
+  getDirectScheduledErrorMessage,
   getScheduledErrorMessage,
   getScheduleTimeError,
+  getScheduleWindow,
 } from '../../utils/scheduledFulfilment';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import {
@@ -76,6 +79,9 @@ export default function CustomerBookingScreen() {
     selectedHelperId?: string;
     selectedHelperName?: string;
     assignmentMode?: 'DIRECT' | 'AUTOMATIC';
+    bookingType?: BookingType;
+    scheduledDate?: string;
+    scheduledTime?: string;
   }>();
 
   const assignmentMode = params.assignmentMode === 'DIRECT' ? 'DIRECT' : 'AUTOMATIC';
@@ -132,14 +138,16 @@ export default function CustomerBookingScreen() {
   const [savedAddresses, setSavedAddresses] = useState<CustomerAddress[]>([]);
   const [addressModalVisible, setAddressModalVisible] = useState(false);
 
-  const [bookingType, setBookingType] = useState<BookingType>('NOW');
+  const [bookingType, setBookingType] = useState<BookingType>(
+    params.bookingType === 'SCHEDULE' ? 'SCHEDULE' : 'NOW'
+  );
   const [serviceAddress, setServiceAddress] = useState(params.addressText || '');
   const [latitude, setLatitude] = useState(params.latitude || '');
   const [longitude, setLongitude] = useState(params.longitude || '');
   const [bookingInstructions, setBookingInstructions] = useState('');
   const [estimatedHours, setEstimatedHours] = useState(2);
-  const [scheduledDate, setScheduledDate] = useState('');
-  const [scheduledTime, setScheduledTime] = useState('');
+  const [scheduledDate, setScheduledDate] = useState(params.scheduledDate || '');
+  const [scheduledTime, setScheduledTime] = useState(params.scheduledTime || '');
 
   const [estimate, setEstimate] = useState<BookingEstimateResponse | null>(null);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
@@ -199,11 +207,13 @@ export default function CustomerBookingScreen() {
         setCategoryName(firstActive.name);
       }
 
+      // The helper filter on tasks is for instant booking; the quote checks a scheduled helper.
+      const taskHelperId = params.bookingType === 'SCHEDULE' ? undefined : selectedHelperId;
       const [config, categoryTasks, addresses] = await Promise.all([
         customerCatalogService.getCategoryFormConfig(resolvedCategoryId),
         customerCatalogService.listCategoryTasks(
           resolvedCategoryId,
-          selectedHelperId
+          taskHelperId
         ),
         customerProfileService.listAddresses().catch(() => [] as CustomerAddress[]),
       ]);
@@ -217,7 +227,7 @@ export default function CustomerBookingScreen() {
         categoryTasks,
         resolvedCategoryId
       );
-      if (selectedHelperId && activeTasks.length === 0) {
+      if (taskHelperId && activeTasks.length === 0) {
         setSelectedTaskIds([]);
         setLoadError(
           'This helper has no eligible instant-booking tasks for this category.'
@@ -257,7 +267,14 @@ export default function CustomerBookingScreen() {
         setIsLoadingConfig(false);
       }
     }
-  }, [categoryId, isInvalidDirectSelection, params.addressText, params.taskId, selectedHelperId]);
+  }, [
+    categoryId,
+    isInvalidDirectSelection,
+    params.addressText,
+    params.bookingType,
+    params.taskId,
+    selectedHelperId,
+  ]);
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -374,6 +391,12 @@ export default function CustomerBookingScreen() {
     );
   };
 
+  const scheduling = dynamicConfig?.scheduling;
+  const scheduleWindow = useMemo(() => getScheduleWindow(scheduling), [scheduling]);
+  const isDirectScheduled = assignmentMode === 'DIRECT' && bookingType === 'SCHEDULE';
+  // A picked helper can be scheduled only when the service says so.
+  const canSchedule = assignmentMode !== 'DIRECT' || dynamicConfig?.supportsScheduled === true;
+
   const getScheduledIso = useCallback((): string | null => {
     const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(scheduledDate.trim());
     const timeMatch = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(scheduledTime.trim());
@@ -392,13 +415,13 @@ export default function CustomerBookingScreen() {
       requested.getDate() !== day ||
       requested.getHours() !== hours ||
       requested.getMinutes() !== minutes ||
-      getScheduleTimeError(requested.getTime(), Date.now())
+      getScheduleTimeError(requested.getTime(), Date.now(), scheduleWindow)
     ) {
       return null;
     }
 
     return requested.toISOString();
-  }, [scheduledDate, scheduledTime]);
+  }, [scheduledDate, scheduledTime, scheduleWindow]);
 
   // Shown as soon as both fields are filled; the backend still has the final say.
   const [clockMs, setClockMs] = useState(() => Date.now());
@@ -415,7 +438,7 @@ export default function CustomerBookingScreen() {
       ? ''
       : Number.isNaN(chosenMs)
         ? 'Enter a valid date (YYYY-MM-DD) and time (HH:MM).'
-        : (getScheduleTimeError(chosenMs, clockMs) ?? '');
+        : (getScheduleTimeError(chosenMs, clockMs, scheduleWindow) ?? '');
 
   const selectSavedAddress = (addr: CustomerAddress) => {
     setServiceAddress(`${addr.addressLine1}, ${addr.city} ${addr.postalCode}`);
@@ -561,25 +584,13 @@ export default function CustomerBookingScreen() {
     const coords = parseBookingCoordinates(latitude, longitude);
     if (!coords) return null;
 
-    const scheduledAt =
-      assignmentMode !== 'DIRECT' && bookingType === 'SCHEDULE'
-        ? getScheduledIso()
-        : undefined;
+    const scheduledAt = bookingType === 'SCHEDULE' ? getScheduledIso() : undefined;
 
-    if (
-      assignmentMode !== 'DIRECT' &&
-      bookingType === 'SCHEDULE' &&
-      !scheduledAt
-    ) return null;
+    if (bookingType === 'SCHEDULE' && (!scheduledAt || !canSchedule)) return null;
 
     return {
       bookingDraft: dynamicDraft,
-      bookingMode:
-        assignmentMode === 'DIRECT'
-          ? 'INSTANT'
-          : bookingType === 'NOW'
-            ? 'INSTANT'
-            : 'SCHEDULED',
+      bookingMode: bookingType === 'NOW' ? 'INSTANT' : 'SCHEDULED',
       ...(scheduledAt ? { scheduledAt } : {}),
       addressText: serviceAddress.trim(),
       latitude: coords.latitude,
@@ -594,7 +605,7 @@ export default function CustomerBookingScreen() {
     dynamicConfig, dynamicDraft, isInvalidDirectSelection,
     serviceAddress, categoryId, selectedTaskIds,
     latitude, longitude, assignmentMode, bookingType,
-    getScheduledIso, selectedOfferId, selectedHelperId,
+    getScheduledIso, selectedOfferId, selectedHelperId, canSchedule,
   ]);
 
   useEffect(() => {
@@ -669,10 +680,14 @@ export default function CustomerBookingScreen() {
         .catch((error) => {
           if (requestId !== quoteRequestIdRef.current) return;
           const parsed = parseApiError(error);
+          const message =
+            quoteRequest.assignmentMode === 'DIRECT' && quoteRequest.bookingMode === 'SCHEDULED'
+              ? getDirectScheduledErrorMessage(parsed)
+              : getScheduledErrorMessage(parsed);
           if (parsed.status === 503 || parsed.status === 404) {
-            setQuoteState({ status: 'UNAVAILABLE', message: parsed.userMessage });
+            setQuoteState({ status: 'UNAVAILABLE', message });
           } else {
-            setQuoteState({ status: 'ERROR', message: getScheduledErrorMessage(parsed) });
+            setQuoteState({ status: 'ERROR', message });
           }
         });
     });
@@ -805,11 +820,16 @@ export default function CustomerBookingScreen() {
         });
         confirmationAttemptRef.current = null;
         releaseNavigationFocus();
-        if (assignmentMode !== 'DIRECT' && bookingType === 'SCHEDULE') {
+        if (bookingType === 'SCHEDULE') {
           // No instant search countdown: show the scheduled progress instead.
           router.replace({
             pathname: '/customer/booking-details',
-            params: { bookingId: String(confirmed.bookingId) },
+            params: {
+              bookingId: String(confirmed.bookingId),
+              ...(assignmentMode === 'DIRECT'
+                ? { assignmentMode: 'DIRECT', selectedHelperName }
+                : {}),
+            },
           });
           return;
         }
@@ -837,6 +857,19 @@ export default function CustomerBookingScreen() {
             'Quote Updated',
             'Pricing or availability changed. Please review the refreshed quote and confirm again.'
           );
+          return;
+        }
+        // These depend on the chosen time, so the customer can fix them on this screen.
+        if (
+          isDirectScheduled &&
+          (parsed.code === 'HELPER_UNAVAILABLE' ||
+            parsed.code === 'HELPER_OUT_OF_COVERAGE' ||
+            parsed.code === 'DIRECT_DURATION_UNAVAILABLE' ||
+            parsed.code === 'SCHEDULED_TIME_TOO_SOON')
+        ) {
+          confirmationAttemptRef.current = null;
+          setQuoteRefreshNonce((n) => n + 1);
+          platformAlert.warning('Time Unavailable', getDirectScheduledErrorMessage(parsed));
           return;
         }
         if (
@@ -1101,12 +1134,8 @@ export default function CustomerBookingScreen() {
                 styles.bookingTypeButton,
                 bookingType === 'SCHEDULE' && styles.bookingTypeSelected,
               ]}
-              onPress={() => {
-                if (assignmentMode !== 'DIRECT') {
-                  setBookingType('SCHEDULE');
-                }
-              }}
-              disabled={assignmentMode === 'DIRECT'}
+              onPress={() => setBookingType('SCHEDULE')}
+              disabled={!canSchedule}
               accessibilityRole="radio"
               accessibilityState={{ checked: bookingType === 'SCHEDULE' }}
             >
@@ -1120,9 +1149,9 @@ export default function CustomerBookingScreen() {
               </Text>
             </Pressable>
           </View>
-          {assignmentMode === 'DIRECT' ? (
+          {!canSchedule && dynamicConfig ? (
             <Text style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 6 }}>
-              Direct helper booking supports instant (Now) booking only.
+              This service can only be booked for now with a specific helper.
             </Text>
           ) : null}
 
@@ -1134,6 +1163,7 @@ export default function CustomerBookingScreen() {
                 onSelectDate={setScheduledDate}
                 onSelectTime={setScheduledTime}
                 nowMs={clockMs}
+                scheduleWindow={scheduleWindow}
               />
             </View>
           )}
@@ -1143,7 +1173,12 @@ export default function CustomerBookingScreen() {
               style={{ fontSize: 12, marginTop: 8, color: scheduleError ? COLORS.error : COLORS.textSecondary }}
               accessibilityLiveRegion="polite"
             >
-              {scheduleError || 'Choose 1 hour to 7 days ahead. A helper is assigned in advance.'}
+              {scheduleError ||
+                `Choose ${formatDuration(scheduleWindow.minLeadMs)} to ${formatDuration(scheduleWindow.maxAheadMs)} ahead. ${
+                  assignmentMode === 'DIRECT'
+                    ? `${selectedHelperName ?? 'Your helper'} must accept. No one else is assigned instead.`
+                    : 'A helper is assigned in advance.'
+                }`}
             </Text>
           )}
         </View>

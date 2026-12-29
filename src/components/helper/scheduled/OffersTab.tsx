@@ -86,6 +86,9 @@ export default function OffersTab() {
       {open.map(({ offer, seconds }) => (
         <AppCard key={offer.id}>
           <Text style={styles.title}>{offer.category}</Text>
+          {offer.assignment_mode === 'DIRECT' ? (
+            <Text style={styles.title}>This customer picked you</Text>
+          ) : null}
           <Text style={styles.meta}>{formatScheduledAt(offer.scheduled_at) ?? 'Time unavailable'}</Text>
           <Text style={styles.meta}>
             {offer.estimated_hours} hours
@@ -109,7 +112,16 @@ export default function OffersTab() {
             <AppButton
               title="Decline"
               variant="outline"
-              onPress={() => void decide(offer, false)}
+              onPress={() =>
+                offer.assignment_mode === 'DIRECT'
+                  ? platformAlert.confirm(
+                      'Decline this request?',
+                      'The customer picked you, so no other helper will be asked.',
+                      () => void decide(offer, false),
+                      { confirmLabel: 'Decline' }
+                    )
+                  : void decide(offer, false)
+              }
               disabled={busyId !== null}
               fullWidth
             />

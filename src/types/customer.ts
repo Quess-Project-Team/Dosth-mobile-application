@@ -241,6 +241,9 @@ export interface EligibleHelperDiscoveryParams {
   longitude: number;
   page?: number;
   size?: number;
+  /** Set to look for helpers who are free at a future time. */
+  scheduledAt?: string;
+  durationHours?: number;
 }
 
 export interface PublicHelper {

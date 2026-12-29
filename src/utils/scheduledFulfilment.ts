@@ -8,21 +8,93 @@ export const SERVICE_DUE_MINUTES = 60;
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
+export type ScheduleWindow = { minLeadMs: number; maxAheadMs: number };
+
+export const DEFAULT_SCHEDULE_WINDOW: ScheduleWindow = {
+  minLeadMs: MIN_SCHEDULE_LEAD_MINUTES * MINUTE,
+  maxAheadMs: MAX_SCHEDULE_DAYS * DAY,
+};
+
+/** The window the backend sends in form-config, or the defaults when it sends none. */
+export function getScheduleWindow(
+  scheduling?: { minimum_advance_seconds?: number; horizon_seconds?: number } | null
+): ScheduleWindow {
+  const toMs = (seconds: number | undefined, fallback: number) =>
+    typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0
+      ? seconds * 1000
+      : fallback;
+  return {
+    minLeadMs: toMs(scheduling?.minimum_advance_seconds, DEFAULT_SCHEDULE_WINDOW.minLeadMs),
+    maxAheadMs: toMs(scheduling?.horizon_seconds, DEFAULT_SCHEDULE_WINDOW.maxAheadMs),
+  };
+}
+
+export function formatDuration(ms: number): string {
+  const count = (value: number, unit: string) => `${value} ${unit}${value === 1 ? '' : 's'}`;
+  if (ms % DAY === 0 && ms >= 2 * DAY) return count(ms / DAY, 'day');
+  if (ms % (60 * MINUTE) === 0) return count(ms / (60 * MINUTE), 'hour');
+  return count(Math.round(ms / MINUTE), 'minute');
+}
+
 /** Message for a requested service time outside the allowed window, or null if it is fine. */
-export function getScheduleTimeError(scheduledAtMs: number, nowMs: number): string | null {
-  if (scheduledAtMs - nowMs < MIN_SCHEDULE_LEAD_MINUTES * MINUTE) {
-    return 'Choose a time at least 1 hour from now.';
+export function getScheduleTimeError(
+  scheduledAtMs: number,
+  nowMs: number,
+  window: ScheduleWindow = DEFAULT_SCHEDULE_WINDOW
+): string | null {
+  if (scheduledAtMs - nowMs < window.minLeadMs) {
+    return `Choose a time at least ${formatDuration(window.minLeadMs)} from now.`;
   }
-  if (scheduledAtMs - nowMs > MAX_SCHEDULE_DAYS * DAY) {
-    return 'Choose a time within the next 7 days.';
+  if (scheduledAtMs - nowMs > window.maxAheadMs) {
+    return `Choose a time within the next ${formatDuration(window.maxAheadMs)}.`;
   }
   return null;
+}
+
+/** UTC ISO time for a chosen local date and time, or null while it is missing or not allowed. */
+export function getChosenScheduleIso(
+  date: string,
+  time: string,
+  nowMs: number,
+  window: ScheduleWindow = DEFAULT_SCHEDULE_WINDOW
+): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
+  const chosen = new Date(`${date}T${time}:00`);
+  if (Number.isNaN(chosen.getTime()) || getScheduleTimeError(chosen.getTime(), nowMs, window)) {
+    return null;
+  }
+  return chosen.toISOString();
+}
+
+/** A future booking does not need the helper to be online at this moment. */
+export function isHelperSelectable(
+  helper: { availableNow: boolean; directBookingEligible: boolean },
+  scheduled: boolean
+): boolean {
+  return helper.directBookingEligible && (scheduled || helper.availableNow);
+}
+
+const DIRECT_SCHEDULED_MESSAGES: Record<string, string> = {
+  HELPER_UNAVAILABLE: 'This helper is not free at that time. Choose another time or helper.',
+  HELPER_OUT_OF_COVERAGE: 'This helper does not cover this address at that time.',
+  DIRECT_DURATION_UNAVAILABLE: 'This helper cannot do that duration. Change the duration or time.',
+  DIRECT_HELPER_INELIGIBLE: 'This helper cannot take direct bookings right now.',
+  DIRECT_TASK_NOT_ELIGIBLE: 'This helper cannot be scheduled for this service.',
+  DIRECT_DISPATCH_UNAVAILABLE: 'Booking a specific helper is not switched on yet.',
+};
+
+export function getDirectScheduledErrorMessage(error: {
+  code?: string;
+  userMessage: string;
+}): string {
+  return (error.code && DIRECT_SCHEDULED_MESSAGES[error.code]) || getScheduledErrorMessage(error);
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
   SCHEDULED_TIME_TOO_SOON: 'Choose a time at least 1 hour from now.',
   SCHEDULED_TIME_TOO_FAR: 'Choose a time within the next 7 days.',
-  DIRECT_SCHEDULED_UNSUPPORTED: 'Scheduling is not available when you pick a specific helper.',
+  SCHEDULED_TIME_REQUIRED: 'Choose a date and time for your booking.',
+  JOB_OFFER_NOT_FOUND: 'This offer is no longer available to you.',
   SCHEDULED_CAPACITY_UNAVAILABLE: 'That time slot is full. Please choose a different time.',
   QUOTE_STALE: 'The price or availability changed. Review the new quote and confirm again.',
   QUOTE_EXPIRED: 'Your quote expired. Review the new quote and confirm again.',

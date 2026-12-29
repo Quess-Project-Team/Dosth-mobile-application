@@ -12,15 +12,22 @@ import { needsReconfirmation } from '../../../utils/scheduledFulfilment';
 
 /** Home entry point to scheduled jobs, kept apart from instant offers. */
 export default function ScheduledEntryCard() {
-  const [counts, setCounts] = useState({ offers: 0, toConfirm: 0 });
+  const [counts, setCounts] = useState({ offers: 0, direct: 0, toConfirm: 0 });
 
   const refresh = useCallback(() => {
     void Promise.all([
       helperService.getJobRequests(0, 20).catch(() => null),
       helperService.getUpcomingScheduled(0, 20).catch(() => null),
     ]).then(([offers, upcoming]) => {
+      const open = (offers?.content ?? []).filter(
+        (o) =>
+          o.future_commitment_required === true &&
+          (o.status === 'PENDING' || o.status === 'OFFERED')
+      );
+      const direct = open.filter((o) => o.assignment_mode === 'DIRECT').length;
       setCounts({
-        offers: (offers?.content ?? []).filter((o) => o.future_commitment_required === true).length,
+        offers: open.length - direct,
+        direct,
         toConfirm: (upcoming?.content ?? []).filter(
           (job) =>
             job.scheduled_fulfilment?.status === 'HELPER_COMMITTED' &&
@@ -32,6 +39,7 @@ export default function ScheduledEntryCard() {
   useFocusedPoll(refresh, 30000);
 
   const notes = [
+    counts.direct ? `${counts.direct} request(s) for you, answer soon` : '',
     counts.offers ? `${counts.offers} new offer(s)` : '',
     counts.toConfirm ? `${counts.toConfirm} to reconfirm` : '',
   ].filter(Boolean);
