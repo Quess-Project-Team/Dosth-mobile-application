@@ -20,6 +20,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import AppButton from '../../components/common/AppButton';
 import { useAuth } from '../../context/authContext';
 import { platformAlert } from '../../utils/platformAlert';
+import { isMockOtpAllowed, OTP_UNAVAILABLE_MESSAGE } from '../../utils/otpSecurity';
 
 import {
   COLORS,
@@ -44,6 +45,7 @@ export default function OtpScreen() {
     useRef<React.ElementRef<typeof TextInput>>(null);
 
   const { login, requestOtp, isLoading } = useAuth();
+  const mockOtpEnabled = isMockOtpAllowed();
 
   // Accept numeric digits only and limit the OTP to 6 digits.
   const handleOtpChange = (value: string) => {
@@ -52,7 +54,7 @@ export default function OtpScreen() {
 
   // Validate the OTP and authenticate the selected user role.
   const handleVerifyOtp = async () => {
-    if (isLoading || isResending) {
+    if (!mockOtpEnabled || isLoading || isResending) {
       return;
     }
 
@@ -99,7 +101,7 @@ export default function OtpScreen() {
 
   // Request another OTP through the existing authentication context.
   const handleResendOtp = async () => {
-    if (!phoneNumber || isResending || isLoading) {
+    if (!mockOtpEnabled || !phoneNumber || isResending || isLoading) {
       return;
     }
 
@@ -128,6 +130,27 @@ export default function OtpScreen() {
   const maskedPhone = phoneNumber
     ? `+91 ${phoneNumber.slice(0, 2)}XXXXXX${phoneNumber.slice(-2)}`
     : 'your mobile number';
+
+  if (!mockOtpEnabled) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar style="dark" />
+        <View style={[styles.container, { justifyContent: 'center' }]}>
+          <Text style={styles.title}>Phone Verification Unavailable</Text>
+          <Text style={[styles.subtitle, { marginBottom: SPACING.xl }]}>
+            {OTP_UNAVAILABLE_MESSAGE}
+          </Text>
+          <AppButton
+            title="Back to Login"
+            onPress={() => router.replace('/(auth)/login')}
+            variant="primary"
+            size="medium"
+            fullWidth
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView

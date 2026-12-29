@@ -1,4 +1,5 @@
 import api from './api';
+import { isMockOtpAllowed, OTP_UNAVAILABLE_MESSAGE } from '../utils/otpSecurity';
 import {
   mapBackendAuthResponseToAuthResponse,
   mapBackendUserToFrontendUser,
@@ -98,7 +99,11 @@ export const authService = {
   },
 
   async requestOtp(phoneNumber: string): Promise<void> {
-    // Simulates an OTP request.
+    if (!__DEV__ || !isMockOtpAllowed()) {
+      throw new Error(OTP_UNAVAILABLE_MESSAGE);
+    }
+
+    // Simulates an OTP request in explicit development mode only.
     await new Promise((resolve) => setTimeout(resolve, 500));
 
     console.log(`Mock OTP for ${phoneNumber}: ${MOCK_OTP}`);
@@ -109,6 +114,10 @@ export const authService = {
     otp: string,
     role: UserRole,
   ): Promise<AuthResponse> {
+    if (!__DEV__ || !isMockOtpAllowed()) {
+      throw new Error(OTP_UNAVAILABLE_MESSAGE);
+    }
+
     await new Promise((resolve) => setTimeout(resolve, 500));
 
     if (otp !== MOCK_OTP) {
