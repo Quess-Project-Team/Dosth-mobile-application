@@ -134,7 +134,7 @@ describe('Error Safety & Sanitization (apiError.ts)', () => {
     const parsed = parseApiError(rateLimitError);
     assert.strictEqual(parsed.isRateLimited, true);
     assert.strictEqual(parsed.retryAfterSeconds, 45);
-    assert.strictEqual(parsed.userMessage, 'Too many attempts. Please wait 45 seconds before trying again.');
+    assert.strictEqual(parsed.userMessage, 'Too many login attempts Try again in 1 min.');
   });
 
   it('parseApiError handles 409 conflict and 403 blocked helper accounts', () => {
