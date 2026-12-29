@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
@@ -21,6 +21,8 @@ import type { CustomerBookingDetail } from '../../types/customer';
 import { parseApiError } from '../../utils/apiError';
 import { resolveHistoricalPricing } from '../../utils/historicalPricing';
 import { isBookingRebookable } from '../../utils/rebookEligibility';
+import ScheduledProgressCard from '../../components/customer/booking/ScheduledProgressCard';
+import type { ScheduledFulfilment } from '../../types/scheduled';
 import RebookHelperModal from '../../components/customer/booking/RebookHelperModal';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
 
@@ -130,6 +132,24 @@ export default function BookingDetailsScreen() {
     };
   }, [bookingId, retryCount, isValidBookingId]);
 
+  const [progressStatus, setProgressStatus] = useState<string | null>(null);
+  const handleProgress = useCallback(
+    (progress: ScheduledFulfilment) => setProgressStatus(progress.status),
+    []
+  );
+
+  // Updates the details in place, without the full-screen spinner.
+  const refreshQuietly = useCallback(() => {
+    void customerBookingService
+      .getBookingDetails(bookingId)
+      .then((data) =>
+        setBookingResult((previous) =>
+          previous?.bookingId === data.id ? { ...previous, booking: data } : previous
+        )
+      )
+      .catch(() => {});
+  }, [bookingId]);
+
   const loadBooking = () => {
     setRetryCount((previous) => previous + 1);
   };
@@ -203,12 +223,28 @@ export default function BookingDetailsScreen() {
           </View>
         </View>
 
+        {booking.bookingType === 'SCHEDULED' && (
+          <ScheduledProgressCard
+            key={booking.id}
+            bookingId={booking.id}
+            onChanged={refreshQuietly}
+            onProgress={handleProgress}
+          />
+        )}
+
         <View style={localStyles.card}>
           <Text style={localStyles.sectionTitle}>Service information</Text>
 
           <DetailRow label="Service" value={booking.categoryName} />
           <DetailRow label="Booking type" value={booking.bookingType} />
-          <DetailRow label="Helper" value={booking.helperName || 'Not assigned'} />
+          <DetailRow
+            label="Helper"
+            value={
+              progressStatus === 'REPLACEMENT_IN_PROGRESS'
+                ? 'Being arranged'
+                : booking.helperName || 'Not assigned'
+            }
+          />
           <DetailRow label="Estimated duration" value={`${booking.estimatedHours} hour(s)`} />
         </View>
 

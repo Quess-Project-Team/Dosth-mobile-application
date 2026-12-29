@@ -20,6 +20,7 @@ import type { CustomerBookingDetail } from '../../../types/customer';
 import { parseApiError } from '../../../utils/apiError';
 import { isBookingRebookable } from '../../../utils/rebookEligibility';
 import RebookHelperModal from '../../../components/customer/booking/RebookHelperModal';
+import { isAwaitingScheduledTime } from '../../../utils/scheduledFulfilment';
 import { releaseNavigationFocus } from '../../../utils/navigationFocus';
 import { COLORS, SPACING } from '../../../constants/theme';
 
@@ -127,6 +128,14 @@ export default function CustomerActivityScreen() {
         return;
       }
 
+      router.push({
+        pathname: '/customer/booking-details',
+        params: { bookingId: String(item.id) },
+      });
+      return;
+    }
+
+    if (isAwaitingScheduledTime(item)) {
       router.push({
         pathname: '/customer/booking-details',
         params: { bookingId: String(item.id) },

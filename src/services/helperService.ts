@@ -6,9 +6,11 @@ import type {
   DisputeCategory,
   DisputeItem,
 } from '../types/dispute';
+import type { ReconfirmationResult, ServiceArea, ServiceAreaInput } from '../types/scheduled';
 import type { ProfilePictureFile } from './customerProfileService';
 import type {
   HelperAvailability,
+  HelperAvailabilityPreferences,
   HelperAvailabilityWindow,
   HelperBookingRoute,
   HelperCategoriesResponse,
@@ -145,7 +147,7 @@ export const helperService = {
   async getJobRequests(page = 0, size = 20): Promise<HelperWorkflowPage<HelperJobOffer>> {
     const response = await api.get<HelperWorkflowPage<HelperJobOffer>>(
       '/helpers/me/job-requests',
-      { params: { page, size } }
+      { params: { page, size, actionableOnly: true } }
     );
     return response.data;
   },
@@ -233,20 +235,70 @@ export const helperService = {
     return response.data;
   },
 
-  async getAvailabilityWindows(): Promise<HelperAvailabilityWindow[]> {
-    const response = await api.get<{ windows: HelperAvailabilityWindow[] }>(
+  async getAvailabilityWindows(): Promise<HelperAvailabilityPreferences> {
+    const response = await api.get<HelperAvailabilityPreferences>(
       '/helpers/me/availability-windows'
     );
-    return response.data.windows ?? [];
+    return {
+      windows: response.data.windows ?? [],
+      availability_configured: response.data.availability_configured === true,
+    };
   },
 
   async saveAvailabilityWindows(
     windows: HelperAvailabilityWindow[]
-  ): Promise<HelperAvailabilityWindow[]> {
-    const response = await api.put<{ windows: HelperAvailabilityWindow[] }>(
+  ): Promise<HelperAvailabilityPreferences> {
+    const response = await api.put<HelperAvailabilityPreferences>(
       '/helpers/me/availability-windows',
       { windows }
     );
-    return response.data.windows ?? [];
+    return {
+      windows: response.data.windows ?? [],
+      availability_configured: response.data.availability_configured === true,
+    };
+  },
+
+  async getBookings(page = 0, size = 20): Promise<HelperWorkflowPage<unknown>> {
+    const response = await api.get<HelperWorkflowPage<unknown>>('/bookings', {
+      params: { page, size },
+    });
+    return response.data;
+  },
+
+  async getUpcomingScheduled(
+    page = 0,
+    size = 20
+  ): Promise<HelperWorkflowPage<HelperWorkflowBooking>> {
+    const response = await api.get<HelperWorkflowPage<HelperWorkflowBooking>>(
+      '/helpers/me/upcoming-scheduled-bookings',
+      { params: { page, size } }
+    );
+    return response.data;
+  },
+
+  async reconfirm(
+    bookingId: number,
+    available: boolean,
+    expectedGeneration: number
+  ): Promise<ReconfirmationResult> {
+    const response = await api.post<ReconfirmationResult>(
+      `/bookings/${bookingId}/reconfirmation`,
+      { available, expected_generation: expectedGeneration }
+    );
+    return response.data;
+  },
+
+  async getServiceAreas(): Promise<ServiceArea[]> {
+    const response = await api.get<ServiceArea[]>('/helpers/me/service-areas');
+    if (!Array.isArray(response.data)) {
+      throw new Error('Invalid service area response.');
+    }
+    return response.data;
+  },
+
+  /** Replaces every area, so always send the full list. */
+  async saveServiceAreas(areas: ServiceAreaInput[]): Promise<ServiceArea[]> {
+    const response = await api.put<ServiceArea[]>('/helpers/me/service-areas', { areas });
+    return response.data;
   },
 };

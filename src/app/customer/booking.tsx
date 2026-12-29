@@ -3,6 +3,11 @@ import { getActiveCategoryTasks } from '../../utils/catalogOrdering';
 import { resolveTaskSelection } from '../../utils/catalogTaskSelection';
 import { parseBookingCoordinates } from '../../utils/bookingCoordinates';
 import { styles } from '../../styles/customer/customerBooking.styles';
+import {
+  getScheduledErrorMessage,
+  getScheduleTimeError,
+  MAX_SCHEDULE_DAYS,
+} from '../../utils/scheduledFulfilment';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import {
   ActivityIndicator,
@@ -390,13 +395,31 @@ export default function CustomerBookingScreen() {
       requested.getDate() !== day ||
       requested.getHours() !== hours ||
       requested.getMinutes() !== minutes ||
-      requested.getTime() <= Date.now()
+      getScheduleTimeError(requested.getTime(), Date.now())
     ) {
       return null;
     }
 
     return requested.toISOString();
   }, [scheduledDate, scheduledTime]);
+
+  // Shown as soon as both fields are filled; the backend still has the final say.
+  const [clockMs, setClockMs] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setClockMs(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const chosenMs =
+    scheduledDate && scheduledTime
+      ? new Date(`${scheduledDate}T${scheduledTime}:00`).getTime()
+      : null;
+  const scheduleError =
+    chosenMs === null
+      ? ''
+      : Number.isNaN(chosenMs)
+        ? 'Enter a valid date (YYYY-MM-DD) and time (HH:MM).'
+        : (getScheduleTimeError(chosenMs, clockMs) ?? '');
+  const latestScheduleDate = new Date(clockMs + MAX_SCHEDULE_DAYS * 86400000);
 
   const selectSavedAddress = (addr: CustomerAddress) => {
     setServiceAddress(`${addr.addressLine1}, ${addr.city} ${addr.postalCode}`);
@@ -653,7 +676,7 @@ export default function CustomerBookingScreen() {
           if (parsed.status === 503 || parsed.status === 404) {
             setQuoteState({ status: 'UNAVAILABLE', message: parsed.userMessage });
           } else {
-            setQuoteState({ status: 'ERROR', message: parsed.userMessage });
+            setQuoteState({ status: 'ERROR', message: getScheduledErrorMessage(parsed) });
           }
         });
     });
@@ -786,6 +809,14 @@ export default function CustomerBookingScreen() {
         });
         confirmationAttemptRef.current = null;
         releaseNavigationFocus();
+        if (assignmentMode !== 'DIRECT' && bookingType === 'SCHEDULE') {
+          // No instant search countdown: show the scheduled progress instead.
+          router.replace({
+            pathname: '/customer/booking-details',
+            params: { bookingId: String(confirmed.bookingId) },
+          });
+          return;
+        }
         router.push({
           pathname: '/customer/finding-helper',
           params: {
@@ -803,7 +834,7 @@ export default function CustomerBookingScreen() {
         });
       } catch (error) {
         const parsed = parseApiError(error);
-        if (parsed.code === 'QUOTE_STALE') {
+        if (parsed.code === 'QUOTE_STALE' || parsed.code === 'QUOTE_EXPIRED') {
           confirmationAttemptRef.current = null;
           setQuoteRefreshNonce((n) => n + 1);
           platformAlert.warning(
@@ -827,7 +858,7 @@ export default function CustomerBookingScreen() {
         }
         platformAlert.error(
           'Confirmation Failed',
-          parsed.userMessage
+          getScheduledErrorMessage(parsed)
         );
       } finally {
         isConfirmingRef.current = false;
@@ -862,7 +893,7 @@ export default function CustomerBookingScreen() {
       if (!iso) {
         platformAlert.warning(
           'Invalid schedule',
-          'Enter a valid future date (YYYY-MM-DD) and time (HH:MM).'
+          scheduleError || 'Choose a date and time for your booking.'
         );
         return;
       }
@@ -912,6 +943,14 @@ export default function CustomerBookingScreen() {
 
       releaseNavigationFocus();
 
+      if (scheduledAtIso) {
+        router.replace({
+          pathname: '/customer/booking-details',
+          params: { bookingId: String(created.id) },
+        });
+        return;
+      }
+
       router.push({
         pathname: '/customer/finding-helper',
         params: {
@@ -926,7 +965,7 @@ export default function CustomerBookingScreen() {
     } catch (error) {
       platformAlert.error(
         'Booking Failed',
-        parseApiError(error).userMessage
+        getScheduledErrorMessage(parseApiError(error))
       );
     } finally {
       setIsSubmitting(false);
@@ -1106,6 +1145,7 @@ export default function CustomerBookingScreen() {
                         return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
                       })(),
                       value: scheduledDate,
+                      max: latestScheduleDate.toLocaleDateString('en-CA'),
                       'aria-label': 'Scheduled booking date',
                       onChange: (e: { target: { value: string } }) =>
                         setScheduledDate(e.target.value),
@@ -1167,6 +1207,7 @@ export default function CustomerBookingScreen() {
                       value={scheduledDate ? new Date(`${scheduledDate}T00:00:00`) : new Date()}
                       mode="date"
                       minimumDate={new Date()}
+                      maximumDate={latestScheduleDate}
                       onChange={(event, selected) => {
                         setShowDatePicker(false);
                         if (event.type !== 'dismissed' && selected) {
@@ -1205,6 +1246,15 @@ export default function CustomerBookingScreen() {
                 </>
               )}
             </View>
+          )}
+
+          {bookingType === 'SCHEDULE' && (
+            <Text
+              style={{ fontSize: 12, marginTop: 8, color: scheduleError ? COLORS.error : COLORS.textSecondary }}
+              accessibilityLiveRegion="polite"
+            >
+              {scheduleError || 'Choose 1 hour to 7 days ahead. A helper is assigned in advance.'}
+            </Text>
           )}
         </View>
 

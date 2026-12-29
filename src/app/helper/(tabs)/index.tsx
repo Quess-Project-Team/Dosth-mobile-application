@@ -28,6 +28,8 @@ import { selectNextValidOffer } from '../../../utils/helperOfferPolling';
 import { platformAlert } from '../../../utils/platformAlert';
 import { getHelperDisplayName } from '../../../utils/helperNickname';
 import { getBookingAmount } from '../../../utils/jobSession';
+import { getScheduledErrorMessage, isFutureCommitment } from '../../../utils/scheduledFulfilment';
+import ScheduledEntryCard from '../../../components/helper/scheduled/ScheduledEntryCard';
 
 import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
@@ -176,22 +178,21 @@ export default function HelperHomeScreen() {
         setDashboard(data);
         gpsSyncEnabledRef.current = data.availability?.status === 'ONLINE';
 
-        // Resume an active booking if helper already has one assigned
-        if (data.active_bookings && data.active_bookings.length > 0 && !activeBooking) {
-          const firstActive = data.active_bookings[0];
-          try {
-            const fullBooking = await helperService.getBookingDetails(firstActive.booking_id);
-            if (!isMountedRef.current || requestId !== dashboardRequestIdRef.current) {
-              return;
+        // Resume an assigned booking, skipping scheduled jobs that are not due yet
+        if (data.active_bookings?.length > 0 && !activeBooking) {
+          for (const candidate of data.active_bookings) {
+            try {
+              const fullBooking = await helperService.getBookingDetails(candidate.booking_id);
+              if (!isMountedRef.current || requestId !== dashboardRequestIdRef.current) {
+                return;
+              }
+              if (isFutureCommitment(fullBooking, Date.now())) continue;
+              setActiveBooking(fullBooking);
+              setJobStage(fullBooking.status === 'STARTED' ? 'active' : 'navigation');
+              break;
+            } catch {
+              // HelperWorkflowController may be disabled on backend
             }
-            setActiveBooking(fullBooking);
-            if (fullBooking.status === 'STARTED') {
-              setJobStage('active');
-            } else {
-              setJobStage('navigation');
-            }
-          } catch {
-            // HelperWorkflowController may be disabled on backend
           }
         }
       })
@@ -310,7 +311,10 @@ export default function HelperHomeScreen() {
         if (!isMountedRef.current || cancelled || requestEpoch !== offerPollEpochRef.current) return;
         failures = 0;
         setWorkflowsDisabled(false);
-        const { offer, countdownSeconds: nextCountdown } = selectNextValidOffer(page.content);
+        // Future commitments are answered under Scheduled jobs, not in the instant popup.
+        const { offer, countdownSeconds: nextCountdown } = selectNextValidOffer(
+          page.content.filter((item) => item.future_commitment_required !== true)
+        );
         setCurrentOffer(offer);
         setCountdownSeconds(nextCountdown);
       } catch (error) {
@@ -439,8 +443,12 @@ export default function HelperHomeScreen() {
       offerPollEpochRef.current += 1;
       setCurrentOffer(null);
       setCountdownSeconds(0);
-      setActiveBooking(booking);
-      setJobStage('navigation');
+      if (isFutureCommitment(booking, Date.now())) {
+        platformAlert.success('Job accepted', 'Find it under Scheduled jobs.');
+      } else {
+        setActiveBooking(booking);
+        setJobStage('navigation');
+      }
       void loadDashboard();
     } catch (error) {
       platformAlert.error('Accept Failed', parseApiError(error).userMessage);
@@ -493,7 +501,7 @@ export default function HelperHomeScreen() {
       const started = await helperService.startJob(activeBooking.id, code);
       setActiveBooking(started);
     } catch (error) {
-      throw new Error(parseApiError(error).userMessage);
+      throw new Error(getScheduledErrorMessage(parseApiError(error)));
     }
   };
 
@@ -655,6 +663,7 @@ export default function HelperHomeScreen() {
                     activeBookings={activeCount}
                     showHeading={false}
                   />
+                  <ScheduledEntryCard />
                   <HowYouGetJobs />
                 </>
               )}
@@ -675,6 +684,8 @@ export default function HelperHomeScreen() {
                 jobs={completedJobs}
                 activeBookings={activeCount}
               />
+
+              <ScheduledEntryCard />
 
               <HelperStanding
                 rating={rating}

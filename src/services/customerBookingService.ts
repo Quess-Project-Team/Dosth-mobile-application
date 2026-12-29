@@ -29,6 +29,8 @@ import type {
   RebookEligibilityResponse,
 } from '../types/customer';
 
+import type { ScheduledFulfilment } from '../types/scheduled';
+
 export { normalizeCustomerBookingDetail, normalizeCustomerBookingPage };
 
 export const customerBookingService = {
@@ -71,6 +73,13 @@ export const customerBookingService = {
     const payload: BookingCancellationRequest = { reason };
     const response = await api.post<unknown>(`/bookings/${bookingId}/cancel`, payload);
     return normalizeCustomerBookingDetail(response.data);
+  },
+
+  async getScheduledFulfilment(bookingId: number): Promise<ScheduledFulfilment> {
+    const response = await api.get<ScheduledFulfilment>(
+      `/bookings/${bookingId}/scheduled-fulfilment`
+    );
+    return response.data;
   },
 
   async getTracking(bookingId: number): Promise<BookingTracking> {
