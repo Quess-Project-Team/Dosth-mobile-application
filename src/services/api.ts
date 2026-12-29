@@ -7,7 +7,10 @@ import {
 } from '../types/auth';
 import { parseApiError, getErrorMessage } from '../utils/apiError';
 import { createRefreshTokenManager } from './refreshTokenManager';
+import { createForbiddenHandler } from './forbiddenHandler';
 import { platformAlert } from '../utils/platformAlert';
+import { router } from 'expo-router';
+import type { BackendUserSummaryResponse, User } from '../types/auth';
 
 const API_BASE_URL =
   (Platform.OS === 'web'
@@ -46,6 +49,8 @@ const isPublicAuthUrl = (url?: string): boolean => {
 // Request Interceptor: Attach Access Token
 // ============================================================================
 api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  (config as InternalAxiosRequestConfig & { _sessionGeneration?: number })._sessionGeneration =
+    forbiddenHandler.getSessionGeneration();
   // Only attach token if not already explicitly provided and not a public auth endpoint
   if (!config.headers.Authorization && !isPublicAuthUrl(config.url)) {
     const accessToken = await tokenStorage.getAccessToken();
@@ -85,8 +90,42 @@ const refreshManager = createRefreshTokenManager({
   },
 });
 
+let authCallbacks: {
+  onSessionCleared?: () => void;
+  onUserUpdated?: (user: User) => void;
+} = {};
+
+export function registerAuthCallbacks(callbacks: {
+  onSessionCleared?: () => void;
+  onUserUpdated?: (user: User) => void;
+}) {
+  authCallbacks = callbacks;
+}
+
+const forbiddenHandler = createForbiddenHandler({
+  parseError: parseApiError,
+  fetchCurrentUser: async () => {
+    const res = await api.get<BackendUserSummaryResponse>('/auth/me');
+    return mapBackendUserToFrontendUser(res.data);
+  },
+  clearTokens: () => tokenStorage.clearTokens(),
+  saveUser: (user) => tokenStorage.saveUser(user),
+  invalidateRefreshSession: () => refreshManager.invalidateSession(),
+  onSessionCleared: () => authCallbacks.onSessionCleared?.(),
+  onUserUpdated: (user) => authCallbacks.onUserUpdated?.(user),
+  navigate: (route) => {
+    try {
+      router.replace(route as any);
+    } catch {
+      // ignore navigation errors outside mounted router
+    }
+  },
+  notify: (title, message) => platformAlert.warning(title, message),
+});
+
 export function invalidateRefreshSession() {
   refreshManager.invalidateSession();
+  forbiddenHandler.resetForNewSession();
 }
 
 api.interceptors.response.use(
@@ -118,6 +157,21 @@ api.interceptors.response.use(
         .catch((refreshError) => {
           return Promise.reject(refreshError);
         });
+    }
+
+    // Handle HTTP 403 on protected endpoints
+    if (
+      error.response?.status === 403 &&
+      originalRequest &&
+      !isPublicAuthUrl(originalRequest.url)
+    ) {
+      await forbiddenHandler.handleForbiddenError(
+        error,
+        originalRequest.url,
+        (originalRequest as InternalAxiosRequestConfig & { _sessionGeneration?: number })
+          ._sessionGeneration
+      );
+      return Promise.reject(error);
     }
 
     return Promise.reject(error);

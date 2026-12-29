@@ -11,7 +11,7 @@ import { router } from 'expo-router';
 
 import type { User, UserRole } from '../types/auth';
 import { authService } from '../services/authService';
-import { invalidateRefreshSession } from '../services/api';
+import { invalidateRefreshSession, registerAuthCallbacks } from '../services/api';
 import { tokenStorage } from '../services/tokenStorage';
 import { parseApiError } from '../utils/apiError';
 
@@ -93,7 +93,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           console.warn('Network offline during session restoration; credentials preserved.');
           setUser(null);
           setIsNetworkOffline(true);
-        } else if (parsed.isAuthError || parsed.isForbidden || parsed.status === 401 || parsed.status === 403) {
+        } else if (
+          parsed.isAuthError ||
+          parsed.status === 401 ||
+          (parsed.status === 403 &&
+            (parsed.code === 'FORBIDDEN' || parsed.code === 'ACCOUNT_NOT_ACTIVE'))
+        ) {
           // Definitively invalid, expired, revoked, or forbidden credentials
           console.warn('Stored session invalid or revoked; clearing credentials.');
           try {
@@ -124,6 +129,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsLoading(false);
       }
     }
+  }, []);
+
+  useEffect(() => {
+    registerAuthCallbacks({
+      onSessionCleared: () => {
+        setUser(null);
+        setIsNetworkOffline(false);
+      },
+      onUserUpdated: (updatedUser) => {
+        setUser(updatedUser);
+        setIsNetworkOffline(false);
+      },
+    });
+    return () => registerAuthCallbacks({});
   }, []);
 
   useEffect(() => {
