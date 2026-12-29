@@ -1,3 +1,4 @@
+import type { ScheduledFulfilment } from './scheduled';
 import type { KycCategory } from './kyc';
 
 // ============================================================================
@@ -191,6 +192,7 @@ export interface HelperJobOffer {
   location_visibility: string;
   server_time: string;
   expires_in_seconds: number;
+  future_commitment_required?: boolean;
 }
 
 export interface HelperWorkflowBooking {
@@ -219,6 +221,9 @@ export interface HelperWorkflowBooking {
     started_at?: string | null;
   } | null;
   elapsed_seconds?: number;
+  customer_name?: string | null;
+  tasks?: HelperJobOfferTask[] | null;
+  scheduled_fulfilment?: ScheduledFulfilment | null;
   estimate_amount?: number;
   price_preview?: { gross_amount?: number; estimate_amount?: number } | null;
   recorded_bill?: {
@@ -267,6 +272,12 @@ export interface HelperOvertimeResult {
   minutes: number;
   status: string;
   expires_at: string;
+}
+
+export interface HelperAvailabilityPreferences {
+  windows: HelperAvailabilityWindow[];
+  /** False: never set, so unrestricted. True with no windows: unavailable. */
+  availability_configured: boolean;
 }
 
 export interface HelperAvailabilityWindow {

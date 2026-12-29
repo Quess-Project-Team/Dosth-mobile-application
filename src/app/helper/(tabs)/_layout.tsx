@@ -59,7 +59,12 @@ if (!user) {
   }
 
   const lastSegment = pathname.split('/').pop();
-  const activeKey = lastSegment === 'earnings' || lastSegment === 'profile' ? lastSegment : 'index';
+  const activeKey =
+    lastSegment === 'earnings' || lastSegment === 'profile'
+      ? lastSegment
+      : lastSegment === 'jobs' || lastSegment === 'job-details'
+        ? 'jobs'
+        : 'index';
   const iconColor = (key: string) => (key === activeKey ? COLORS.onAccent : COLORS.textSecondary);
 
   // Define Helper navigation items.
@@ -72,6 +77,17 @@ if (!user) {
           name="home-outline"
           size={22}
           color={iconColor('index')}
+        />
+      ),
+    },
+    {
+      key: 'jobs',
+      label: 'Jobs',
+      icon: (
+        <Ionicons
+          name="briefcase-outline"
+          size={22}
+          color={iconColor('jobs')}
         />
       ),
     },
