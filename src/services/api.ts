@@ -6,6 +6,11 @@ import {
   mapBackendUserToFrontendUser,
 } from '../types/auth';
 import { parseApiError, getErrorMessage } from '../utils/apiError';
+import { createRefreshTokenManager } from './refreshTokenManager';
+import { createForbiddenHandler } from './forbiddenHandler';
+import { platformAlert } from '../utils/platformAlert';
+import { router } from 'expo-router';
+import type { BackendUserSummaryResponse, User } from '../types/auth';
 
 const API_BASE_URL =
   (Platform.OS === 'web'
@@ -44,6 +49,8 @@ const isPublicAuthUrl = (url?: string): boolean => {
 // Request Interceptor: Attach Access Token
 // ============================================================================
 api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  (config as InternalAxiosRequestConfig & { _sessionGeneration?: number })._sessionGeneration =
+    forbiddenHandler.getSessionGeneration();
   // Only attach token if not already explicitly provided and not a public auth endpoint
   if (!config.headers.Authorization && !isPublicAuthUrl(config.url)) {
     const accessToken = await tokenStorage.getAccessToken();
@@ -57,7 +64,69 @@ api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
 // ============================================================================
 // Response Interceptor: Token Refresh Synchronization & Single Retry
 // ============================================================================
-let refreshPromise: Promise<string> | null = null;
+const refreshManager = createRefreshTokenManager({
+  executeRefreshRequest: async (storedRefreshToken) => {
+    const refreshResponse = await axios.post<BackendUserAuthResponse>(
+      `${API_BASE_URL}/auth/refresh`,
+      { refreshToken: storedRefreshToken },
+      {
+        headers: { 'Content-Type': 'application/json' },
+        timeout: 10000,
+      }
+    );
+    return refreshResponse.data;
+  },
+  tokenStorage: {
+    getRefreshToken: () => tokenStorage.getRefreshToken(),
+    saveTokens: (accessToken, refreshToken) =>
+      tokenStorage.saveTokens(accessToken, refreshToken),
+    saveUser: (user) => tokenStorage.saveUser(user),
+    clearAuth: () => tokenStorage.clearTokens(),
+  },
+  parseError: parseApiError,
+  mapUser: mapBackendUserToFrontendUser,
+  onLongCooldownNotify: (message) => {
+    platformAlert.warning('Session Refresh Paused', message);
+  },
+});
+
+let authCallbacks: {
+  onSessionCleared?: () => void;
+  onUserUpdated?: (user: User) => void;
+} = {};
+
+export function registerAuthCallbacks(callbacks: {
+  onSessionCleared?: () => void;
+  onUserUpdated?: (user: User) => void;
+}) {
+  authCallbacks = callbacks;
+}
+
+const forbiddenHandler = createForbiddenHandler({
+  parseError: parseApiError,
+  fetchCurrentUser: async () => {
+    const res = await api.get<BackendUserSummaryResponse>('/auth/me');
+    return mapBackendUserToFrontendUser(res.data);
+  },
+  clearTokens: () => tokenStorage.clearTokens(),
+  saveUser: (user) => tokenStorage.saveUser(user),
+  invalidateRefreshSession: () => refreshManager.invalidateSession(),
+  onSessionCleared: () => authCallbacks.onSessionCleared?.(),
+  onUserUpdated: (user) => authCallbacks.onUserUpdated?.(user),
+  navigate: (route) => {
+    try {
+      router.replace(route as any);
+    } catch {
+      // ignore navigation errors outside mounted router
+    }
+  },
+  notify: (title, message) => platformAlert.warning(title, message),
+});
+
+export function invalidateRefreshSession() {
+  refreshManager.invalidateSession();
+  forbiddenHandler.resetForNewSession();
+}
 
 api.interceptors.response.use(
   (response) => response,
@@ -76,62 +145,8 @@ api.interceptors.response.use(
       // Mark as retried immediately so that any retry will never re-trigger refresh
       originalRequest._retry = true;
 
-      // Synchronously initiate shared refresh promise if not already in flight
-      if (!refreshPromise) {
-        refreshPromise = (async () => {
-          try {
-            const storedRefreshToken = await tokenStorage.getRefreshToken();
-
-            // If no refresh token exists, refresh is impossible
-            if (!storedRefreshToken || !storedRefreshToken.trim()) {
-              throw error;
-            }
-
-            // Execute refresh using un-intercepted axios call
-            const refreshResponse = await axios.post<BackendUserAuthResponse>(
-              `${API_BASE_URL}/auth/refresh`,
-              { refreshToken: storedRefreshToken },
-              {
-                headers: { 'Content-Type': 'application/json' },
-                timeout: 10000,
-              }
-            );
-
-            const {
-              accessToken: newAccessToken,
-              refreshToken: newRefreshToken,
-              user,
-            } = refreshResponse.data;
-
-            if (!newAccessToken) {
-              throw new Error('Refresh response missing access token');
-            }
-
-            // Persist rotated token pair
-            await tokenStorage.saveTokens(
-              newAccessToken,
-              newRefreshToken || storedRefreshToken
-            );
-
-            // Update stored user summary if returned
-            if (user) {
-              await tokenStorage.saveUser(mapBackendUserToFrontendUser(user));
-            }
-
-            return newAccessToken;
-          } catch (refreshError) {
-            // Clear stored tokens since refresh token is invalid or expired
-            await tokenStorage.clearTokens();
-            throw refreshError;
-          } finally {
-            // Reset shared promise so subsequent genuine 401s can start a new refresh
-            refreshPromise = null;
-          }
-        })();
-      }
-
-      // Every waiting request (both initiator and concurrent 401s) awaits the shared promise
-      return refreshPromise
+      return refreshManager
+        .refreshAccessToken()
         .then((newAccessToken) => {
           if (!originalRequest.headers) {
             originalRequest.headers = {} as any;
@@ -142,6 +157,51 @@ api.interceptors.response.use(
         .catch((refreshError) => {
           return Promise.reject(refreshError);
         });
+    }
+
+    // Handle HTTP 403 on protected endpoints
+    if (
+      error.response?.status === 403 &&
+      originalRequest &&
+      !isPublicAuthUrl(originalRequest.url)
+    ) {
+      await forbiddenHandler.handleForbiddenError(
+        error,
+        originalRequest.url,
+        (originalRequest as InternalAxiosRequestConfig & { _sessionGeneration?: number })
+          ._sessionGeneration
+      );
+      return Promise.reject(error);
+    }
+
+    // Handle HTTP 404 on targeted account endpoints
+    if (
+      error.response?.status === 404 &&
+      originalRequest &&
+      !isPublicAuthUrl(originalRequest.url)
+    ) {
+      await forbiddenHandler.handleNotFoundError(
+        error,
+        originalRequest.url,
+        (originalRequest as InternalAxiosRequestConfig & { _sessionGeneration?: number })
+          ._sessionGeneration
+      );
+      return Promise.reject(error);
+    }
+
+    // Handle HTTP 404 on targeted account endpoints
+    if (
+      error.response?.status === 404 &&
+      originalRequest &&
+      !isPublicAuthUrl(originalRequest.url)
+    ) {
+      await forbiddenHandler.handleNotFoundError(
+        error,
+        originalRequest.url,
+        (originalRequest as InternalAxiosRequestConfig & { _sessionGeneration?: number })
+          ._sessionGeneration
+      );
+      return Promise.reject(error);
     }
 
     return Promise.reject(error);

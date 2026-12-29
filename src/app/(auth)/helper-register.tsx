@@ -237,10 +237,14 @@ export default function HelperRegisterScreen() {
 
       if (
         !hasMappedFieldError ||
+        parsed.isRateLimited ||
         parsed.isServerError ||
         parsed.isNetworkError
       ) {
-        platformAlert.error('Registration Failed', parsed.userMessage);
+        platformAlert.error(
+          parsed.isRateLimited ? 'Too Many Attempts' : 'Registration Failed',
+          parsed.userMessage
+        );
       }
     } finally {
       setIsSubmitting(false);

@@ -1,4 +1,4 @@
-import axios, { AxiosError } from 'axios';
+import { AxiosError, isAxiosError as axiosIsAxiosError } from 'axios';
 import type { BackendApiError, BackendApiFieldError } from '../types/auth';
 
 /**
@@ -23,6 +23,8 @@ export interface ParsedApiError {
   fieldErrorsList: BackendApiFieldError[];
   /** Retry-After duration in seconds (for 429 rate limits) */
   retryAfterSeconds?: number;
+  /** Epoch timestamp (ms) when the rate limit expires, if Retry-After was provided */
+  retryAfterDeadlineMs?: number;
   /** True if the request failed due to lack of network connectivity */
   isNetworkError: boolean;
   /** True if the request timed out */
@@ -82,11 +84,113 @@ export function isSafeUserMessage(message?: unknown): message is string {
 }
 
 /**
+ * Parsed Retry-After result with remaining duration in seconds and deadline timestamp.
+ */
+export interface ParsedRetryAfter {
+  seconds: number;
+  deadlineMs: number;
+}
+
+/**
+ * Extracts a header value case-insensitively from Axios/Fetch/plain header objects.
+ */
+function getHeaderCaseInsensitive(headers: unknown, name: string): string | undefined {
+  if (!headers || typeof headers !== 'object') return undefined;
+
+  const target = name.toLowerCase();
+
+  // Support Fetch Headers or AxiosHeaders with .get()
+  if ('get' in headers && typeof (headers as { get?: unknown }).get === 'function') {
+    const val = (headers as { get: (k: string) => unknown }).get(name) ??
+      (headers as { get: (k: string) => unknown }).get(target);
+    if (typeof val === 'string' && val.trim().length > 0) return val.trim();
+    if (typeof val === 'number' && Number.isFinite(val)) return String(val);
+  }
+
+  for (const [key, val] of Object.entries(headers as Record<string, unknown>)) {
+    if (key.toLowerCase() === target) {
+      if (typeof val === 'string' && val.trim().length > 0) return val.trim();
+      if (typeof val === 'number' && Number.isFinite(val)) return String(val);
+      if (Array.isArray(val) && val.length > 0 && typeof val[0] === 'string') {
+        const first = val[0].trim();
+        if (first.length > 0) return first;
+      }
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * Parses a Retry-After header value (whole seconds or HTTP-date) into remaining seconds and deadline.
+ * Returns undefined for missing, malformed, negative, zero, or expired values.
+ */
+export function parseRetryAfter(
+  headerValue: unknown,
+  nowMs: number = Date.now()
+): ParsedRetryAfter | undefined {
+  if (typeof headerValue !== 'string' && typeof headerValue !== 'number') {
+    return undefined;
+  }
+
+  const raw = String(headerValue).trim();
+  if (!raw) return undefined;
+
+  // 1. Whole seconds format (strictly digits, optionally signed to reject negative)
+  if (/^-?\d+$/.test(raw)) {
+    const seconds = Number(raw);
+    if (!Number.isSafeInteger(seconds) || seconds <= 0) {
+      return undefined;
+    }
+    return {
+      seconds,
+      deadlineMs: nowMs + seconds * 1000,
+    };
+  }
+
+  // 2. HTTP-date format
+  const parsedDateMs = Date.parse(raw);
+  if (Number.isNaN(parsedDateMs)) {
+    return undefined;
+  }
+
+  const diffMs = parsedDateMs - nowMs;
+  if (diffMs <= 0) {
+    return undefined;
+  }
+
+  const seconds = Math.ceil(diffMs / 1000);
+  return {
+    seconds,
+    deadlineMs: parsedDateMs,
+  };
+}
+
+/**
+ * Parses the Retry-After header from an HTTP response headers object.
+ */
+export function parseRetryAfterFromHeaders(
+  headers: unknown,
+  nowMs: number = Date.now()
+): ParsedRetryAfter | undefined {
+  const raw = getHeaderCaseInsensitive(headers, 'retry-after');
+  return parseRetryAfter(raw, nowMs);
+}
+
+/**
+ * Formats a Retry-After duration in seconds into a rounded-up minute retry prompt.
+ */
+export function formatRetryAfterMessage(seconds: number): string {
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  return `Try again in ${minutes} min.`;
+}
+
+/**
  * Type guard to check if an unknown error is an Axios error or HTTP response error.
  */
 export function isAxiosError(error: unknown): error is AxiosError<BackendApiError> {
   return (
-    axios.isAxiosError(error) ||
+    axiosIsAxiosError(error) ||
     Boolean(
       error &&
         typeof error === 'object' &&
@@ -222,12 +326,10 @@ export function parseApiError(error: unknown): ParsedApiError {
 
   // Parse Retry-After header for 429 rate limit responses
   if (status === 429 && headers) {
-    const retryHeader = headers['retry-after'];
-    if (typeof retryHeader === 'string' || typeof retryHeader === 'number') {
-      const parsedSeconds = parseInt(String(retryHeader), 10);
-      if (!Number.isNaN(parsedSeconds) && parsedSeconds > 0) {
-        result.retryAfterSeconds = parsedSeconds;
-      }
+    const parsedRetry = parseRetryAfterFromHeaders(headers);
+    if (parsedRetry) {
+      result.retryAfterSeconds = parsedRetry.seconds;
+      result.retryAfterDeadlineMs = parsedRetry.deadlineMs;
     }
   }
 
@@ -328,11 +430,13 @@ export function parseApiError(error: unknown): ParsedApiError {
 
     case 429: {
       result.isRateLimited = true;
+      const baseMessage = isSafeUserMessage(result.rawMessage)
+        ? result.rawMessage.trim()
+        : 'Too many attempts. Please wait a few minutes before trying again.';
       if (result.retryAfterSeconds) {
-        result.userMessage = `Too many attempts. Please wait ${result.retryAfterSeconds} seconds before trying again.`;
+        result.userMessage = `${baseMessage} ${formatRetryAfterMessage(result.retryAfterSeconds)}`;
       } else {
-        result.userMessage =
-          'Too many attempts. Please wait a few minutes before trying again.';
+        result.userMessage = baseMessage;
       }
       break;
     }

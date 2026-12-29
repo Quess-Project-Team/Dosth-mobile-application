@@ -381,7 +381,7 @@ describe('Login Error Handling & Security', () => {
     const parsed = parseApiError(errorResponse);
     assert.strictEqual(parsed.isRateLimited, true);
     assert.strictEqual(parsed.retryAfterSeconds, 60);
-    assert.strictEqual(parsed.userMessage, 'Too many attempts. Please wait 60 seconds before trying again.');
+    assert.strictEqual(parsed.userMessage, 'Rate limit exceeded Try again in 1 min.');
   });
 
   it('prevents duplicate submissions when isSubmitting is active', async () => {

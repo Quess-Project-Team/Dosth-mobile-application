@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AppState,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -19,6 +20,10 @@ import AppTextInput from '../../components/common/AppTextInput';
 import { useAuth } from '../../context/authContext';
 import { platformAlert } from '../../utils/platformAlert';
 import { parseApiError } from '../../utils/apiError';
+import {
+  formatCooldownClock,
+  getRemainingCooldownSeconds,
+} from '../../utils/rateLimitCountdown';
 import { COLORS } from '../../constants/theme';
 import { styles } from '../../styles/auth/login.styles';
 import type { UserRole } from '../../types/auth';
@@ -37,6 +42,9 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [rateLimitDeadlineMs, setRateLimitDeadlineMs] = useState<number | null>(null);
+  const [remainingCooldownSeconds, setRemainingCooldownSeconds] = useState(0);
+  const isRateLimitActive = remainingCooldownSeconds > 0;
 
   const [errors, setErrors] = useState({
     username: '',
@@ -62,6 +70,32 @@ export default function LoginScreen() {
     }
   }, [user, isLoading]);
 
+  useEffect(() => {
+    if (rateLimitDeadlineMs === null) {
+      return;
+    }
+
+    const syncRemaining = () => {
+      const remaining = getRemainingCooldownSeconds(rateLimitDeadlineMs);
+      setRemainingCooldownSeconds(remaining);
+      if (remaining <= 0) {
+        setRateLimitDeadlineMs(null);
+      }
+    };
+
+    const intervalId = setInterval(syncRemaining, 1000);
+    const appStateSubscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        syncRemaining();
+      }
+    });
+
+    return () => {
+      clearInterval(intervalId);
+      appStateSubscription.remove();
+    };
+  }, [rateLimitDeadlineMs]);
+
   const handleRoleChange = (newRole: UserRole) => {
     if (isSubmitting) return;
     setRole(newRole);
@@ -69,7 +103,13 @@ export default function LoginScreen() {
   };
 
   const handleLogin = async () => {
-    if (isSubmitting) return;
+    if (
+      isSubmitting ||
+      isRateLimitActive ||
+      getRemainingCooldownSeconds(rateLimitDeadlineMs) > 0
+    ) {
+      return;
+    }
 
     const trimmedUsername = username.trim();
     const newErrors = {
@@ -137,6 +177,12 @@ export default function LoginScreen() {
       let alertTitle = 'Login Failed';
       if (parsed.isRateLimited) {
         alertTitle = 'Too Many Attempts';
+        if (parsed.retryAfterDeadlineMs) {
+          setRateLimitDeadlineMs(parsed.retryAfterDeadlineMs);
+          setRemainingCooldownSeconds(
+            getRemainingCooldownSeconds(parsed.retryAfterDeadlineMs)
+          );
+        }
       } else if (parsed.isForbidden) {
         alertTitle = 'Access Denied';
       } else if (parsed.isNetworkError) {
@@ -357,15 +403,31 @@ export default function LoginScreen() {
             {/* Buttons in reference design order */}
             <View style={styles.footer}>
               <AppButton
-                title="Login"
+                title={
+                  isRateLimitActive
+                    ? `Try again in ${formatCooldownClock(remainingCooldownSeconds)}`
+                    : 'Login'
+                }
                 onPress={handleLogin}
                 variant="primary"
                 size="medium"
                 fullWidth
                 loading={isSubmitting}
-                disabled={isSubmitting}
-                style={styles.customerLoginButton}
-                textColor={styles.customerLoginButtonText.color}
+                disabled={isSubmitting || isRateLimitActive}
+                style={
+                  isRateLimitActive
+                    ? {
+                        ...styles.customerLoginButton,
+                        backgroundColor: '#E2E4EC',
+                        borderColor: '#E2E4EC',
+                      }
+                    : styles.customerLoginButton
+                }
+                textColor={
+                  isRateLimitActive
+                    ? '#5F667A'
+                    : styles.customerLoginButtonText.color
+                }
               />
 
               <Pressable

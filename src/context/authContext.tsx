@@ -11,6 +11,7 @@ import { router } from 'expo-router';
 
 import type { User, UserRole } from '../types/auth';
 import { authService } from '../services/authService';
+import { invalidateRefreshSession, registerAuthCallbacks } from '../services/api';
 import { tokenStorage } from '../services/tokenStorage';
 import { parseApiError } from '../utils/apiError';
 
@@ -92,7 +93,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           console.warn('Network offline during session restoration; credentials preserved.');
           setUser(null);
           setIsNetworkOffline(true);
-        } else if (parsed.isAuthError || parsed.isForbidden || parsed.status === 401 || parsed.status === 403) {
+        } else if (
+          parsed.isAuthError ||
+          parsed.status === 401 ||
+          (parsed.status === 403 &&
+            (parsed.code === 'FORBIDDEN' || parsed.code === 'ACCOUNT_NOT_ACTIVE'))
+        ) {
           // Definitively invalid, expired, revoked, or forbidden credentials
           console.warn('Stored session invalid or revoked; clearing credentials.');
           try {
@@ -123,6 +129,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsLoading(false);
       }
     }
+  }, []);
+
+  useEffect(() => {
+    registerAuthCallbacks({
+      onSessionCleared: () => {
+        setUser(null);
+        setIsNetworkOffline(false);
+      },
+      onUserUpdated: (updatedUser) => {
+        setUser(updatedUser);
+        setIsNetworkOffline(false);
+      },
+    });
+    return () => registerAuthCallbacks({});
   }, []);
 
   useEffect(() => {
@@ -186,7 +206,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error('Login cancelled by subsequent user action');
       }
 
-      // 2. Persist tokens and user profile atomically
+      // 2. Invalidate any in-flight refresh from a previous session, then persist tokens atomically
+      invalidateRefreshSession();
       // saveAuthSession cleans up partial keys if any write fails and rethrows if cleanup fails
       await tokenStorage.saveAuthSession(
         response.tokens.accessToken,
@@ -218,6 +239,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async (): Promise<{ backendRevoked: boolean }> => {
     const currentSeq = ++sessionSequenceRef.current;
+    invalidateRefreshSession();
     let backendRevoked = false;
     let storageCleanupError: unknown = null;
 
