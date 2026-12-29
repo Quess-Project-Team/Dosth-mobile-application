@@ -26,7 +26,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { ScheduleDateTimeSelector } from '../../components/customer/booking/ScheduleDateTimeSelector';
 
 import AppButton from '../../components/common/AppButton';
 import { customerCatalogService } from '../../services/customerCatalogService';
@@ -148,8 +148,6 @@ export default function CustomerBookingScreen() {
   const [estimatedHours, setEstimatedHours] = useState(2);
   const [scheduledDate, setScheduledDate] = useState(params.scheduledDate || '');
   const [scheduledTime, setScheduledTime] = useState(params.scheduledTime || '');
-  const [showDatePicker, setShowDatePicker] = useState(false);
-  const [showTimePicker, setShowTimePicker] = useState(false);
 
   const [estimate, setEstimate] = useState<BookingEstimateResponse | null>(null);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
@@ -441,7 +439,6 @@ export default function CustomerBookingScreen() {
       : Number.isNaN(chosenMs)
         ? 'Enter a valid date (YYYY-MM-DD) and time (HH:MM).'
         : (getScheduleTimeError(chosenMs, clockMs, scheduleWindow) ?? '');
-  const latestScheduleDate = new Date(clockMs + scheduleWindow.maxAheadMs);
 
   const selectSavedAddress = (addr: CustomerAddress) => {
     setServiceAddress(`${addr.addressLine1}, ${addr.city} ${addr.postalCode}`);
@@ -1160,119 +1157,14 @@ export default function CustomerBookingScreen() {
 
           {bookingType === 'SCHEDULE' && (
             <View style={styles.scheduleFields}>
-              {Platform.OS === 'web' ? (
-                <>
-                  <View style={styles.scheduleInput}>
-                    <Text style={{ fontSize: 11, color: COLORS.textSecondary, marginBottom: 4 }}>
-                      Date
-                    </Text>
-                    {React.createElement('input', {
-                      type: 'date',
-                      min: (() => {
-                        const now = new Date();
-                        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-                      })(),
-                      value: scheduledDate,
-                      max: latestScheduleDate.toLocaleDateString('en-CA'),
-                      'aria-label': 'Scheduled booking date',
-                      onChange: (e: { target: { value: string } }) =>
-                        setScheduledDate(e.target.value),
-                      style: {
-                        color: COLORS.text,
-                        fontSize: 14,
-                        border: 'none',
-                        outline: 'none',
-                        backgroundColor: 'transparent',
-                        width: '100%',
-                      },
-                    })}
-                  </View>
-                  <View style={styles.scheduleInput}>
-                    <Text style={{ fontSize: 11, color: COLORS.textSecondary, marginBottom: 4 }}>
-                      Time
-                    </Text>
-                    {React.createElement('input', {
-                      type: 'time',
-                      value: scheduledTime,
-                      'aria-label': 'Scheduled booking time',
-                      onChange: (e: { target: { value: string } }) =>
-                        setScheduledTime(e.target.value),
-                      style: {
-                        color: COLORS.text,
-                        fontSize: 14,
-                        border: 'none',
-                        outline: 'none',
-                        backgroundColor: 'transparent',
-                        width: '100%',
-                      },
-                    })}
-                  </View>
-                </>
-              ) : (
-                <>
-                  <Pressable
-                    style={styles.scheduleInput}
-                    onPress={() => setShowDatePicker(true)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Select scheduled booking date"
-                  >
-                    <Text style={{ color: scheduledDate ? COLORS.text : COLORS.textSecondary, fontSize: 14 }}>
-                      {scheduledDate || 'Select Date (YYYY-MM-DD)'}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    style={styles.scheduleInput}
-                    onPress={() => setShowTimePicker(true)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Select scheduled booking time"
-                  >
-                    <Text style={{ color: scheduledTime ? COLORS.text : COLORS.textSecondary, fontSize: 14 }}>
-                      {scheduledTime || 'Select Time (HH:mm)'}
-                    </Text>
-                  </Pressable>
-                  {showDatePicker && (
-                    <DateTimePicker
-                      value={scheduledDate ? new Date(`${scheduledDate}T00:00:00`) : new Date()}
-                      mode="date"
-                      minimumDate={new Date()}
-                      maximumDate={latestScheduleDate}
-                      onChange={(event, selected) => {
-                        setShowDatePicker(false);
-                        if (event.type !== 'dismissed' && selected) {
-                          const y = selected.getFullYear();
-                          const m = String(selected.getMonth() + 1).padStart(2, '0');
-                          const d = String(selected.getDate()).padStart(2, '0');
-                          setScheduledDate(`${y}-${m}-${d}`);
-                        }
-                      }}
-                    />
-                  )}
-                  {showTimePicker && (
-                    <DateTimePicker
-                      value={(() => {
-                        const base = new Date();
-                        if (scheduledTime) {
-                          const [hh, mm] = scheduledTime.split(':').map(Number);
-                          if (Number.isFinite(hh) && Number.isFinite(mm)) {
-                            base.setHours(hh, mm, 0, 0);
-                          }
-                        }
-                        return base;
-                      })()}
-                      mode="time"
-                      is24Hour
-                      onChange={(event, selected) => {
-                        setShowTimePicker(false);
-                        if (event.type !== 'dismissed' && selected) {
-                          const hh = String(selected.getHours()).padStart(2, '0');
-                          const mm = String(selected.getMinutes()).padStart(2, '0');
-                          setScheduledTime(`${hh}:${mm}`);
-                        }
-                      }}
-                    />
-                  )}
-                </>
-              )}
+              <ScheduleDateTimeSelector
+                scheduledDate={scheduledDate}
+                scheduledTime={scheduledTime}
+                onSelectDate={setScheduledDate}
+                onSelectTime={setScheduledTime}
+                nowMs={clockMs}
+                scheduleWindow={scheduleWindow}
+              />
             </View>
           )}
 
