@@ -174,6 +174,36 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // Handle HTTP 404 on targeted account endpoints
+    if (
+      error.response?.status === 404 &&
+      originalRequest &&
+      !isPublicAuthUrl(originalRequest.url)
+    ) {
+      await forbiddenHandler.handleNotFoundError(
+        error,
+        originalRequest.url,
+        (originalRequest as InternalAxiosRequestConfig & { _sessionGeneration?: number })
+          ._sessionGeneration
+      );
+      return Promise.reject(error);
+    }
+
+    // Handle HTTP 404 on targeted account endpoints
+    if (
+      error.response?.status === 404 &&
+      originalRequest &&
+      !isPublicAuthUrl(originalRequest.url)
+    ) {
+      await forbiddenHandler.handleNotFoundError(
+        error,
+        originalRequest.url,
+        (originalRequest as InternalAxiosRequestConfig & { _sessionGeneration?: number })
+          ._sessionGeneration
+      );
+      return Promise.reject(error);
+    }
+
     return Promise.reject(error);
   }
 );

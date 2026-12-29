@@ -9,6 +9,39 @@ export const ACCOUNT_RESTRICTION_CODES = new Set([
   'ACCOUNT_NOT_ACTIVE',
 ]);
 
+export const ACCOUNT_NOT_FOUND_CODES = new Set([
+  'CUSTOMER_NOT_FOUND',
+  'NOT_FOUND',
+]);
+
+const TARGET_ACCOUNT_404_PATHS = new Set([
+  '/customers/me',
+  '/customers/me/addresses',
+  '/helpers/me/kyc',
+]);
+
+export function isTargetAccountNotFoundEndpoint(url?: string): boolean {
+  if (!url) return false;
+  let path = url.trim();
+  // Strip protocol/host if full URL
+  const schemeIdx = path.indexOf('://');
+  if (schemeIdx !== -1) {
+    const pathStart = path.indexOf('/', schemeIdx + 3);
+    path = pathStart !== -1 ? path.slice(pathStart) : '/';
+  }
+  // Strip query string and hash
+  path = path.split('?')[0].split('#')[0];
+  // Strip /api/v1 prefix if present
+  if (path.startsWith('/api/v1/')) {
+    path = path.slice('/api/v1'.length);
+  }
+  // Normalize trailing slash
+  if (path.length > 1 && path.endsWith('/')) {
+    path = path.slice(0, -1);
+  }
+  return TARGET_ACCOUNT_404_PATHS.has(path);
+}
+
 export interface ForbiddenHandlerDeps {
   parseError: (error: unknown) => Pick<
     ParsedApiError,
@@ -81,6 +114,40 @@ export function createForbiddenHandler(deps: ForbiddenHandlerDeps) {
     navigateOnce('/(auth)/login');
   }
 
+  async function revalidateAccount(
+    generation: number,
+    redirectOnSuccess: boolean
+  ): Promise<void> {
+    if (!revalidationPromise) {
+      revalidationPromise = (async () => {
+        try {
+          const verifiedUser = await deps.fetchCurrentUser();
+          if (generation !== sessionGeneration) return;
+          await deps.saveUser(verifiedUser);
+          if (generation !== sessionGeneration) return;
+          deps.onUserUpdated(verifiedUser);
+          if (redirectOnSuccess) {
+            navigateOnce(getRoleHomeRoute(verifiedUser));
+          }
+        } catch (meError) {
+          if (generation !== sessionGeneration) return;
+          const meParsed = deps.parseError(meError);
+          if (
+            meParsed.status === 401 ||
+            meParsed.status === 403 ||
+            meParsed.status === 404
+          ) {
+            await clearSessionAndRedirect(generation);
+          }
+          // HTTP 429, 503, network/timeout -> preserve session for recovery
+        } finally {
+          revalidationPromise = null;
+        }
+      })();
+    }
+    await revalidationPromise;
+  }
+
   async function handleForbiddenError(
     error: unknown,
     requestUrl?: string,
@@ -131,39 +198,43 @@ export function createForbiddenHandler(deps: ForbiddenHandlerDeps) {
 
     // 3. FORBIDDEN on protected endpoints (skip if /auth/me itself failed)
     if (code === 'FORBIDDEN' && !requestUrl?.includes('/auth/me')) {
-      if (!revalidationPromise) {
-        revalidationPromise = (async () => {
-          try {
-            const verifiedUser = await deps.fetchCurrentUser();
-            if (generation !== sessionGeneration) return;
-            await deps.saveUser(verifiedUser);
-            if (generation !== sessionGeneration) return;
-            deps.onUserUpdated(verifiedUser);
-            navigateOnce(getRoleHomeRoute(verifiedUser));
-          } catch (meError) {
-            if (generation !== sessionGeneration) return;
-            const meParsed = deps.parseError(meError);
-            if (
-              meParsed.status === 401 ||
-              meParsed.status === 403 ||
-              meParsed.status === 404
-            ) {
-              await clearSessionAndRedirect(generation);
-            }
-            // HTTP 429, 503, network/timeout -> preserve session for recovery
-          } finally {
-            revalidationPromise = null;
-          }
-        })();
-      }
-      await revalidationPromise;
+      await revalidateAccount(generation, true);
     }
 
     // 4. Unknown or missing 403 codes: preserve session, no automatic logout or retry
   }
 
+  async function handleNotFoundError(
+    error: unknown,
+    requestUrl?: string,
+    requestGeneration?: number
+  ): Promise<void> {
+    if (
+      requestGeneration !== undefined &&
+      requestGeneration !== sessionGeneration
+    ) {
+      return;
+    }
+
+    const parsed = deps.parseError(error);
+    if (parsed.status !== 404) {
+      return;
+    }
+
+    if (!parsed.code || !ACCOUNT_NOT_FOUND_CODES.has(parsed.code)) {
+      return;
+    }
+
+    if (!isTargetAccountNotFoundEndpoint(requestUrl)) {
+      return;
+    }
+
+    await revalidateAccount(sessionGeneration, false);
+  }
+
   return {
     handleForbiddenError,
+    handleNotFoundError,
     resetForNewSession,
     getSessionGeneration,
   };
