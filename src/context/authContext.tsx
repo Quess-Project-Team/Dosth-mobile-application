@@ -11,6 +11,7 @@ import { router } from 'expo-router';
 
 import type { User, UserRole } from '../types/auth';
 import { authService } from '../services/authService';
+import { invalidateRefreshSession } from '../services/api';
 import { tokenStorage } from '../services/tokenStorage';
 import { parseApiError } from '../utils/apiError';
 
@@ -186,7 +187,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error('Login cancelled by subsequent user action');
       }
 
-      // 2. Persist tokens and user profile atomically
+      // 2. Invalidate any in-flight refresh from a previous session, then persist tokens atomically
+      invalidateRefreshSession();
       // saveAuthSession cleans up partial keys if any write fails and rethrows if cleanup fails
       await tokenStorage.saveAuthSession(
         response.tokens.accessToken,
@@ -218,6 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async (): Promise<{ backendRevoked: boolean }> => {
     const currentSeq = ++sessionSequenceRef.current;
+    invalidateRefreshSession();
     let backendRevoked = false;
     let storageCleanupError: unknown = null;
 

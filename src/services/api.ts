@@ -6,6 +6,8 @@ import {
   mapBackendUserToFrontendUser,
 } from '../types/auth';
 import { parseApiError, getErrorMessage } from '../utils/apiError';
+import { createRefreshTokenManager } from './refreshTokenManager';
+import { platformAlert } from '../utils/platformAlert';
 
 const API_BASE_URL =
   (Platform.OS === 'web'
@@ -57,7 +59,35 @@ api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
 // ============================================================================
 // Response Interceptor: Token Refresh Synchronization & Single Retry
 // ============================================================================
-let refreshPromise: Promise<string> | null = null;
+const refreshManager = createRefreshTokenManager({
+  executeRefreshRequest: async (storedRefreshToken) => {
+    const refreshResponse = await axios.post<BackendUserAuthResponse>(
+      `${API_BASE_URL}/auth/refresh`,
+      { refreshToken: storedRefreshToken },
+      {
+        headers: { 'Content-Type': 'application/json' },
+        timeout: 10000,
+      }
+    );
+    return refreshResponse.data;
+  },
+  tokenStorage: {
+    getRefreshToken: () => tokenStorage.getRefreshToken(),
+    saveTokens: (accessToken, refreshToken) =>
+      tokenStorage.saveTokens(accessToken, refreshToken),
+    saveUser: (user) => tokenStorage.saveUser(user),
+    clearAuth: () => tokenStorage.clearTokens(),
+  },
+  parseError: parseApiError,
+  mapUser: mapBackendUserToFrontendUser,
+  onLongCooldownNotify: (message) => {
+    platformAlert.warning('Session Refresh Paused', message);
+  },
+});
+
+export function invalidateRefreshSession() {
+  refreshManager.invalidateSession();
+}
 
 api.interceptors.response.use(
   (response) => response,
@@ -76,62 +106,8 @@ api.interceptors.response.use(
       // Mark as retried immediately so that any retry will never re-trigger refresh
       originalRequest._retry = true;
 
-      // Synchronously initiate shared refresh promise if not already in flight
-      if (!refreshPromise) {
-        refreshPromise = (async () => {
-          try {
-            const storedRefreshToken = await tokenStorage.getRefreshToken();
-
-            // If no refresh token exists, refresh is impossible
-            if (!storedRefreshToken || !storedRefreshToken.trim()) {
-              throw error;
-            }
-
-            // Execute refresh using un-intercepted axios call
-            const refreshResponse = await axios.post<BackendUserAuthResponse>(
-              `${API_BASE_URL}/auth/refresh`,
-              { refreshToken: storedRefreshToken },
-              {
-                headers: { 'Content-Type': 'application/json' },
-                timeout: 10000,
-              }
-            );
-
-            const {
-              accessToken: newAccessToken,
-              refreshToken: newRefreshToken,
-              user,
-            } = refreshResponse.data;
-
-            if (!newAccessToken) {
-              throw new Error('Refresh response missing access token');
-            }
-
-            // Persist rotated token pair
-            await tokenStorage.saveTokens(
-              newAccessToken,
-              newRefreshToken || storedRefreshToken
-            );
-
-            // Update stored user summary if returned
-            if (user) {
-              await tokenStorage.saveUser(mapBackendUserToFrontendUser(user));
-            }
-
-            return newAccessToken;
-          } catch (refreshError) {
-            // Clear stored tokens since refresh token is invalid or expired
-            await tokenStorage.clearTokens();
-            throw refreshError;
-          } finally {
-            // Reset shared promise so subsequent genuine 401s can start a new refresh
-            refreshPromise = null;
-          }
-        })();
-      }
-
-      // Every waiting request (both initiator and concurrent 401s) awaits the shared promise
-      return refreshPromise
+      return refreshManager
+        .refreshAccessToken()
         .then((newAccessToken) => {
           if (!originalRequest.headers) {
             originalRequest.headers = {} as any;

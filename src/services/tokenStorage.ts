@@ -50,11 +50,23 @@ const storage = {
   },
 };
 
+let storageMutationQueue: Promise<void> = Promise.resolve();
+
+function serializeStorageMutation<T>(fn: () => Promise<T>): Promise<T> {
+  const next = storageMutationQueue.then(fn, fn);
+  storageMutationQueue = next.then(
+    () => undefined,
+    () => undefined
+  );
+  return next;
+}
+
 export const tokenStorage = {
-  async saveTokens(
+  saveTokens(
     accessToken: string,
     refreshToken: string
   ): Promise<void> {
+    return serializeStorageMutation(async () => {
     // Preserve the previous token pair for rollback.
     const previousAccessToken = await storage.getItem(ACCESS_TOKEN_KEY);
     const previousRefreshToken = await storage.getItem(REFRESH_TOKEN_KEY);
@@ -84,6 +96,7 @@ export const tokenStorage = {
 
       throw new Error('Unable to save authentication tokens.');
     }
+    });
   },
 
   /**
@@ -92,11 +105,12 @@ export const tokenStorage = {
    * Individual SecureStore/sessionStorage writes are not transactional.
    * If saving fails, this method attempts to restore the prior session.
    */
-  async saveAuthSession(
+  saveAuthSession(
     accessToken: string,
     refreshToken: string,
     user: User
   ): Promise<void> {
+    return serializeStorageMutation(async () => {
     // Read the existing session before making any changes.
     const previousAccessToken = await storage.getItem(ACCESS_TOKEN_KEY);
     const previousRefreshToken = await storage.getItem(REFRESH_TOKEN_KEY);
@@ -133,6 +147,7 @@ export const tokenStorage = {
 
       throw new Error('Unable to save authentication session.');
     }
+    });
   },
 
   async getAccessToken(): Promise<string | null> {
@@ -161,7 +176,8 @@ export const tokenStorage = {
     }
   },
 
-  async clearTokens(): Promise<void> {
+  clearTokens(): Promise<void> {
+    return serializeStorageMutation(async () => {
     // Attempt every removal, even if one fails.
     const results = await Promise.allSettled([
       storage.removeItem(ACCESS_TOKEN_KEY),
@@ -174,5 +190,6 @@ export const tokenStorage = {
         'Unable to completely clear authentication credentials.'
       );
     }
+    });
   },
 };
