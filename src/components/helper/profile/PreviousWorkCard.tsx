@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 
 import * as DocumentPicker from 'expo-document-picker';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import AppCard from '../../common/AppCard';
 import AppButton from '../../common/AppButton';
@@ -295,7 +295,7 @@ export default function PreviousWorkCard() {
           />
 
           <Text style={styles.guidanceWarningText}>
-            Avoid faces, number plates, or customers' personal belongings.
+            Avoid faces, number plates, or customers&apos; personal belongings.
           </Text>
         </View>
       </View>

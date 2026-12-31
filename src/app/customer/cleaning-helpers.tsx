@@ -12,7 +12,7 @@ import { styles } from '../../styles/customer/customerCleaningHelpers.styles';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { customerCatalogService } from '../../services/customerCatalogService';
 import type { PublicHelper } from '../../types/customer';
 import { parseApiError } from '../../utils/apiError';

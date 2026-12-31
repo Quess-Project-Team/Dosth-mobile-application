@@ -17,7 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import AppButton from '../../components/common/AppButton';
 import AppTextInput from '../../components/common/AppTextInput';
 
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { CUSTOMER_AUTH_COLORS } from '../../constants/theme';
 
 export default function ForgotPasswordScreen() {
@@ -77,7 +77,7 @@ export default function ForgotPasswordScreen() {
                                 <Text style={[styles.customerBrand, { marginLeft: 44 }]}>MyDosth</Text>
                                 <View style={styles.customerIllustrationBox}>
                                     <Image
-                                        source={require('../../../assets/welcome/forgot-password-3d.jpg')}
+                                        source={require('../../../assets/welcome/forgot-password-3d.webp')}
                                         style={{ width: 200, height: 200 }}
                                         resizeMode="contain"
                                         accessibilityLabel="Password recovery security illustration"

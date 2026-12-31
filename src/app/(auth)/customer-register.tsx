@@ -1,6 +1,6 @@
 import BackButton from '../../components/common/BackButton';
 import React, { useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   Image,
   KeyboardAvoidingView,

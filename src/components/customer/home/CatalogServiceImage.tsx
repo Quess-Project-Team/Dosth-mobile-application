@@ -1,7 +1,6 @@
-import LazyImage from '../../../components/common/LazyImage';
 import React, { useState } from 'react';
-import { } from 'react-native';
-import type { ImageStyle, StyleProp } from 'react-native';
+import { Image } from 'react-native';
+import type { ImageResizeMode, ImageStyle, StyleProp } from 'react-native';
 
 import { API_BASE_URL } from '../../../services/api';
 import { resolveCatalogImageUrl } from '../../../utils/catalogImageUrl';
@@ -10,18 +9,21 @@ interface CatalogServiceImageProps {
   imageUrl?: string | null;
   style: StyleProp<ImageStyle>;
   fallback: React.ReactNode;
+  resizeMode?: ImageResizeMode;
 }
 
 interface RemoteCatalogImageProps {
   uri: string;
   style: StyleProp<ImageStyle>;
   fallback: React.ReactNode;
+  resizeMode: ImageResizeMode;
 }
 
 function RemoteCatalogImage({
   uri,
   style,
   fallback,
+  resizeMode,
 }: RemoteCatalogImageProps) {
   const [hasFailed, setHasFailed] = useState(false);
 
@@ -30,10 +32,10 @@ function RemoteCatalogImage({
   }
 
   return (
-    <LazyImage
+    <Image
       source={{ uri }}
       style={style}
-      resizeMode="contain"
+      resizeMode={resizeMode}
       accessible={false}
       onError={() => setHasFailed(true)}
     />
@@ -44,6 +46,7 @@ export default function CatalogServiceImage({
   imageUrl,
   style,
   fallback,
+  resizeMode = 'cover',
 }: CatalogServiceImageProps) {
   const uri = resolveCatalogImageUrl(
     imageUrl,
@@ -60,6 +63,7 @@ export default function CatalogServiceImage({
       uri={uri}
       style={style}
       fallback={fallback}
+      resizeMode={resizeMode}
     />
   );
 }
