@@ -107,6 +107,9 @@ export default function CustomerBookingScreen() {
   const [selectedHelperName, setSelectedHelperName] = useState<
     string | undefined
   >(initialHelperName);
+  const [selectedHelperContextKey, setSelectedHelperContextKey] = useState<
+    string | null
+  >(null);
   const [helperClearedNotice, setHelperClearedNotice] = useState('');
   const assignmentMode: 'DIRECT' | 'AUTOMATIC' =
     selectionMode === 'DIRECT' ? 'DIRECT' : 'AUTOMATIC';
@@ -777,6 +780,7 @@ export default function CustomerBookingScreen() {
 
   useEffect(() => {
     if (
+      isRebookDirect ||
       selectionMode !== 'DIRECT' ||
       isLoadingHelpers ||
       !helperDiscoveryContextKey ||
@@ -792,6 +796,7 @@ export default function CustomerBookingScreen() {
         setSelectionMode('NEEDS_RESELECTION');
         setSelectedHelperId(undefined);
         setSelectedHelperName(undefined);
+        setSelectedHelperContextKey(null);
         setHelperClearedNotice(
           'Your previously selected helper is unavailable for this service, location, or schedule. Please choose another helper or select "Find a helper for me".'
         );
@@ -799,14 +804,26 @@ export default function CustomerBookingScreen() {
       return () => {
         cancelled = true;
       };
+    } else if (selectedHelperContextKey !== helperDiscoveryContextKey) {
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (!cancelled) {
+          setSelectedHelperContextKey(helperDiscoveryContextKey);
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
     }
   }, [
+    isRebookDirect,
     selectionMode,
     isLoadingHelpers,
     helperDiscoveryContextKey,
     eligibleHelpersContextKey,
     eligibleHelpers,
     selectedHelperId,
+    selectedHelperContextKey,
     bookingType,
   ]);
 
@@ -1444,12 +1461,14 @@ export default function CustomerBookingScreen() {
             setSelectionMode('AUTO');
             setSelectedHelperId(undefined);
             setSelectedHelperName(undefined);
+            setSelectedHelperContextKey(null);
             setHelperClearedNotice('');
           }}
           onSelectHelper={(helper) => {
             setSelectionMode('DIRECT');
             setSelectedHelperId(helper.helperId);
             setSelectedHelperName(helper.displayName);
+            setSelectedHelperContextKey(helperDiscoveryContextKey);
             setHelperClearedNotice('');
             setIsDirectContextChanged(false);
           }}
