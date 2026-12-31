@@ -128,3 +128,15 @@ test('Service Details no longer imports or calls discoverEligibleHelpers or Sche
   assert.doesNotMatch(source, /ScheduleFields/);
   assert.doesNotMatch(source, /Choose your helper/);
 });
+
+test('booking.tsx locks Now/Schedule mode during DIRECT and NEEDS_RESELECTION', async () => {
+  const fs = await import('node:fs');
+  const source = fs.readFileSync(
+    new URL('../src/app/customer/booking.tsx', import.meta.url),
+    'utf8'
+  );
+  assert.match(source, /isDirectModeLocked/);
+  assert.match(source, /selectionMode === 'NEEDS_RESELECTION'/);
+  assert.match(source, /const showNow = !isDirectModeLocked \|\| bookingType === 'NOW'/);
+  assert.match(source, /const showSchedule =\s*!isDirectModeLocked \|\| bookingType === 'SCHEDULE'/);
+});
