@@ -117,3 +117,14 @@ test('getVisibleHelpersForSection limits collapsed list to 2 and preserves selec
     [1, 2, 3, 4]
   );
 });
+
+test('Service Details no longer imports or calls discoverEligibleHelpers or ScheduleFields', async () => {
+  const fs = await import('node:fs');
+  const source = fs.readFileSync(
+    new URL('../src/app/customer/service-details.tsx', import.meta.url),
+    'utf8'
+  );
+  assert.doesNotMatch(source, /discoverEligibleHelpers/);
+  assert.doesNotMatch(source, /ScheduleFields/);
+  assert.doesNotMatch(source, /Choose your helper/);
+});

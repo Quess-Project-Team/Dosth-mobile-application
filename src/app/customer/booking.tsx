@@ -843,6 +843,21 @@ export default function CustomerBookingScreen() {
       return;
     }
 
+    if (
+      assignmentMode === 'DIRECT' &&
+      !isRebookDirect &&
+      (isLoadingHelpers ||
+        !helperDiscoveryContextKey ||
+        selectedHelperContextKey !== helperDiscoveryContextKey ||
+        eligibleHelpersContextKey !== helperDiscoveryContextKey)
+    ) {
+      platformAlert.warning(
+        'Verifying Helper Availability',
+        'Please wait until helper eligibility is confirmed for your current selection.'
+      );
+      return;
+    }
+
     if (assignmentMode === 'DIRECT' && (isInvalidDirectSelection || !dynamicConfig || !dynamicDraft)) {
       platformAlert.warning(
         'Direct Booking Unavailable',
