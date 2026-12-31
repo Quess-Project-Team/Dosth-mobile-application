@@ -5,7 +5,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import AppCard from '../HelperCard';
 import AppTextInput from '../HelperTextInput';

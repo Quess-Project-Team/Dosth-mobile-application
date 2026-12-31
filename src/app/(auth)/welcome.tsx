@@ -8,7 +8,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { CUSTOMER_AUTH_COLORS } from '../../constants/theme';
 
 import { router } from 'expo-router';

@@ -1,6 +1,6 @@
 import SlideButton from '../SlideButton';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
