@@ -1,7 +1,8 @@
+import LazyImage from '../../components/common/LazyImage';
 import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
+  
   Pressable,
   RefreshControl,
   ScrollView,
@@ -500,7 +501,7 @@ export default function PreviousHelpersScreen() {
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                       {avatarUri && !failedAvatarUris[avatarUri] ? (
-                        <Image
+                        <LazyImage
                           source={{ uri: avatarUri }}
                           style={{ width: 48, height: 48, borderRadius: 24 }}
                           resizeMode="cover"
@@ -529,7 +530,7 @@ export default function PreviousHelpersScreen() {
                         <Text style={{ fontSize: 16, fontWeight: '700', color: '#151629' }}>
                           {helper.fullName}
                         </Text>
-                        <Text style={{ fontSize: 13, color: '#6B7280' }}>
+                        <Text style={{ fontSize: 13, color: '#5F667A' }}>
                           {helper.ratingAverage != null
                             ? `★ ${helper.ratingAverage.toFixed(1)} (${helper.ratingCount})`
                             : 'No ratings yet'}{' '}

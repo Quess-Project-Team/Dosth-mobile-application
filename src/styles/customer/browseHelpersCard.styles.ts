@@ -39,7 +39,7 @@ export const styles = StyleSheet.create({
   description: {
     fontSize: 12,
     lineHeight: 17,
-    color: '#6B6478',
+    color: '#5F667A',
     marginTop: SPACING.xs,
   },
 });

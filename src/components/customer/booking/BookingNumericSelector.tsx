@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   description: {
     fontSize: 12,
     lineHeight: 18,
-    color: '#6B6478',
+    color: '#5F667A',
     marginTop: 4,
   },
 
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
 
   unit: {
     fontSize: 12,
-    color: '#6B6478',
+    color: '#5F667A',
     textAlign: 'center',
     marginTop: 2,
   },
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   range: {
     fontSize: 11,
     lineHeight: 16,
-    color: '#6B6478',
+    color: '#5F667A',
     textAlign: 'center',
   },
 

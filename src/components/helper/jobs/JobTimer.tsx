@@ -218,7 +218,7 @@ const historicalPricing = resolveHistoricalPricingAliases(
   };
 
   return (
-    <Animated.View
+    <Animated.View needsOffscreenAlphaCompositing
       style={[
         styles.screen,
         {
@@ -357,7 +357,7 @@ const historicalPricing = resolveHistoricalPricingAliases(
         <View style={styles.detailDivider} />
 
         {/* Earnings */}
-        <Animated.View
+        <Animated.View needsOffscreenAlphaCompositing
           style={[
             styles.earningRow,
             {

@@ -1,6 +1,6 @@
 
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
+import React, { useRef } from 'react';
+import { Animated, Text, View } from 'react-native';
 import DosthLogo from './DosthLogo';
 import { styles } from '../../styles/auth/animatedAuthHeader.styles';
 
@@ -18,29 +18,6 @@ export default function AnimatedAuthHeader({
   showCustomerBadge = false,
 }: AnimatedAuthHeaderProps) {
   const movement = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(movement, {
-          toValue: 1,
-          duration: 4500,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(movement, {
-          toValue: 0,
-          duration: 4500,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ])
-    );
-
-    animation.start();
-
-    return () => animation.stop();
-  }, [movement]);
 
   const translateY = movement.interpolate({
     inputRange: [0, 1],

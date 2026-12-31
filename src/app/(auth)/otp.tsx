@@ -350,6 +350,8 @@ const styles = StyleSheet.create({
   },
 
   otpDigit: {
+    // Monospace: the zero is slashed on iOS and most computers.
+    fontFamily: Platform.select({ ios: 'Menlo', web: 'Menlo, Consolas, monospace', default: 'monospace' }),
     fontSize: 22,
     fontWeight: FONT_WEIGHT.bold,
     color: COLORS.text,

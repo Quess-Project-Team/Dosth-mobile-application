@@ -351,6 +351,10 @@ export default function CustomerProfileScreen() {
     }
 
     setIsSavingName(true);
+    // Show the new name right away; put the old one back if the server refuses.
+    const previousProfile = profile;
+    setProfile((current) => (current ? { ...current, fullName: normalized } : current));
+    setIsEditingName(false);
 
     try {
       const updated = await customerProfileService.updateProfile({
@@ -361,6 +365,8 @@ export default function CustomerProfileScreen() {
       setDraftName(updated.fullName || normalized);
       setIsEditingName(false);
     } catch (error) {
+      setProfile(previousProfile);
+      setIsEditingName(true);
       const parsed = parseApiError(error);
       const fieldMsg =
         parsed.fieldErrors.fullName || parsed.fieldErrors.name;

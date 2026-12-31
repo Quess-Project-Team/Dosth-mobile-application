@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   },
 
   suffix: {
-    color: '#F59E0B',
+    color: '#A36C12',
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.bold,
   },

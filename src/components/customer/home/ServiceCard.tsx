@@ -1,7 +1,8 @@
+import LazyImage from '../../../components/common/LazyImage';
 import React from 'react';
 import { styles } from '../../../styles/customer/serviceCard.styles';
 import {
-  Image,
+  
   Pressable,
   Text,
   View,
@@ -53,7 +54,7 @@ export default function ServiceCard({
       intervalMs={3000}
     />
   ) : serviceImage ? (
-    <Image
+    <LazyImage
       source={serviceImage}
       style={styles.serviceImage}
       resizeMode="contain"

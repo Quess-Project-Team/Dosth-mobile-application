@@ -1,3 +1,4 @@
+import BackButton from '../../components/common/BackButton';
 import React, { useState } from 'react';
 import {
   Pressable,
@@ -106,6 +107,7 @@ export default function RatingScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <StatusBar style="dark" />
 
+      <BackButton fallback="/customer/(tabs)/activity" />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
@@ -207,7 +209,7 @@ export default function RatingScreen() {
         <TextInput
           style={styles.commentInput}
           placeholder="Tell others about your experience"
-          placeholderTextColor="#8B9095"
+          placeholderTextColor="#5F667A"
           value={comment}
           onChangeText={setComment}
           multiline

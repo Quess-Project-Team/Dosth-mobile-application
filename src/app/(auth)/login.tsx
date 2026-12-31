@@ -1,3 +1,4 @@
+import BackButton from '../../components/common/BackButton';
 import React, { useEffect, useState } from 'react';
 import {
   AppState,
@@ -223,6 +224,7 @@ export default function LoginScreen() {
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        <BackButton fallback="/(auth)/welcome" />
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.content}
@@ -241,7 +243,7 @@ export default function LoginScreen() {
                 }
               />
               <View style={styles.customerHeroOverlay}>
-                <MyDosthBrand variant="light" />
+                <MyDosthBrand variant="light" style={{ marginLeft: 44 }} />
                 <View>
                   <Text style={styles.customerHeadline}>
                     {isCustomer ? 'Welcome back.' : 'Welcome back, helper.'}

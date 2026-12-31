@@ -1,3 +1,4 @@
+import BackButton from '../../components/common/BackButton';
 import React from 'react';
 import {
   Pressable,
@@ -48,6 +49,7 @@ export default function NoHelperScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <StatusBar style="dark" />
 
+      <BackButton fallback="/customer/(tabs)" />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}

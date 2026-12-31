@@ -1,3 +1,4 @@
+import BackButton from '../../components/common/BackButton';
 import React, { useState } from 'react';
 import { styles } from '../../styles/auth/forgotPassword.styles';
 import {
@@ -64,6 +65,7 @@ export default function ForgotPasswordScreen() {
                 style={styles.keyboardView}
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             >
+                <BackButton fallback="/(auth)/login" />
                 <ScrollView
                     contentContainerStyle={styles.content}
                     keyboardShouldPersistTaps="handled"
@@ -72,7 +74,7 @@ export default function ForgotPasswordScreen() {
                     <View style={[styles.formPanel, styles.customerFormPanel]}>
                         <View style={styles.form}>
                             <View>
-                                <Text style={styles.customerBrand}>MyDosth</Text>
+                                <Text style={[styles.customerBrand, { marginLeft: 44 }]}>MyDosth</Text>
                                 <View style={styles.customerIllustrationBox}>
                                     <Image
                                         source={require('../../../assets/welcome/forgot-password-3d.webp')}

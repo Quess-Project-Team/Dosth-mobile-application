@@ -83,7 +83,7 @@ export const styles = StyleSheet.create({
     },
     hourlyRateLabel: {
         fontSize: 12,
-        color: '#6B6478',
+        color: '#5F667A',
     },
 
     servicesGrid: {

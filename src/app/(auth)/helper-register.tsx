@@ -1,3 +1,4 @@
+import BackButton from '../../components/common/BackButton';
 import React, { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MyDosthBrand from '../../components/common/MyDosthBrand';
@@ -266,6 +267,7 @@ export default function HelperRegisterScreen() {
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        <BackButton fallback="/(auth)/welcome" />
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
@@ -274,7 +276,7 @@ export default function HelperRegisterScreen() {
           <View style={styles.formPanel}>
             <View style={styles.headerBlock}>
               <View style={styles.brandRow}>
-                <MyDosthBrand variant="dark" />
+                <MyDosthBrand variant="dark" style={{ marginLeft: 44 }} />
                 <View style={styles.helperBadge}>
                   <Text style={styles.helperBadgeText}>HELPER</Text>
                 </View>

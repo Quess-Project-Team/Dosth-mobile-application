@@ -1,9 +1,8 @@
 import { styles } from '../../../styles/customer/customerHeader.styles';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import MyDosthBrand from '../../common/MyDosthBrand';
 import {
   Animated,
-  Easing,
   Pressable,
   Text,
   View,
@@ -22,29 +21,6 @@ export default function CustomerHeader({
   onLocationPress,
 }: CustomerHeaderProps) {
   const [movement] = useState(() => new Animated.Value(0));
-
-  useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(movement, {
-          toValue: 1,
-          duration: 4500,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(movement, {
-          toValue: 0,
-          duration: 4500,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ])
-    );
-
-    animation.start();
-
-    return () => animation.stop();
-  }, [movement]);
 
   const translateY = movement.interpolate({
     inputRange: [0, 1],

@@ -86,7 +86,13 @@ export default function AppButton({
       {loading ? (
         <ActivityIndicator color={textColor} />
       ) : (
-        <Text style={[styles.text, { color: textColor }]}>{title}</Text>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[styles.text, { color: textColor }]}
+        >
+          {title}
+        </Text>
       )}
     </Pressable>
   );

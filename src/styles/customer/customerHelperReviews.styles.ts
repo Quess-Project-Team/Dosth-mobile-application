@@ -23,7 +23,7 @@ export const styles = StyleSheet.create({
     },
 
     content: {
-        paddingHorizontal: 18,
+        paddingHorizontal: 16,
         paddingTop: 13,
         paddingBottom: 20,
     },
@@ -79,7 +79,7 @@ export const styles = StyleSheet.create({
     totalReviews: {
         fontSize: 11,
         lineHeight: 15,
-        color: '#64748B',
+        color: '#5F667A',
     },
 
     distribution: {
@@ -96,7 +96,7 @@ export const styles = StyleSheet.create({
     distributionStar: {
         width: 12,
         fontSize: 11,
-        color: '#64748B',
+        color: '#5F667A',
         textAlign: 'center',
     },
 
@@ -118,7 +118,7 @@ export const styles = StyleSheet.create({
         width: 26,
         textAlign: 'right',
         fontSize: 11,
-        color: '#64748B',
+        color: '#5F667A',
     },
 
     // Filters
@@ -188,7 +188,7 @@ export const styles = StyleSheet.create({
 
     reviewDate: {
         fontSize: 10,
-        color: '#64748B',
+        color: '#5F667A',
     },
 
     reviewMeta: {
@@ -201,13 +201,13 @@ export const styles = StyleSheet.create({
     reviewStars: {
         fontSize: 12,
         lineHeight: 16,
-        color: '#E5A000',
+        color: '#A36C12',
         letterSpacing: 1,
     },
 
     serviceText: {
         fontSize: 11,
-        color: '#64748B',
+        color: '#5F667A',
     },
 
     reviewComment: {
@@ -254,7 +254,7 @@ export const styles = StyleSheet.create({
     replyText: {
         fontSize: 11,
         lineHeight: 16,
-        color: '#64748B',
+        color: '#5F667A',
     },
 
     emptyCard: {
@@ -268,7 +268,7 @@ export const styles = StyleSheet.create({
 
     emptyText: {
         fontSize: 12,
-        color: '#64748B',
+        color: '#5F667A',
         textAlign: 'center',
     },
 
@@ -276,7 +276,7 @@ export const styles = StyleSheet.create({
     reviewPolicy: {
         fontSize: 11,
         lineHeight: 17,
-        color: '#64748B',
+        color: '#5F667A',
         textAlign: 'center',
         marginTop: 13,
         paddingHorizontal: 6,
@@ -284,7 +284,7 @@ export const styles = StyleSheet.create({
 
     // Fixed bottom action
     footer: {
-        paddingHorizontal: 18,
+        paddingHorizontal: 16,
         paddingTop: 10,
         paddingBottom: 12,
         backgroundColor: '#FFFFFF',

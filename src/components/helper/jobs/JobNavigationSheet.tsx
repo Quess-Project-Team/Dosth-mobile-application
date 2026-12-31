@@ -177,7 +177,7 @@ export default function JobNavigationSheet({
 
   return (
     <>
-      <Animated.View
+      <Animated.View needsOffscreenAlphaCompositing
         style={[
           styles.sheet,
           {

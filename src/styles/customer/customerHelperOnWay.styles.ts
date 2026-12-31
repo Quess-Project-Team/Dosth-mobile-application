@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 import {
     COLORS,
@@ -291,6 +291,8 @@ export const styles = StyleSheet.create({
     },
 
     otpDigit: {
+    // Monospace: the zero is slashed on iOS and most computers.
+    fontFamily: Platform.select({ ios: 'Menlo', web: 'Menlo, Consolas, monospace', default: 'monospace' }),
         fontSize: 25,
         fontWeight: FONT_WEIGHT.extrabold,
         color: '#151629',
