@@ -1227,46 +1227,66 @@ export default function CustomerBookingScreen() {
             </View>
           ) : null}
 
-          <View style={styles.bookingTypeRow}>
-            <Pressable
-              style={[
-                styles.bookingTypeButton,
-                bookingType === 'NOW' && styles.bookingTypeSelected,
-              ]}
-              onPress={() => setBookingType('NOW')}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: bookingType === 'NOW' }}
-            >
-              <Text
-                style={[
-                  styles.bookingTypeText,
-                  bookingType === 'NOW' && styles.bookingTypeTextSelected,
-                ]}
-              >
-                Now
-              </Text>
-            </Pressable>
+          {(() => {
+            const isDirectModeLocked =
+              selectionMode === 'DIRECT' ||
+              selectionMode === 'NEEDS_RESELECTION';
+            const showNow = !isDirectModeLocked || bookingType === 'NOW';
+            const showSchedule =
+              !isDirectModeLocked || bookingType === 'SCHEDULE';
 
-            <Pressable
-              style={[
-                styles.bookingTypeButton,
-                bookingType === 'SCHEDULE' && styles.bookingTypeSelected,
-              ]}
-              onPress={() => setBookingType('SCHEDULE')}
-              disabled={!canSchedule}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: bookingType === 'SCHEDULE' }}
-            >
-              <Text
-                style={[
-                  styles.bookingTypeText,
-                  bookingType === 'SCHEDULE' && styles.bookingTypeTextSelected,
-                ]}
-              >
-                Schedule
-              </Text>
-            </Pressable>
-          </View>
+            return (
+              <View style={styles.bookingTypeRow}>
+                {showNow ? (
+                  <Pressable
+                    style={[
+                      styles.bookingTypeButton,
+                      bookingType === 'NOW' && styles.bookingTypeSelected,
+                    ]}
+                    onPress={() => {
+                      if (!isDirectModeLocked) setBookingType('NOW');
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: bookingType === 'NOW' }}
+                  >
+                    <Text
+                      style={[
+                        styles.bookingTypeText,
+                        bookingType === 'NOW' && styles.bookingTypeTextSelected,
+                      ]}
+                    >
+                      Now
+                    </Text>
+                  </Pressable>
+                ) : null}
+
+                {showSchedule ? (
+                  <Pressable
+                    style={[
+                      styles.bookingTypeButton,
+                      bookingType === 'SCHEDULE' && styles.bookingTypeSelected,
+                    ]}
+                    onPress={() => {
+                      if (!isDirectModeLocked) setBookingType('SCHEDULE');
+                    }}
+                    disabled={!canSchedule}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: bookingType === 'SCHEDULE' }}
+                  >
+                    <Text
+                      style={[
+                        styles.bookingTypeText,
+                        bookingType === 'SCHEDULE' &&
+                          styles.bookingTypeTextSelected,
+                      ]}
+                    >
+                      Schedule
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            );
+          })()}
           {!canSchedule && dynamicConfig ? (
             <Text style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 6 }}>
               This service can only be booked for now with a specific helper.
