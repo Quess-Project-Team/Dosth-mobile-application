@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { isHelperSelectable } from '../../../utils/scheduledFulfilment';
 import { getVisibleHelpersForSection } from '../../../utils/bookingHelperDiscovery';
 import type { EligibleHelper } from '../../../types/customer';
@@ -92,6 +93,11 @@ export function BookingHelperSection({
       <Pressable
         onPress={onSelectAuto}
         accessibilityRole="button"
+        accessibilityLabel={`Find a helper for me, ${
+          isScheduled
+            ? "We'll find a helper for your selected date and time."
+            : "We'll find an available helper near you."
+        }`}
         accessibilityState={{ selected: isAutoSelected }}
         style={[
           styles.card,
@@ -99,12 +105,14 @@ export function BookingHelperSection({
         ]}
       >
         <View style={styles.autoIconWrap}>
-          <Ionicons name="sparkles-outline" size={20} color="#151629" />
+          <MaterialIcons name="person-search" size={22} color="#151629" />
         </View>
         <View style={styles.cardBody}>
           <Text style={styles.cardTitle}>Find a helper for me</Text>
           <Text style={styles.cardSubtitle}>
-            Automatically match with the best available helper
+            {isScheduled
+              ? "We'll find a helper for your selected date and time."
+              : "We'll find an available helper near you."}
           </Text>
         </View>
         <View
