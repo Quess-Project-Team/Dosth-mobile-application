@@ -30,6 +30,7 @@ import { getHelperDisplayName } from '../../../utils/helperNickname';
 import { getBookingAmount } from '../../../utils/jobSession';
 import { getScheduledErrorMessage, isFutureCommitment } from '../../../utils/scheduledFulfilment';
 import ScheduledEntryCard from '../../../components/helper/scheduled/ScheduledEntryCard';
+import ScheduledRequestPopup from '../../../components/helper/scheduled/ScheduledRequestPopup';
 
 import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import {
@@ -311,7 +312,7 @@ export default function HelperHomeScreen() {
         if (!isMountedRef.current || cancelled || requestEpoch !== offerPollEpochRef.current) return;
         failures = 0;
         setWorkflowsDisabled(false);
-        // Future commitments are answered under Scheduled jobs, not in the instant popup.
+        // Future commitments have their own 30-second popup and the Offers list.
         const { offer, countdownSeconds: nextCountdown } = selectNextValidOffer(
           page.content.filter((item) => item.future_commitment_required !== true)
         );
@@ -708,6 +709,11 @@ export default function HelperHomeScreen() {
           />
         </View>
       )}
+
+      <ScheduledRequestPopup
+        suppressed={Boolean(activeBooking) || Boolean(isOnline && currentOffer)}
+        onAccepted={() => void loadDashboard()}
+      />
 
       {isOnline && activeBooking && jobStage === 'navigation' && (
         <View style={styles.navigationOverlay}>

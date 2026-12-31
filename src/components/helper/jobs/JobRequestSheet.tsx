@@ -18,6 +18,9 @@ interface JobRequestSheetProps {
   countdownSeconds: number;
   offer?: HelperJobOffer | null;
   isSubmitting?: boolean;
+  title?: string;
+  /** Full length of the countdown bar, when shorter than the offer's own expiry. */
+  totalSeconds?: number;
   onAccept: () => void;
   onReject: () => void;
 }
@@ -26,6 +29,8 @@ export default function JobRequestSheet({
   countdownSeconds,
   offer,
   isSubmitting = false,
+  title = 'New job',
+  totalSeconds,
   onAccept,
   onReject,
 }: JobRequestSheetProps) {
@@ -89,13 +94,13 @@ const historicalPricing = resolveHistoricalPricingAliases(
   return (
     <AppCard style={styles.sheet} padding={SPACING.lg}>
       <View style={styles.header}>
-        <Text style={styles.title}>New job</Text>
+        <Text style={styles.title}>{title}</Text>
         <Text style={[styles.title, countdownSeconds <= 10 && { color: COLORS.error }]}>
           0:{String(countdownSeconds).padStart(2, '0')}
         </Text>
       </View>
       <View style={styles.track}>
-        <View style={[styles.fill, { width: `${Math.min(100, Math.max(0, (countdownSeconds / (offer?.expires_in_seconds || 30)) * 100))}%` }]} />
+        <View style={[styles.fill, { width: `${Math.min(100, Math.max(0, (countdownSeconds / (totalSeconds || offer?.expires_in_seconds || 30)) * 100))}%` }]} />
       </View>
 
       <View style={styles.earning}>
