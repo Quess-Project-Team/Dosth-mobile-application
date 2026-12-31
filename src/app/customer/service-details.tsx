@@ -583,7 +583,7 @@ export default function ServiceDetailsScreen() {
               </Text>
 
               <Text style={styles.priceText}>
-                Ã¢â€šÂ¹{hourlyRate}/hour
+                ₹{hourlyRate}/hour
               </Text>
             </>
           ) : (
