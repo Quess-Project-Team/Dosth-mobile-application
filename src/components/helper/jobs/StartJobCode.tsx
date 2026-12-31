@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
+import { Platform,
   Animated,
   Easing,
   Pressable,
@@ -169,7 +169,7 @@ export default function StartJobCode({
   const canStartJob = otp.length === codeLength && attemptsLeft > 0 && !isVerifying;
 
   return (
-    <Animated.View
+    <Animated.View needsOffscreenAlphaCompositing
       style={[
         styles.screen,
         {
@@ -484,6 +484,8 @@ const styles = StyleSheet.create({
   },
 
   otpDigit: {
+    // Monospace: the zero is slashed on iOS and most computers.
+    fontFamily: Platform.select({ ios: 'Menlo', web: 'Menlo, Consolas, monospace', default: 'monospace' }),
     fontSize: 29,
     fontWeight: FONT_WEIGHT.bold,
     color: COLORS.primary,

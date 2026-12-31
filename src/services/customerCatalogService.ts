@@ -21,10 +21,22 @@ import type {
   ServiceCategory,
 } from '../types/customer';
 
+// Menus change rarely: reuse them for 5 minutes. Failed requests are not kept.
+const MENU_TTL_MS = 5 * 60 * 1000;
+const menuCache = new Map<string, { at: number; data: Promise<unknown> }>();
+
+function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const hit = menuCache.get(key);
+  if (hit && Date.now() - hit.at < MENU_TTL_MS) return hit.data as Promise<T>;
+  const data = load();
+  menuCache.set(key, { at: Date.now(), data });
+  data.catch(() => menuCache.delete(key));
+  return data;
+}
+
 export const customerCatalogService = {
   async listCategories(): Promise<ServiceCategory[]> {
-    const response = await api.get<ServiceCategory[]>('/categories');
-    return response.data;
+    return cached('categories', async () => (await api.get<ServiceCategory[]>('/categories')).data);
   },
 
   async listCategoryTasks(

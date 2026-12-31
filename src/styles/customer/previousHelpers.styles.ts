@@ -17,7 +17,7 @@ export const styles = StyleSheet.create({
         flex: 1,
     },
     content: {
-        paddingHorizontal: 18,
+        paddingHorizontal: 16,
         paddingTop: 12,
         paddingBottom: 20,
     },
@@ -47,7 +47,7 @@ export const styles = StyleSheet.create({
     },
     subtitle: {
         fontSize: 12,
-        color: '#6B6478',
+        color: '#5F667A',
         marginTop: 3,
     },
     filters: {
@@ -121,7 +121,7 @@ export const styles = StyleSheet.create({
     },
     helperMeta: {
         fontSize: 11,
-        color: '#6B6478',
+        color: '#5F667A',
         marginTop: 3,
     },
     statusBadge: {
@@ -143,7 +143,7 @@ export const styles = StyleSheet.create({
         color: '#166534',
     },
     offlineText: {
-        color: '#6B6478',
+        color: '#5F667A',
     },
     serviceBox: {
         backgroundColor: '#F8F6FC',
@@ -158,7 +158,7 @@ export const styles = StyleSheet.create({
     },
     bookingDate: {
         fontSize: 11,
-        color: '#6B6478',
+        color: '#5F667A',
         marginTop: 5,
     },
     cardFooter: {
@@ -197,7 +197,7 @@ export const styles = StyleSheet.create({
     emptyDescription: {
         fontSize: 12,
         lineHeight: 18,
-        color: '#6B6478',
+        color: '#5F667A',
         textAlign: 'center',
         marginTop: 7,
     },

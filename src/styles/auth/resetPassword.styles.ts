@@ -112,7 +112,7 @@ export const styles = StyleSheet.create({
     successSubtitle: {
   textAlign: 'center',
   width: '88%',
-  color: '#6B6478',
+  color: '#5F667A',
   fontSize: FONT_SIZE.sm,
   lineHeight: 24,
   marginBottom: 0,

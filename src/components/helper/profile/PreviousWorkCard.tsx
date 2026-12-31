@@ -1,6 +1,7 @@
+import LazyImage from '../../../components/common/LazyImage';
 import { useState } from 'react';
 import {
-  Image,
+  
   StyleSheet,
   Text,
   View,
@@ -196,7 +197,7 @@ export default function PreviousWorkCard() {
                 {/* Image / Placeholder */}
                 <View style={styles.photoVisual}>
                   {photo.uri ? (
-                    <Image
+                    <LazyImage
                       source={{ uri: photo.uri }}
                       style={styles.photoImage}
                       resizeMode="cover"

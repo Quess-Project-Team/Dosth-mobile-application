@@ -1,5 +1,6 @@
+import LazyImage from '../../../components/common/LazyImage';
 import React, { useState } from 'react';
-import { Image } from 'react-native';
+import { } from 'react-native';
 import type { ImageStyle, StyleProp } from 'react-native';
 
 import { API_BASE_URL } from '../../../services/api';
@@ -29,7 +30,7 @@ function RemoteCatalogImage({
   }
 
   return (
-    <Image
+    <LazyImage
       source={{ uri }}
       style={style}
       resizeMode="contain"

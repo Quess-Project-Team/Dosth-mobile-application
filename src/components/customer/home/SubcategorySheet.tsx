@@ -1,7 +1,8 @@
+import LazyImage from '../../../components/common/LazyImage';
 import React, { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
-    Image,
+    
     Modal,
     Pressable,
     ScrollView,
@@ -288,7 +289,7 @@ export default function SubcategorySheet({
                                                     imageUrl={task.imageUrl ?? category.imageUrl}
                                                     style={{ width: '100%', height: '100%' }}
                                                     fallback={
-                                                        <Image
+                                                        <LazyImage
                                                             source={localImage}
                                                             style={{ width: '100%', height: '100%' }}
                                                             resizeMode="cover"
@@ -313,7 +314,7 @@ export default function SubcategorySheet({
                                                     <Text
                                                         style={{
                                                             fontSize: 12,
-                                                            color: '#6B7280',
+                                                            color: '#5F667A',
                                                             lineHeight: 16,
                                                         }}
                                                         numberOfLines={2}

@@ -1,3 +1,4 @@
+import BackButton from '../../components/common/BackButton';
 import React, { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -291,6 +292,7 @@ export default function CustomerRegisterScreen() {
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        <BackButton fallback="/(auth)/welcome" />
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
@@ -308,7 +310,7 @@ export default function CustomerRegisterScreen() {
                 }}
               >
                 <View style={{ flex: 1 }}>
-                  <MyDosthBrand variant="dark" style={{ marginBottom: 4 }} />
+                  <MyDosthBrand variant="dark" style={{ marginBottom: 4, marginLeft: 44 }} />
                   <Text
                     style={{
                       fontSize: 22,
@@ -322,7 +324,7 @@ export default function CustomerRegisterScreen() {
                   <Text
                     style={{
                       fontSize: 13,
-                      color: '#6B7280',
+                      color: '#5F667A',
                       marginTop: 4,
                     }}
                   >

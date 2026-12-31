@@ -1,3 +1,4 @@
+import BackButton from '../../components/common/BackButton';
 import React, { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { styles } from '../../styles/auth/resetPassword.styles';
@@ -137,6 +138,7 @@ export default function ResetPasswordScreen() {
                 style={styles.keyboardView}
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             >
+                <BackButton fallback="/(auth)/login" />
                 <ScrollView
                     contentContainerStyle={styles.content}
                     keyboardShouldPersistTaps="handled"
@@ -145,7 +147,7 @@ export default function ResetPasswordScreen() {
                     <View style={[styles.formPanel, styles.customerFormPanel]}>
                         <View style={[styles.form, { flexGrow: 1 }]}>
                             <View>
-                                <Text style={styles.customerBrand}>MyDosth</Text>
+                                <Text style={[styles.customerBrand, { marginLeft: 44 }]}>MyDosth</Text>
                                 <View style={styles.customerIllustrationBox}>
                                     <Image
                                         source={require('../../../assets/welcome/forgot-password-3d.jpg')}

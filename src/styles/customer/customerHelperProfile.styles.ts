@@ -19,7 +19,7 @@ export const styles = StyleSheet.create({
         width: '100%',
         maxWidth: 600,
         alignSelf: 'center',
-        paddingHorizontal: 18,
+        paddingHorizontal: 16,
         paddingTop: 13,
         paddingBottom: 24,
         gap: 10,
@@ -84,7 +84,7 @@ export const styles = StyleSheet.create({
     profileSubtitle: {
         fontSize: 11,
         lineHeight: 16,
-        color: '#64748B',
+        color: '#5F667A',
         marginBottom: 7,
     },
 
@@ -150,7 +150,7 @@ export const styles = StyleSheet.create({
 
     statLabel: {
         fontSize: 11,
-        color: '#6B6478',
+        color: '#5F667A',
         textAlign: 'center',
     },
 
@@ -179,7 +179,7 @@ export const styles = StyleSheet.create({
     emptyInformation: {
         fontSize: 12,
         lineHeight: 18,
-        color: '#64748B',
+        color: '#5F667A',
     },
 
     chipRow: {
@@ -217,7 +217,7 @@ export const styles = StyleSheet.create({
 
     secondaryText: {
         fontSize: 10,
-        color: '#64748B',
+        color: '#5F667A',
     },
 
     // Work gallery
@@ -256,7 +256,7 @@ export const styles = StyleSheet.create({
     workDescription: {
         fontSize: 10,
         lineHeight: 14,
-        color: '#64748B',
+        color: '#5F667A',
         marginTop: 5,
     },
 
@@ -280,14 +280,14 @@ export const styles = StyleSheet.create({
     emptyGalleryDescription: {
         fontSize: 11,
         lineHeight: 17,
-        color: '#64748B',
+        color: '#5F667A',
         textAlign: 'center',
     },
 
     photoDisclaimer: {
         fontSize: 10,
         lineHeight: 15,
-        color: '#64748B',
+        color: '#5F667A',
         marginTop: 10,
     },
 
@@ -312,7 +312,7 @@ export const styles = StyleSheet.create({
     reviewReply: {
         fontSize: 11,
         lineHeight: 16,
-        color: '#64748B',
+        color: '#5F667A',
         marginTop: 5,
     },
 
@@ -351,7 +351,7 @@ export const styles = StyleSheet.create({
     emptyReviewDescription: {
         fontSize: 11,
         lineHeight: 17,
-        color: '#64748B',
+        color: '#5F667A',
         textAlign: 'center',
     },
 
@@ -374,6 +374,6 @@ export const styles = StyleSheet.create({
     rateDescription: {
         fontSize: 11,
         lineHeight: 17,
-        color: '#64748B',
+        color: '#5F667A',
     },
 });

@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 12,
     lineHeight: 18,
-    color: '#6B6478',
+    color: '#5F667A',
   },
 
   packageList: {
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   description: {
     fontSize: 13,
     lineHeight: 19,
-    color: '#6B6478',
+    color: '#5F667A',
   },
 
   durationBadge: {

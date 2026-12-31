@@ -61,7 +61,7 @@ export const styles = StyleSheet.create({
   categoryName: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#6B6478',
+    color: '#5F667A',
     marginBottom: 18,
   },
 
@@ -134,7 +134,7 @@ export const styles = StyleSheet.create({
 
   stateText: {
     fontSize: 14,
-    color: '#6B6478',
+    color: '#5F667A',
     textAlign: 'center',
     lineHeight: 20,
   },

@@ -50,7 +50,7 @@ function NumericFieldInput({
       keyboardType="decimal-pad"
       accessibilityLabel={label}
       placeholder="Enter a number"
-      placeholderTextColor="#81798D"
+      placeholderTextColor="#5F667A"
       onChangeText={nextText => {
         setText(nextText);
 
@@ -157,7 +157,7 @@ export default function DynamicBookingFieldInput({
               field.placeholder ??
               `Enter ${field.label.toLowerCase()}`
             }
-            placeholderTextColor="#81798D"
+            placeholderTextColor="#5F667A"
             multiline={field.type === 'TEXTAREA'}
             maxLength={field.maxLength}
             editable={!disabled}
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   description: {
     fontSize: 12,
     lineHeight: 18,
-    color: '#6B6478',
+    color: '#5F667A',
   },
 
   input: {
@@ -425,7 +425,7 @@ const styles = StyleSheet.create({
 
   hint: {
     fontSize: 11,
-    color: '#6B6478',
+    color: '#5F667A',
   },
 
   disabled: {

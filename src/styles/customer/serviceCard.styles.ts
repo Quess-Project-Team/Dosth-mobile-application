@@ -49,7 +49,7 @@ export const styles = StyleSheet.create({
   rate: {
     fontSize: 11,
     fontWeight: '500',
-    color: '#6B6478',
+    color: '#5F667A',
     textAlign: 'center',
   },
 });

@@ -18,7 +18,7 @@ const AUTH_COLORS = {
     roleBackground: '#EEE8FA',
     inputBorder: '#DDD6FE',
     text: '#252034',
-    secondaryText: '#6B7280',
+    secondaryText: '#5F667A',
 };
 
 export const styles = StyleSheet.create({

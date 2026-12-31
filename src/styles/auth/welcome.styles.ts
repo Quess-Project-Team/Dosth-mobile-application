@@ -90,7 +90,7 @@ export const styles = StyleSheet.create({
   },
   customerSubtitle: {
     fontSize: 14,
-    color: '#6B7280',
+    color: '#5F667A',
     marginBottom: 18,
   },
   customerRoleContainer: {
@@ -215,7 +215,7 @@ export const styles = StyleSheet.create({
   roleText: {
     fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.medium,
-    color: '#6B7280',
+    color: '#5F667A',
     textAlign: 'center',
   },
 

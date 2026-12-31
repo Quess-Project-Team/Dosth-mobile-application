@@ -25,7 +25,7 @@ export const COLORS = {
   // Text
   text: '#241B35',
   textSecondary: '#777185',
-  textTertiary: '#A39BB2',
+  textTertiary: '#5F667A',
   textInverse: '#FFFFFF',
 
   // Status

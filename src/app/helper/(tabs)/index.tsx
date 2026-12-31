@@ -40,6 +40,7 @@ import {
 } from '../../../constants/theme';
 
 import HelperHeader from '../../../components/helper/dashboard/HelperHeader';
+import ShrinkIn from '../../../components/helper/dashboard/ShrinkIn';
 import AvailabilityCard from '../../../components/helper/dashboard/AvailabilityCard';
 import TodayStats from '../../../components/helper/dashboard/TodayStats';
 import HelperStanding from '../../../components/helper/dashboard/HelperStanding';
@@ -262,20 +263,36 @@ export default function HelperHomeScreen() {
     return () => clearInterval(timer);
   }, [isOnline, sendCurrentLocation]);
 
-  const handleToggleAvailability = async (nextOnline: boolean) => {
-    if (isTogglingAvailability) return;
+  // What the switch shows while the server is still answering.
+  const [pendingOnline, setPendingOnline] = useState<boolean | null>(null);
+
+  // The latest tap wins, even while an earlier request is still running.
+  const wantedOnlineRef = useRef(false);
+  const toggleInFlightRef = useRef(false);
+
+  const handleToggleAvailability = async (requestedOnline: boolean) => {
+    wantedOnlineRef.current = requestedOnline;
+    setPendingOnline(requestedOnline);
+    if (!requestedOnline) gpsSyncEnabledRef.current = false;
+    if (toggleInFlightRef.current) return;
+    toggleInFlightRef.current = true;
     setIsTogglingAvailability(true);
     const wasGpsSyncEnabled = gpsSyncEnabledRef.current;
-    if (!nextOnline) gpsSyncEnabledRef.current = false;
+    let nextOnline = requestedOnline;
 
     try {
-      const availability = await helperService.setAvailability(nextOnline);
+      let availability;
+      do {
+        nextOnline = wantedOnlineRef.current;
+        availability = await helperService.setAvailability(nextOnline);
+      } while (wantedOnlineRef.current !== nextOnline);
       gpsSyncEnabledRef.current = availability.status === 'ONLINE';
       setDashboard((prev) => (prev ? { ...prev, availability } : prev));
+      setPendingOnline(null);
       if (nextOnline) {
         setWorkflowsDisabled(false);
         if (gpsSyncEnabledRef.current) {
-          await sendCurrentLocation(true);
+          void sendCurrentLocation(true);
         } else {
           setCurrentHelperLocation(null);
         }
@@ -290,6 +307,8 @@ export default function HelperHomeScreen() {
       gpsSyncEnabledRef.current = wasGpsSyncEnabled;
       platformAlert.error('Availability Error', parseApiError(error).userMessage);
     } finally {
+      setPendingOnline(null);
+      toggleInFlightRef.current = false;
       setIsTogglingAvailability(false);
     }
   };
@@ -619,7 +638,7 @@ export default function HelperHomeScreen() {
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        {isOnline ? (
+        {(pendingOnline ?? isOnline) ? (
           <>
             <LocationPreview mode={activeBooking ? 'navigation' : 'online'} />
             <View style={styles.mapLogo} pointerEvents="none">
@@ -630,12 +649,17 @@ export default function HelperHomeScreen() {
               {!activeBooking && (
                 <>
                   <View style={styles.dutyRow}>
-                    <DutyPill onOff={() => void handleToggleAvailability(false)} />
+                    <ShrinkIn
+                      from={1.8}
+                      style={[
+                        styles.dutyOutline,
+                        dashboard?.availability?.dispatch_ready !== true && styles.dutyOutlineWaiting,
+                      ]}
+                    >
+                      <DutyPill onOff={() => void handleToggleAvailability(false)} />
+                    </ShrinkIn>
                   </View>
                   <Text style={styles.sheetTitle}>Looking for jobs near you</Text>
-                  {dashboard?.availability?.dispatch_ready !== true && (
-                    <Text style={styles.workflowNotice}>Not ready for jobs yet. Keep location turned on.</Text>
-                  )}
                 </>
               )}
 
@@ -675,10 +699,16 @@ export default function HelperHomeScreen() {
             <HelperHeader name={displayName} />
 
             <View style={styles.content}>
+              <ShrinkIn from={0.85}>
               <AvailabilityCard
-                availability={dashboard?.availability ?? null}
+                availability={
+                  dashboard?.availability && pendingOnline !== null
+                    ? { ...dashboard.availability, status: pendingOnline ? 'ONLINE' : 'OFFLINE' }
+                    : dashboard?.availability ?? null
+                }
                 onToggle={(val) => void handleToggleAvailability(val)}
               />
+              </ShrinkIn>
 
               <TodayStats
                 earned={todayEarned}
@@ -845,6 +875,8 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   sheetTop: { marginTop: -24, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF' },
+  dutyOutline: { borderWidth: 2, borderColor: 'transparent', borderRadius: 999, padding: 2 },
+  dutyOutlineWaiting: { borderColor: '#FFC619' },
   dutyRow: { alignItems: 'center', marginBottom: 12 },
   sheetTitle: { fontSize: 20, fontWeight: '800', color: '#17152B', marginBottom: 8 },
   requestOverlay: {

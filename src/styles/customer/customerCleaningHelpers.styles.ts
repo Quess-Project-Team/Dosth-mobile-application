@@ -20,7 +20,7 @@ export const styles = StyleSheet.create({
   },
 
   content: {
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 20,
   },
@@ -52,7 +52,7 @@ export const styles = StyleSheet.create({
 
   subtitle: {
     fontSize: 12,
-    color: '#6B6478',
+    color: '#5F667A',
     marginTop: 3,
   },
 
@@ -136,7 +136,7 @@ export const styles = StyleSheet.create({
 
   helperMeta: {
     fontSize: 11,
-    color: '#6B6478',
+    color: '#5F667A',
     marginTop: 3,
     lineHeight: 16,
   },
@@ -167,12 +167,12 @@ export const styles = StyleSheet.create({
   },
 
   offlineText: {
-    color: '#6B6478',
+    color: '#5F667A',
   },
 
   // Footer booking action
   footer: {
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 16,
     backgroundColor: '#FFFFFF',
@@ -200,7 +200,7 @@ export const styles = StyleSheet.create({
   footerDescription: {
     fontSize: 11,
     lineHeight: 17,
-    color: '#6B6478',
+    color: '#5F667A',
     textAlign: 'center',
     marginTop: 9,
   },

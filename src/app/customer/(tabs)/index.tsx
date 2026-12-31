@@ -1,3 +1,4 @@
+import LazyImage from '../../../components/common/LazyImage';
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { styles } from '../../../styles/customer/customerHome.styles';
 import { styles as tabStyles } from '../../../styles/customer/customerTabs.styles';
@@ -17,7 +18,7 @@ import {
   type NativeSyntheticEvent,
   Animated,
   Easing,
-  Image,
+  
   RefreshControl,
   type ViewStyle,
 } from 'react-native';
@@ -625,7 +626,7 @@ export default function CustomerHomeScreen() {
                       imageUrl={category.imageUrl}
                       style={{ width: '100%', height: '100%' }}
                       fallback={
-                        <Image
+                        <LazyImage
                           source={getCategoryPhoto(category.name)}
                           style={{ width: '100%', height: '100%' }}
                           resizeMode="cover"
@@ -729,7 +730,7 @@ export default function CustomerHomeScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`In the spotlight: ${spotlightCategory.name}`}
                     >
-                      <Image
+                      <LazyImage
                         source={SPOTLIGHT_DEEP_CLEANING_IMAGE}
                         style={styles.spotlightBgImage}
                         resizeMode="cover"
