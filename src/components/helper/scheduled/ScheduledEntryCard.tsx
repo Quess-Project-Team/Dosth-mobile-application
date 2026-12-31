@@ -1,66 +1,122 @@
 import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import AppCard from '../HelperCard';
-import { styles } from './shared';
+import { styles as shared } from './shared';
 import { useFocusedPoll } from '../../../hooks/useFocusedPoll';
 import { helperService } from '../../../services/helperService';
 import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
+import { FONT_SIZE, FONT_WEIGHT, SPACING } from '../../../constants/theme';
 import { needsReconfirmation } from '../../../utils/scheduledFulfilment';
+import {
+  getOpenScheduledOffers,
+  getRenewedWindows,
+  isSchedulingActive,
+} from '../../../utils/workPreferences';
+
+/** Whether scheduling is set up, or null when that cannot be told. Keeps the schedule topped up. */
+async function readSchedulingActive(): Promise<boolean | null> {
+  try {
+    let preferences = await helperService.getAvailabilityWindows();
+    const areas = await helperService.getServiceAreas();
+    const renewed = getRenewedWindows(preferences.windows, Date.now());
+    if (renewed) {
+      preferences = await helperService.saveAvailabilityWindows(renewed).catch(() => preferences);
+    }
+    return isSchedulingActive(preferences, areas, Date.now());
+  } catch {
+    return null;
+  }
+}
 
 /** Home entry point to scheduled jobs, kept apart from instant offers. */
 export default function ScheduledEntryCard() {
-  const [counts, setCounts] = useState({ offers: 0, direct: 0, toConfirm: 0 });
+  const [requests, setRequests] = useState(0);
+  const [toConfirm, setToConfirm] = useState(0);
+  const [isActive, setIsActive] = useState<boolean | null>(null);
 
-  const refresh = useCallback(() => {
-    void Promise.all([
-      helperService.getJobRequests(0, 20).catch(() => null),
-      helperService.getUpcomingScheduled(0, 20).catch(() => null),
-    ]).then(([offers, upcoming]) => {
-      const open = (offers?.content ?? []).filter(
-        (o) =>
-          o.future_commitment_required === true &&
-          (o.status === 'PENDING' || o.status === 'OFFERED')
-      );
-      const direct = open.filter((o) => o.assignment_mode === 'DIRECT').length;
-      setCounts({
-        offers: open.length - direct,
-        direct,
-        toConfirm: (upcoming?.content ?? []).filter(
-          (job) =>
-            job.scheduled_fulfilment?.status === 'HELPER_COMMITTED' &&
-            needsReconfirmation(job.scheduled_fulfilment.reconfirmation_status)
-        ).length,
-      });
-    });
+  const refreshRequests = useCallback(() => {
+    void helperService
+      .getJobRequests(0, 20)
+      .then((page) => setRequests(getOpenScheduledOffers(page.content).length))
+      .catch(() => {});
   }, []);
-  useFocusedPoll(refresh, 30000);
+  useFocusedPoll(refreshRequests, 10000);
 
-  const notes = [
-    counts.direct ? `${counts.direct} request(s) for you, answer soon` : '',
-    counts.offers ? `${counts.offers} new offer(s)` : '',
-    counts.toConfirm ? `${counts.toConfirm} to reconfirm` : '',
-  ].filter(Boolean);
+  const refreshSetup = useCallback(() => {
+    void readSchedulingActive().then(setIsActive);
+    void helperService
+      .getUpcomingScheduled(0, 20)
+      .then((page) =>
+        setToConfirm(
+          page.content.filter(
+            (job) =>
+              job.scheduled_fulfilment?.status === 'HELPER_COMMITTED' &&
+              needsReconfirmation(job.scheduled_fulfilment.reconfirmation_status)
+          ).length
+        )
+      )
+      .catch(() => {});
+  }, []);
+  useFocusedPoll(refreshSetup, 60000);
+
+  const inactive = isActive === false;
+  const notes = inactive
+    ? 'Scheduling is inactive. Tap to set your availability.'
+    : toConfirm
+      ? `${toConfirm} to reconfirm`
+      : 'Offers, upcoming work and availability';
 
   return (
     <Pressable
-      onPress={() => router.replace('/helper/(tabs)/scheduled' as any)}
+      onPress={() =>
+        router.replace({
+          pathname: '/helper/(tabs)/scheduled' as any,
+          params: { section: inactive ? 'preferences' : 'offers' },
+        })
+      }
+      style={styles.entry}
       accessibilityRole="button"
-      accessibilityLabel="Scheduled jobs"
+      accessibilityLabel={`Scheduled jobs${requests ? `, ${requests} requests` : ''}${inactive ? ', scheduling inactive' : ''}`}
     >
-      <AppCard>
-        <View style={styles.row}>
-          <View>
-            <Text style={styles.title}>Scheduled jobs</Text>
-            <Text style={styles.meta}>
-              {notes.length ? notes.join(' · ') : 'Offers, upcoming work and availability'}
-            </Text>
+      <AppCard style={inactive ? styles.inactive : undefined}>
+        <View style={shared.row}>
+          <View style={styles.flex}>
+            <Text style={shared.title}>Scheduled jobs</Text>
+            <Text style={shared.meta}>{notes}</Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
         </View>
       </AppCard>
+      {requests > 0 ? (
+        <View style={styles.badge} pointerEvents="none">
+          <Text style={styles.badgeText}>{requests > 9 ? '9+' : requests}</Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  // Room for the request badge above the card.
+  entry: { marginTop: SPACING.sm },
+  inactive: { borderColor: COLORS.accent, borderWidth: 2 },
+  badge: {
+    position: 'absolute',
+    top: -8,
+    left: -8,
+    minWidth: 24,
+    height: 24,
+    paddingHorizontal: 6,
+    borderRadius: 12,
+    backgroundColor: COLORS.progress,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1,
+    elevation: 6,
+  },
+  badgeText: { color: '#FFFFFF', fontSize: FONT_SIZE.sm, fontWeight: FONT_WEIGHT.bold },
+});

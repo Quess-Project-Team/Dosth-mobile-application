@@ -1,9 +1,9 @@
 import { useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import AvailabilityTab from '../../../components/helper/scheduled/AvailabilityTab';
-import CoverageTab from '../../../components/helper/scheduled/CoverageTab';
 import OffersTab from '../../../components/helper/scheduled/OffersTab';
+import PreferencesTab from '../../../components/helper/scheduled/PreferencesTab';
 import UpcomingTab from '../../../components/helper/scheduled/UpcomingTab';
 import { HELPER_COLORS as COLORS } from '../../../constants/helperTheme';
 import { BORDER_RADIUS, FONT_SIZE, FONT_WEIGHT, SPACING } from '../../../constants/theme';
@@ -11,12 +11,12 @@ import { BORDER_RADIUS, FONT_SIZE, FONT_WEIGHT, SPACING } from '../../../constan
 const SECTIONS = [
   { key: 'offers', label: 'Offers', Content: OffersTab },
   { key: 'upcoming', label: 'Upcoming', Content: UpcomingTab },
-  { key: 'coverage', label: 'Coverage', Content: CoverageTab },
-  { key: 'availability', label: 'Availability', Content: AvailabilityTab },
+  { key: 'preferences', label: 'Availability', Content: PreferencesTab },
 ];
 
 export default function HelperScheduledScreen() {
-  const [activeKey, setActiveKey] = useState('offers');
+  const { section: requested } = useLocalSearchParams<{ section?: string }>();
+  const [activeKey, setActiveKey] = useState(requested ?? 'offers');
   const { Content } = SECTIONS.find((s) => s.key === activeKey) ?? SECTIONS[0];
 
   return (
