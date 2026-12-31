@@ -17,7 +17,7 @@ test('welcome.tsx conditionally applies customerHero, customerHeadline, and cust
   assert.match(source, /styles\.customerCreateButton/);
   assert.match(source, /styles\.customerCreateButtonText/);
   assert.match(source, /styles\.customerHeroOverlay/);
-  assert.match(source, /helper-illustration\.png/);
+  assert.match(source, /helper-illustration\.webp/);
 });
 
 test('login.tsx conditionally applies customerHero, customerSelectedRole, customerInput, and customer button styles for isCustomer', () => {

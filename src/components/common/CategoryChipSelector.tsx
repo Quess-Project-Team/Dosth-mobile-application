@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import type { KycCategory } from '../../types/kyc';
 import { HELPER_COLORS as COLORS } from '../../constants/helperTheme';

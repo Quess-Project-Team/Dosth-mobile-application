@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { styles } from '../../styles/auth/resetPassword.styles';
 import AnimatedAuthHeader from '../../components/auth/AnimatedAuthHeader';
 import {
@@ -148,7 +148,7 @@ export default function ResetPasswordScreen() {
                                 <Text style={styles.customerBrand}>MyDosth</Text>
                                 <View style={styles.customerIllustrationBox}>
                                     <Image
-                                        source={require('../../../assets/welcome/forgot-password-3d.jpg')}
+                                        source={require('../../../assets/welcome/forgot-password-3d.webp')}
                                         style={{ width: 120, height: 120 }}
                                         resizeMode="contain"
                                         accessibilityLabel="Password recovery security illustration"
