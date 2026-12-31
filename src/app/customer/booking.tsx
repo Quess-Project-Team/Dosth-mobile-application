@@ -9,7 +9,13 @@ import {
   getScheduledErrorMessage,
   getScheduleTimeError,
   getScheduleWindow,
+  isHelperSelectable,
 } from '../../utils/scheduledFulfilment';
+import { useBookingHelperDiscovery } from '../../hooks/useBookingHelperDiscovery';
+import {
+  BookingHelperSection,
+  type HelperSelectionMode,
+} from '../../components/customer/booking/BookingHelperSection';
 import { releaseNavigationFocus } from '../../utils/navigationFocus';
 import {
   ActivityIndicator,
@@ -84,20 +90,39 @@ export default function CustomerBookingScreen() {
     scheduledTime?: string;
   }>();
 
-  const assignmentMode = params.assignmentMode === 'DIRECT' ? 'DIRECT' : 'AUTOMATIC';
-  const parsedSelectedHelperId = Number(params.selectedHelperId);
-  const selectedHelperId =
-    Number.isSafeInteger(parsedSelectedHelperId) && parsedSelectedHelperId > 0
-      ? parsedSelectedHelperId
+  const initialParsedHelperId = Number(params.selectedHelperId);
+  const initialHelperId =
+    Number.isSafeInteger(initialParsedHelperId) && initialParsedHelperId > 0
+      ? initialParsedHelperId
       : undefined;
-  const selectedHelperName = params.selectedHelperName?.trim() || undefined;
+  const initialHelperName = params.selectedHelperName?.trim() || undefined;
+  const [selectionMode, setSelectionMode] = useState<HelperSelectionMode>(
+    params.assignmentMode === 'DIRECT' && initialHelperId && initialHelperName
+      ? 'DIRECT'
+      : 'AUTO'
+  );
+  const [selectedHelperId, setSelectedHelperId] = useState<number | undefined>(
+    initialHelperId
+  );
+  const [selectedHelperName, setSelectedHelperName] = useState<
+    string | undefined
+  >(initialHelperName);
+  const [selectedHelperContextKey, setSelectedHelperContextKey] = useState<
+    string | null
+  >(null);
+  const [helperClearedNotice, setHelperClearedNotice] = useState('');
+  const assignmentMode: 'DIRECT' | 'AUTOMATIC' =
+    selectionMode === 'DIRECT' ? 'DIRECT' : 'AUTOMATIC';
   const isRebookDirect =
     assignmentMode === 'DIRECT' && params.rebookOrigin === 'REBOOK';
   const rebookRequestIdRef = useRef(0);
   const [isDirectContextChanged, setIsDirectContextChanged] = useState(false);
   const isInvalidDirectSelection =
-    assignmentMode === 'DIRECT' &&
-    (selectedHelperId === undefined || !selectedHelperName || isDirectContextChanged);
+    selectionMode === 'NEEDS_RESELECTION' ||
+    (assignmentMode === 'DIRECT' &&
+      (selectedHelperId === undefined ||
+        !selectedHelperName ||
+        isDirectContextChanged));
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const whereSectionY = React.useRef(0);
 
@@ -731,11 +756,104 @@ export default function CustomerBookingScreen() {
     }
   }, []);
 
+  const {
+    currentContextKey: helperDiscoveryContextKey,
+    eligibleHelpers,
+    eligibleHelpersContextKey,
+    hasMoreHelpers,
+    isLoadingHelpers,
+    isLoadingMoreHelpers,
+    helpersError,
+    loadMoreHelpersError,
+    loadMoreHelpers,
+    retryHelpers,
+  } = useBookingHelperDiscovery({
+    categoryId: categoryId ?? 0,
+    taskId: selectedTaskIds.length === 1 ? selectedTaskIds[0] : null,
+    latitude: parsedLat,
+    longitude: parsedLng,
+    bookingType,
+    scheduledAt: bookingType === 'SCHEDULE' ? getScheduledIso() : null,
+    estimatedHours,
+    enabled: hasValidServiceAddress && !isLoadingConfig,
+  });
+
+  useEffect(() => {
+    if (
+      isRebookDirect ||
+      selectionMode !== 'DIRECT' ||
+      isLoadingHelpers ||
+      !helperDiscoveryContextKey ||
+      eligibleHelpersContextKey !== helperDiscoveryContextKey
+    ) {
+      return;
+    }
+    const match = eligibleHelpers.find((h) => h.helperId === selectedHelperId);
+    if (!match || !isHelperSelectable(match, bookingType === 'SCHEDULE')) {
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (cancelled) return;
+        setSelectionMode('NEEDS_RESELECTION');
+        setSelectedHelperId(undefined);
+        setSelectedHelperName(undefined);
+        setSelectedHelperContextKey(null);
+        setHelperClearedNotice(
+          'Your previously selected helper is unavailable for this service, location, or schedule. Please choose another helper or select "Find a helper for me".'
+        );
+      });
+      return () => {
+        cancelled = true;
+      };
+    } else if (selectedHelperContextKey !== helperDiscoveryContextKey) {
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (!cancelled) {
+          setSelectedHelperContextKey(helperDiscoveryContextKey);
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [
+    isRebookDirect,
+    selectionMode,
+    isLoadingHelpers,
+    helperDiscoveryContextKey,
+    eligibleHelpersContextKey,
+    eligibleHelpers,
+    selectedHelperId,
+    selectedHelperContextKey,
+    bookingType,
+  ]);
+
   const handleConfirmBooking = async () => {
     if (selectedTaskIds.length === 0) {
       platformAlert.warning(
         'Select a Service',
         'Please select a service option before confirming.'
+      );
+      return;
+    }
+    if (selectionMode === 'NEEDS_RESELECTION') {
+      platformAlert.error(
+        'Helper Selection Required',
+        'Please choose an available helper or select "Find a helper for me" to continue.'
+      );
+      return;
+    }
+
+    if (
+      assignmentMode === 'DIRECT' &&
+      !isRebookDirect &&
+      (isLoadingHelpers ||
+        !helperDiscoveryContextKey ||
+        selectedHelperContextKey !== helperDiscoveryContextKey ||
+        eligibleHelpersContextKey !== helperDiscoveryContextKey)
+    ) {
+      platformAlert.warning(
+        'Verifying Helper Availability',
+        'Please wait until helper eligibility is confirmed for your current selection.'
       );
       return;
     }
@@ -1338,6 +1456,40 @@ export default function CustomerBookingScreen() {
             </Pressable>
           </View>
         </View>
+
+        <BookingHelperSection
+          selectionMode={selectionMode}
+          selectedHelperId={selectedHelperId}
+          isScheduled={bookingType === 'SCHEDULE'}
+          hasValidServiceAddress={hasValidServiceAddress}
+          hasSingleTask={selectedTaskIds.length === 1}
+          hasValidSchedule={Boolean(getScheduledIso())}
+          helpers={eligibleHelpers}
+          isLoading={isLoadingHelpers}
+          isLoadingMore={isLoadingMoreHelpers}
+          hasMore={hasMoreHelpers}
+          error={helpersError}
+          loadMoreError={loadMoreHelpersError}
+          helperClearedNotice={helperClearedNotice}
+          contextKey={helperDiscoveryContextKey}
+          onSelectAuto={() => {
+            setSelectionMode('AUTO');
+            setSelectedHelperId(undefined);
+            setSelectedHelperName(undefined);
+            setSelectedHelperContextKey(null);
+            setHelperClearedNotice('');
+          }}
+          onSelectHelper={(helper) => {
+            setSelectionMode('DIRECT');
+            setSelectedHelperId(helper.helperId);
+            setSelectedHelperName(helper.displayName);
+            setSelectedHelperContextKey(helperDiscoveryContextKey);
+            setHelperClearedNotice('');
+            setIsDirectContextChanged(false);
+          }}
+          onRetry={retryHelpers}
+          onLoadMore={loadMoreHelpers}
+        />
 
         <View style={styles.estimateCard}>
           <View style={styles.estimateRow}>

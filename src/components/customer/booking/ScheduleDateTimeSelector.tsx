@@ -11,6 +11,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   getScheduleTimeError,
   MAX_SCHEDULE_DAYS,
+  type ScheduleWindow,
 } from '../../../utils/scheduledFulfilment';
 import {
   buildScheduleDateOptions,
@@ -27,6 +28,7 @@ interface ScheduleDateTimeSelectorProps {
   onSelectDate: (dateStr: string) => void;
   onSelectTime: (timeStr: string) => void;
   nowMs: number;
+  scheduleWindow?: ScheduleWindow;
 }
 
 const HOURS_12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -38,15 +40,19 @@ export function ScheduleDateTimeSelector({
   onSelectDate,
   onSelectTime,
   nowMs,
+  scheduleWindow,
 }: ScheduleDateTimeSelectorProps) {
   const [modalVisible, setModalVisible] = useState(false);
   const [draftHour, setDraftHour] = useState(9);
   const [draftMinute, setDraftMinute] = useState(0);
   const [draftPeriod, setDraftPeriod] = useState<TimePeriod>('AM');
 
+  const maxDays = scheduleWindow
+    ? Math.max(1, Math.ceil(scheduleWindow.maxAheadMs / 86400000))
+    : MAX_SCHEDULE_DAYS;
   const dateOptions = useMemo(
-    () => buildScheduleDateOptions(nowMs, MAX_SCHEDULE_DAYS),
-    [nowMs]
+    () => buildScheduleDateOptions(nowMs, maxDays),
+    [nowMs, maxDays]
   );
   const summary = useMemo(
     () => formatScheduleSummary(scheduledDate, scheduledTime),
@@ -66,8 +72,8 @@ export function ScheduleDateTimeSelector({
     if (!scheduledDate) return '';
     const slotDate = new Date(`${scheduledDate}T${draftTime24}:00`);
     if (Number.isNaN(slotDate.getTime())) return 'Select a valid time.';
-    return getScheduleTimeError(slotDate.getTime(), nowMs) ?? '';
-  }, [scheduledDate, draftTime24, nowMs]);
+    return getScheduleTimeError(slotDate.getTime(), nowMs, scheduleWindow) ?? '';
+  }, [scheduledDate, draftTime24, nowMs, scheduleWindow]);
 
   const handleConfirm = () => {
     if (draftValidationError) return;
