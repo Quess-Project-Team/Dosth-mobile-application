@@ -58,7 +58,7 @@ export default function WelcomeScreen() {
               source={
                 role === 'CUSTOMER'
                   ? require('../../../assets/welcome/welcome-helper.webp')
-                  : require('../../../assets/welcome/helper-illustration.png')
+                  : require('../../../assets/welcome/helper-illustration.webp')
               }
               style={[
                 styles.customerHeroImage,

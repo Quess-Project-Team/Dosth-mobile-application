@@ -1,10 +1,10 @@
 import type { ImageSourcePropType } from 'react-native';
 
 const SERVICE_IMAGES = {
-    cleaning: require('../../assets/services/cleaning.png'),
-    handyman: require('../../assets/services/handyman.png'),
-    errands: require('../../assets/services/errands.png'),
-    emergency: require('../../assets/services/emergency-help.png'),
+    cleaning: require('../../assets/services/cleaning.webp'),
+    handyman: require('../../assets/services/handyman.webp'),
+    errands: require('../../assets/services/errands.webp'),
+    emergency: require('../../assets/services/emergency-help.webp'),
 };
 
 export const INSTANT_HELP_IMAGES: readonly ImageSourcePropType[] = [

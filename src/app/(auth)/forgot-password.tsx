@@ -75,7 +75,7 @@ export default function ForgotPasswordScreen() {
                                 <Text style={styles.customerBrand}>MyDosth</Text>
                                 <View style={styles.customerIllustrationBox}>
                                     <Image
-                                        source={require('../../../assets/welcome/forgot-password-3d.jpg')}
+                                        source={require('../../../assets/welcome/forgot-password-3d.webp')}
                                         style={{ width: 200, height: 200 }}
                                         resizeMode="contain"
                                         accessibilityLabel="Password recovery security illustration"

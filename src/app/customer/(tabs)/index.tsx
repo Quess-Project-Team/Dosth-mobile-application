@@ -55,7 +55,7 @@ const SERVICE_HANDYMAN_IMAGE = require('../../../../assets/services/service-hand
 const SERVICE_ERRANDS_IMAGE = require('../../../../assets/services/service-errands.webp');
 const SERVICE_INSTANT_HELP_IMAGE = require('../../../../assets/services/service-instant-help.webp');
 const SERVICE_AC_APPLIANCE_IMAGE = require('../../../../assets/services/service-ac-appliance.webp');
-const SPOTLIGHT_DEEP_CLEANING_IMAGE = require('../../../../assets/images/promotions/spotlight-deep-cleaning.png');
+const SPOTLIGHT_DEEP_CLEANING_IMAGE = require('../../../../assets/images/promotions/spotlight-deep-cleaning.webp');
 
 function getCategoryPhoto(name: string) {
   const lower = name.toLowerCase();
