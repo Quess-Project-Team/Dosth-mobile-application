@@ -68,3 +68,25 @@ export function buildHelperDiscoveryParams(
       : {}),
   };
 }
+
+export function getVisibleHelpersForSection<T extends { helperId: number }>(
+  helpers: T[],
+  expanded: boolean,
+  selectedHelperId?: number,
+  defaultLimit: number = 2
+): T[] {
+  if (expanded || helpers.length <= defaultLimit) {
+    return helpers;
+  }
+  const initial = helpers.slice(0, defaultLimit);
+  if (
+    selectedHelperId !== undefined &&
+    !initial.some((h) => h.helperId === selectedHelperId)
+  ) {
+    const selected = helpers.find((h) => h.helperId === selectedHelperId);
+    if (selected) {
+      return [...initial, selected];
+    }
+  }
+  return initial;
+}

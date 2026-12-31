@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildHelperDiscoveryContextKey,
   buildHelperDiscoveryParams,
+  getVisibleHelpersForSection,
 } from '../src/utils/bookingHelperDiscovery.ts';
 
 test('buildHelperDiscoveryParams builds NOW params without scheduledAt or durationHours', () => {
@@ -83,4 +84,36 @@ test('buildHelperDiscoveryContextKey changes when durationHours, location, or sc
 
   assert.notEqual(k1, k2);
   assert.notEqual(k1, k3);
+});
+
+test('getVisibleHelpersForSection limits collapsed list to 2 and preserves selected helper', () => {
+  const helpers = [
+    { helperId: 1 },
+    { helperId: 2 },
+    { helperId: 3 },
+    { helperId: 4 },
+  ];
+
+  assert.deepEqual(
+    getVisibleHelpersForSection(helpers, false, undefined, 2).map((h) => h.helperId),
+    [1, 2]
+  );
+
+  // Selected helper outside first 2 remains visible without duplicates
+  assert.deepEqual(
+    getVisibleHelpersForSection(helpers, false, 4, 2).map((h) => h.helperId),
+    [1, 2, 4]
+  );
+
+  // Selected helper inside first 2 is not duplicated
+  assert.deepEqual(
+    getVisibleHelpersForSection(helpers, false, 2, 2).map((h) => h.helperId),
+    [1, 2]
+  );
+
+  // Expanded shows all loaded helpers
+  assert.deepEqual(
+    getVisibleHelpersForSection(helpers, true, 4, 2).map((h) => h.helperId),
+    [1, 2, 3, 4]
+  );
 });
