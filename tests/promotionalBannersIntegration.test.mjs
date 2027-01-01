@@ -5,6 +5,9 @@ import {
   getActivePromotionalBanners,
   isPromotionPlacement,
 } from '../src/utils/dynamicPromotionValidation.ts';
+import {
+  getPromotionalCarouselLayout,
+} from '../src/utils/promotionalCarouselLayout.ts';
 
 describe('Task 7: Promotional Banners & Carousel', () => {
   const now = Date.parse('2026-12-17T10:00:00Z');
@@ -64,5 +67,19 @@ describe('Task 7: Promotional Banners & Carousel', () => {
 
     const active = getActivePromotionalBanners(banners, 'CUSTOMER_HOME', now);
     assert.deepEqual(active.map((b) => b.id), ['b-1', 'b-2']);
+  });
+
+  it('uses responsive page sizing before the carousel width is measured', () => {
+    assert.deepEqual(getPromotionalCarouselLayout(0), {
+      pageWidth: '100%',
+      snapInterval: undefined,
+    });
+  });
+
+  it('uses the measured width for page sizing and snapping when available', () => {
+    assert.deepEqual(getPromotionalCarouselLayout(360), {
+      pageWidth: 360,
+      snapInterval: 360,
+    });
   });
 });

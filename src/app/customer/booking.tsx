@@ -50,7 +50,9 @@ import CustomerAddressModal from '../../components/customer/address';
 import DynamicBookingForm from '../../components/customer/booking/DynamicBookingForm';
 import { DynamicQuoteStatus } from '../../components/customer/booking/DynamicQuoteStatus';
 import { PromotionalCarousel } from '../../components/customer/promotions/PromotionalCarousel';
+import { BookingOfferSelector } from '../../components/customer/promotions/BookingOfferSelector';
 import type {
+  BookingOffersState,
   PromotionAction,
   PromotionalBannerState,
 } from '../../types/dynamicPromotions';
@@ -150,6 +152,11 @@ export default function CustomerBookingScreen() {
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(
     params.offerId || null
   );
+  const [bookingOffersState, setBookingOffersState] =
+    useState<BookingOffersState>({ status: 'IDLE' });
+  const [offerEligibilityRefreshNonce, setOfferEligibilityRefreshNonce] =
+    useState(0);
+  const offerEligibilityRequestIdRef = useRef(0);
   const [bookingBannerState, setBookingBannerState] =
     useState<PromotionalBannerState>({ status: 'IDLE' });
   const bookingBannerRequestIdRef = useRef(0);
@@ -732,25 +739,138 @@ export default function CustomerBookingScreen() {
     isInvalidDirectSelection,
   ]);
 
+  const activeQuoteId =
+    quoteState.status === 'READY' && !isQuoteExpired(quoteState.quote)
+      ? quoteState.quote.quoteId
+      : null;
+
   useEffect(() => {
-    const requestId = ++bookingBannerRequestIdRef.current;
+    const requestId = ++offerEligibilityRequestIdRef.current;
     void Promise.resolve().then(() => {
-      if (requestId !== bookingBannerRequestIdRef.current) return;
-      setBookingBannerState({ status: 'LOADING' });
-      void customerCatalogService
-        .listPromotionalBanners('BOOKING')
-        .then((items) => {
-          if (requestId !== bookingBannerRequestIdRef.current) return;
-          setBookingBannerState({ status: 'READY', items });
+      if (requestId !== offerEligibilityRequestIdRef.current) return;
+      const taskId = selectedTaskIds.length === 1 ? selectedTaskIds[0] : null;
+
+      if (!categoryId || !taskId) {
+        setBookingOffersState({ status: 'IDLE' });
+        return;
+      }
+
+      if (quoteState.status === 'ERROR' || quoteState.status === 'UNAVAILABLE') {
+        setBookingOffersState({
+          status: 'ERROR',
+          message: quoteState.message,
+        });
+        return;
+      }
+
+      if (quoteState.status === 'EXPIRED') {
+        setBookingOffersState({
+          status: 'ERROR',
+          message: 'Refresh the estimate to check offer eligibility again.',
+        });
+        return;
+      }
+
+      if (quoteState.status !== 'READY' || !activeQuoteId) {
+        setBookingOffersState({ status: 'LOADING' });
+        return;
+      }
+
+      const quote = quoteState.quote;
+      const quoteOfferId = quote.appliedOffer?.id ?? null;
+      if (
+        quote.categoryId !== categoryId ||
+        quote.taskId !== taskId ||
+        quote.bookingMode !== (bookingType === 'NOW' ? 'INSTANT' : 'SCHEDULED') ||
+        quoteOfferId !== selectedOfferId
+      ) {
+        setBookingOffersState({ status: 'LOADING' });
+        return;
+      }
+
+      const scheduledAt = bookingType === 'SCHEDULE' ? getScheduledIso() : undefined;
+      if (bookingType === 'SCHEDULE' && !scheduledAt) {
+        setBookingOffersState({ status: 'IDLE' });
+        return;
+      }
+
+      setBookingOffersState({ status: 'LOADING' });
+      void customerBookingService
+        .evaluateOfferEligibility({
+          categoryId,
+          taskId,
+          bookingMode: bookingType === 'NOW' ? 'INSTANT' : 'SCHEDULED',
+          ...(scheduledAt ? { scheduledAt } : {}),
+          quoteId: activeQuoteId,
         })
-        .catch(() => {
-          if (requestId !== bookingBannerRequestIdRef.current) return;
-          setBookingBannerState({ status: 'READY', items: [] });
+        .then((items) => {
+          if (requestId !== offerEligibilityRequestIdRef.current) return;
+          setBookingOffersState({ status: 'READY', items });
+        })
+        .catch((error) => {
+          if (requestId !== offerEligibilityRequestIdRef.current) return;
+          setBookingOffersState({
+            status: 'ERROR',
+            message: parseApiError(error).userMessage,
+          });
         });
     });
+
+    return () => {
+      offerEligibilityRequestIdRef.current += 1;
+    };
+  }, [
+    activeQuoteId,
+    bookingType,
+    categoryId,
+    getScheduledIso,
+    offerEligibilityRefreshNonce,
+    quoteState,
+    selectedOfferId,
+    selectedTaskIds,
+  ]);
+
+  const loadBookingBanners = useCallback(async () => {
+    const requestId = ++bookingBannerRequestIdRef.current;
+    setBookingBannerState({ status: 'LOADING' });
+    try {
+      const items = await customerCatalogService.listPromotionalBanners('BOOKING');
+      if (requestId !== bookingBannerRequestIdRef.current) return;
+      setBookingBannerState({ status: 'READY', items });
+    } catch {
+      if (requestId !== bookingBannerRequestIdRef.current) return;
+      setBookingBannerState({
+        status: 'ERROR',
+        message: 'Unable to load booking promotions.',
+      });
+    }
   }, []);
 
+  useEffect(() => {
+    void Promise.resolve().then(loadBookingBanners);
+    return () => {
+      bookingBannerRequestIdRef.current += 1;
+    };
+  }, [loadBookingBanners]);
+
   const handleBookingBannerAction = useCallback((action: PromotionAction) => {
+    if (action.type === 'CATEGORY') {
+      router.push({
+        pathname: '/customer/(tabs)',
+        params: { categoryId: String(action.categoryId) },
+      });
+      return;
+    }
+    if (action.type === 'SERVICE') {
+      router.push({
+        pathname: '/customer/service-details',
+        params: {
+          categoryId: String(action.categoryId),
+          taskId: String(action.taskId),
+        },
+      });
+      return;
+    }
     if (action.type === 'OFFER') {
       setSelectedOfferId(action.offerId);
     }
@@ -1392,6 +1512,7 @@ export default function CustomerBookingScreen() {
               state={bookingBannerState}
               placement="BOOKING"
               onAction={handleBookingBannerAction}
+              onRetry={() => void loadBookingBanners()}
             />
           )}
 
@@ -1410,6 +1531,21 @@ export default function CustomerBookingScreen() {
                 state={quoteState}
                 onRefresh={() => setQuoteRefreshNonce((n) => n + 1)}
               />
+              {quoteState.status !== 'IDLE' && selectedTaskIds.length === 1 ? (
+                <BookingOfferSelector
+                  state={bookingOffersState}
+                  selectedOfferId={selectedOfferId}
+                  onChange={setSelectedOfferId}
+                  disabled={quoteState.status === 'LOADING'}
+                  onRetry={() => {
+                    if (quoteState.status === 'READY') {
+                      setOfferEligibilityRefreshNonce((n) => n + 1);
+                    } else {
+                      setQuoteRefreshNonce((n) => n + 1);
+                    }
+                  }}
+                />
+              ) : null}
             </>
           ) : null}
 

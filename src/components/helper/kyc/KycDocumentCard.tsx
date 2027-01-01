@@ -125,7 +125,7 @@ export default function KycDocumentCard({
 
       onDocumentsChange(updatedDocuments);
     } catch (error) {
-      console.error('Document selection failed:', error);
+      console.error('Document selection failed.');
 
       onError(type, 'We could not open that file. Please try selecting it again.');
     }

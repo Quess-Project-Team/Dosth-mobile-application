@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   getAvailableBookingOffers,
+  isBookingOfferEligibility,
   resolveSelectedBookingOffer,
 } from '../src/utils/dynamicPromotionValidation.ts';
 
@@ -63,5 +64,27 @@ describe('Task 8: Offer Eligibility & Discounted Quotes', () => {
     assert.equal(resolveSelectedBookingOffer('offer-1', available, now), 'offer-1');
     assert.equal(resolveSelectedBookingOffer('offer-2', available, now), null);
     assert.equal(resolveSelectedBookingOffer(null, available, now), null);
+  });
+
+  it('accepts the backend eligibility response item shape with nullable reason', () => {
+    const responseItem = {
+      offer: {
+        id: 'offer-1',
+        title: '10% Off',
+        description: null,
+        terms: [],
+        active: true,
+        displayOrder: 1,
+        startsAt: null,
+        endsAt: null,
+        imageUrl: null,
+        discount: { type: 'PERCENTAGE', percentage: 10 },
+      },
+      status: 'ELIGIBLE',
+      reason: null,
+    };
+
+    assert.equal(isBookingOfferEligibility(responseItem), true);
+    assert.deepEqual(getAvailableBookingOffers([responseItem], now), [responseItem]);
   });
 });

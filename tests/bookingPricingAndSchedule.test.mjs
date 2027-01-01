@@ -78,12 +78,12 @@ test('resolveTaskSelection handles valid, missing, invalid, changed, and multipl
   assert.deepEqual(resolveTaskSelection([10, 20], activeTasks, undefined, false), [10]);
 });
 
-test('booking.tsx renders DynamicQuoteStatus without duplicate DynamicPriceBreakdown or BookingOfferSelector', () => {
+test('booking.tsx renders the backend quote and booking offer selector without a duplicate price breakdown', () => {
   const source = fs.readFileSync(bookingPath, 'utf8');
   assert.match(source, /<DynamicQuoteStatus/);
   assert.doesNotMatch(source, /<DynamicPriceBreakdown/);
-  assert.doesNotMatch(source, /<BookingOfferSelector/);
-  assert.doesNotMatch(source, /evaluateOfferEligibility/);
+  assert.match(source, /<BookingOfferSelector/);
+  assert.match(source, /evaluateOfferEligibility/);
 });
 
 test('DynamicPriceBreakdown.tsx removes redundant Subtotal/Total fees/Total taxes rows while preserving discount and Total payable', () => {

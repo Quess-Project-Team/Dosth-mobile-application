@@ -33,6 +33,14 @@ import type { ScheduledFulfilment } from '../types/scheduled';
 
 export { normalizeCustomerBookingDetail, normalizeCustomerBookingPage };
 
+export interface OfferEligibilityRequest {
+  categoryId: number;
+  taskId: number;
+  bookingMode: 'INSTANT' | 'SCHEDULED';
+  scheduledAt?: string;
+  quoteId?: string;
+}
+
 export const customerBookingService = {
   async estimatePrice(payload: BookingEstimateRequest): Promise<BookingEstimateResponse> {
     const response = await api.post<BookingEstimateResponse>('/bookings/estimate', payload);
@@ -164,13 +172,7 @@ export const customerBookingService = {
     return data;
   },
 
-  async evaluateOfferEligibility(payload: {
-    categoryId?: number;
-    taskId?: number;
-    bookingMode?: 'INSTANT' | 'SCHEDULED';
-    scheduledAt?: string;
-    quoteId?: string;
-  }): Promise<BookingOfferEligibility[]> {
+  async evaluateOfferEligibility(payload: OfferEligibilityRequest): Promise<BookingOfferEligibility[]> {
     const response = await api.post<unknown>(
       '/promotions/offers/eligibility',
       payload

@@ -292,7 +292,7 @@ export default function CustomerAddressModal({
         }. Please verify the address before saving.`
       );
     } catch (error) {
-      console.warn('Customer GPS/reverse-geocoding failed:', error);
+      console.warn('Customer GPS/reverse-geocoding failed.');
 
       const status = (
         error as { response?: { status?: number } }
