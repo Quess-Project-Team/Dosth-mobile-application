@@ -250,7 +250,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await authService.logout(refreshToken);
           backendRevoked = true;
         } catch (backendError) {
-          console.warn('Backend logout failed or unreachable:', backendError);
+          console.warn('Backend logout failed or unreachable.');
           backendRevoked = false;
         }
       }

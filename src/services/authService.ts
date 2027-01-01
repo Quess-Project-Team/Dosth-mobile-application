@@ -106,7 +106,6 @@ export const authService = {
     // Simulates an OTP request in explicit development mode only.
     await new Promise((resolve) => setTimeout(resolve, 500));
 
-    console.log(`Mock OTP for ${phoneNumber}: ${MOCK_OTP}`);
   },
 
   async verifyOtp(

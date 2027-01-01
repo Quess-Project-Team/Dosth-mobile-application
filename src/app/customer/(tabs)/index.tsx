@@ -22,7 +22,7 @@ import {
   RefreshControl,
   type ViewStyle,
 } from 'react-native';
-import { router, useNavigation, useFocusEffect } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -75,6 +75,7 @@ function getCategoryPhoto(name: string) {
 }
 
 export default function CustomerHomeScreen() {
+  const routeParams = useLocalSearchParams<{ categoryId?: string }>();
   const [searchQuery, setSearchQuery] = useState('');
   const isSearching = searchQuery.trim().length > 0;
 
@@ -142,6 +143,24 @@ export default function CustomerHomeScreen() {
   const [notifications, setNotifications] = useState<CustomerNotification[]>([]);
   const [isLoadingNotifications, setIsLoadingNotifications] = useState(false);
   const [notificationsError, setNotificationsError] = useState('');
+
+  useEffect(() => {
+    const requestedCategoryId = Number(routeParams.categoryId);
+    if (!Number.isSafeInteger(requestedCategoryId) || requestedCategoryId <= 0) return;
+    const category = categories.find(
+      (item) => item.id === requestedCategoryId && item.active
+    );
+    if (!category) return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      setSelectedCategory(category);
+      router.setParams({ categoryId: undefined });
+    });
+    return () => {
+      active = false;
+    };
+  }, [categories, routeParams.categoryId]);
 
   const navigation = useNavigation<any>();
   useEffect(() => {
@@ -226,21 +245,23 @@ export default function CustomerHomeScreen() {
     }
 
     try {
-      const [catData, addrData, bannerData] = await Promise.all([
+      const [categoryResult, addrData, bannerResult] = await Promise.allSettled([
         customerCatalogService.listCategories(),
         customerProfileService.listAddresses().catch(() => [] as CustomerAddress[]),
-        customerCatalogService.listPromotionalBanners('CUSTOMER_HOME').catch(() => null),
+        customerCatalogService.listPromotionalBanners('CUSTOMER_HOME'),
       ]);
 
       if (bannerRequestId === bannerRequestIdRef.current) {
-        if (bannerData !== null) {
+        if (bannerResult.status === 'fulfilled') {
           hasLoadedBannersRef.current = true;
-          setBannerState({ status: 'READY', items: bannerData });
-        } else if (!hasLoadedBannersRef.current) {
-          setBannerState({
-            status: 'ERROR',
-            message: 'Unable to load promotions.',
-          });
+          setBannerState({ status: 'READY', items: bannerResult.value });
+        } else {
+          if (!hasLoadedBannersRef.current) {
+            setBannerState({
+              status: 'ERROR',
+              message: 'Unable to load promotions.',
+            });
+          }
         }
       }
 
@@ -248,16 +269,24 @@ export default function CustomerHomeScreen() {
         return;
       }
 
+      if (categoryResult.status === 'rejected') {
+        if (!hasLoadedCategoriesRef.current) {
+          setCategoriesError(parseApiError(categoryResult.reason).userMessage);
+        }
+        return;
+      }
+
       const activeCats = sortCategories(
-        catData.filter((c) => c.active)
+        categoryResult.value.filter((c) => c.active)
       );
       hasLoadedCategoriesRef.current = true;
       setCategories(activeCats);
       setCategoriesError('');
-      setAddresses(addrData);
+      setAddresses(addrData.status === 'fulfilled' ? addrData.value : []);
 
-      if (addrData.length > 0) {
-        const defaultAddr = addrData.find((a) => a.isDefault) || addrData[0];
+      const addresses = addrData.status === 'fulfilled' ? addrData.value : [];
+      if (addresses.length > 0) {
+        const defaultAddr = addresses.find((a) => a.isDefault) || addresses[0];
         setSelectedAddress(defaultAddr);
       } else {
         setSelectedAddress(null);
@@ -518,12 +547,13 @@ export default function CustomerHomeScreen() {
             mainContentY.current = event.nativeEvent.layout.y;
           }}
         >
-          {!isSearching && (
-            <>
-              <Text style={styles.pageTitle}>
-                What do you need{'\n'}help with?
-              </Text>
-            </>
+          {isSearching || (bannerState.status === 'READY' && bannerState.items.length === 0) ? null : (
+            <PromotionalCarousel
+              state={bannerState}
+              placement="CUSTOMER_HOME"
+              onAction={handleBannerAction}
+              onRetry={() => void loadHomeData({ isRefresh: true })}
+            />
           )}
 
           <View
@@ -537,14 +567,6 @@ export default function CustomerHomeScreen() {
             </Text>
           </View>
 
-          {bannerState.status === 'READY' && bannerState.items.length === 0 ? null : (
-            <PromotionalCarousel
-              state={bannerState}
-              placement="CUSTOMER_HOME"
-              onAction={handleBannerAction}
-              onRetry={() => void loadHomeData({ isRefresh: true })}
-            />
-          )}
 
           {isLoadingCategories ? (
             <View style={localStyles.centerState}>

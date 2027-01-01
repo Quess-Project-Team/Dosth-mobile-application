@@ -231,26 +231,48 @@ export default function ServiceDetailsScreen() {
   }, []);
 
 
-  useEffect(() => {
+  const loadServiceDetailBanners = useCallback(async () => {
     const requestId = ++bannerRequestIdRef.current;
-    void Promise.resolve().then(() => {
+    setBannerState({ status: 'LOADING' });
+    try {
+      const items = await customerCatalogService.listPromotionalBanners('SERVICE_DETAILS');
       if (requestId !== bannerRequestIdRef.current) return;
-      setBannerState({ status: 'LOADING' });
-      void customerCatalogService
-        .listPromotionalBanners('SERVICE_DETAILS')
-        .then((items) => {
-          if (requestId !== bannerRequestIdRef.current) return;
-          setBannerState({ status: 'READY', items });
-        })
-        .catch(() => {
-          if (requestId !== bannerRequestIdRef.current) return;
-          setBannerState({ status: 'READY', items: [] });
-        });
-    });
+      setBannerState({ status: 'READY', items });
+    } catch {
+      if (requestId !== bannerRequestIdRef.current) return;
+      setBannerState({
+        status: 'ERROR',
+        message: 'Unable to load service promotions.',
+      });
+    }
   }, []);
+
+  useEffect(() => {
+    void Promise.resolve().then(loadServiceDetailBanners);
+    return () => {
+      bannerRequestIdRef.current += 1;
+    };
+  }, [loadServiceDetailBanners]);
 
   const handleBannerAction = useCallback(
     (action: PromotionAction) => {
+      if (action.type === 'CATEGORY') {
+        router.push({
+          pathname: '/customer/(tabs)',
+          params: { categoryId: String(action.categoryId) },
+        });
+        return;
+      }
+      if (action.type === 'SERVICE') {
+        router.push({
+          pathname: '/customer/service-details',
+          params: {
+            categoryId: String(action.categoryId),
+            taskId: String(action.taskId),
+          },
+        });
+        return;
+      }
       if (action.type === 'OFFER' && loadState.status === 'success') {
         router.push({
           pathname: '/customer/booking',
@@ -511,6 +533,7 @@ export default function ServiceDetailsScreen() {
             state={bannerState}
             placement="SERVICE_DETAILS"
             onAction={handleBannerAction}
+            onRetry={() => void loadServiceDetailBanners()}
           />
         )}
         <View style={styles.heroCard}>
